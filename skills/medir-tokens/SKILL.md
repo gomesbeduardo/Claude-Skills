@@ -8,7 +8,7 @@ description: Mede o gasto de tokens do time de agentes (sessão principal, worke
 Lê os registros do Claude Code (`~/.claude/projects/*/*.jsonl` e `*/subagents/*.jsonl`) e mede:
 
 - o peso de cada agente (milhões de tokens equivalentes de entrada: leitura de cache 0,1, escrita 1,25, saída 5 — serve para comparar, não é preço);
-- o contexto médio da sessão principal e a fração de chamadas acima do teto de 500 mil;
+- o contexto médio da sessão principal e a fração de chamadas acima do teto de 350 mil;
 - as metas dos cortes de 19/10 (skill `time-de-agentes`): chamadas do `advisor` (Fable), `SendMessage`, workers acima de 40 chamadas e workers que leram PRD ou plano.
 
 ## Como rodar

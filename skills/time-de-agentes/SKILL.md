@@ -202,10 +202,14 @@ O maior gasto é o contexto da sessão principal, relido inteiro a cada chamada 
 tokens por chamada na semana medida; uma única sessão de 1.045 chamadas a ~440 mil pesou 21% da
 semana).
 
-- **Teto de ~500 mil tokens de contexto por sessão.** Ao passar disso, ou ao fechar uma
+- **Teto de ~350 mil tokens de contexto por sessão.** Ao passar disso, ou ao fechar uma
   tarefa (PR/MR aberto, entrega feita), grave o handoff (skill `claude-mem:handoff` ou o
   arquivo de estado do projeto) e peça ao responsável o `/clear`; a próxima tarefa começa do
-  handoff. O hook `time-de-agentes.sh` avisa a cada mensagem quando o contexto passa de 500 mil.
+  handoff. **Handoff automático:** o hook `auto-handoff.sh` (PostToolUse) confere o contexto
+  depois de cada ferramenta e, ao passar de 350 mil, manda a sessão parar no passo em curso e
+  gravar o handoff na hora (uma vez por sessão). Daí em diante, o `time-de-agentes.sh` repete o
+  aviso a cada mensagem. Quando o hook mandar, obedeça: termine só o passo em andamento, grave e
+  peça o `/clear`.
   Tarefa nova não começa em sessão que já passou do teto.
 - **No máximo 2 sessões de desenvolvimento por projeto, divididas por área** — em geral uma de
   back (regra, cálculo, dados, ingestão, API, banco) e uma de UI (telas, componentes, design
@@ -382,7 +386,8 @@ devolve o estado (a fatia era grande demais). Quebre antes de despachar.
 - Você vai mandar `SendMessage` para completar um brief que saiu pela metade, ou para
   acrescentar escopo a um worker rodando → próxima fatia.
 - O brief manda o subagente ler o PRD, o plano ou a spec inteiros → copie o trecho.
-- O contexto da sessão passou de ~500 mil e você vai começar outra tarefa → handoff e `/clear`.
+- O contexto da sessão passou de ~350 mil (o `auto-handoff.sh` avisa) e você vai seguir
+  trabalhando ou começar outra tarefa → handoff e `/clear`.
 - Você vai mandar o mesmo aviso para várias sessões → é regra: vai para o `CLAUDE.md`/skill.
 - Revisão de fatia num PR de alto risco de 1–2 fatias sem área sensível → o `pr-reviewer` já
   vai ler o diff inteiro.

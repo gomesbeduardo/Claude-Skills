@@ -4,19 +4,19 @@
   "2026-10-20"
  ],
  "projeto": "todos",
- "total_M": 234.0,
+ "total_M": 235.8,
  "grupos": {
   "sessão principal": {
    "n": 0,
-   "chamadas": 2948,
-   "M": 135.37,
-   "pct": 57.9
+   "chamadas": 2994,
+   "M": 136.69,
+   "pct": 58.0
   },
   "worker": {
    "n": 127,
    "chamadas": 3720,
    "M": 67.46,
-   "pct": 28.8
+   "pct": 28.6
   },
   "explorer": {
    "n": 29,
@@ -31,10 +31,10 @@
    "pct": 2.7
   },
   "reviewer-opus": {
-   "n": 15,
-   "chamadas": 247,
-   "M": 5.46,
-   "pct": 2.3
+   "n": 16,
+   "chamadas": 261,
+   "M": 5.82,
+   "pct": 2.5
   },
   "researcher": {
    "n": 14,
@@ -85,24 +85,24 @@
    "pct": 0.2
   },
   "claude-code-guide": {
-   "n": 2,
-   "chamadas": 20,
-   "M": 0.2,
-   "pct": 0.1
+   "n": 3,
+   "chamadas": 26,
+   "M": 0.38,
+   "pct": 0.2
   }
  },
  "principal": {
-  "chamadas": 2948,
-  "ctx_medio_k": 343,
-  "ctx_p90_k": 668,
+  "chamadas": 2994,
+  "ctx_medio_k": 340,
+  "ctx_p90_k": 667,
   "ctx_max_k": 1310,
-  "pct_acima_teto": 25.8
+  "pct_acima_teto": 43.7
  },
  "chamadas": {
   "SendMessage": 232,
   "Agent:worker": 129,
   "Agent:explorer": 29,
-  "Agent:reviewer-opus": 16,
+  "Agent:reviewer-opus": 17,
   "Agent:researcher": 14,
   "advisor": 14,
   "Agent:general-purpose": 8,
@@ -110,7 +110,8 @@
   "Agent:spec-writer": 4,
   "Agent:reviewer": 3,
   "Agent:pr-reviewer": 3,
-  "Agent:advisor-opus": 3
+  "Agent:advisor-opus": 3,
+  "Agent:claude-code-guide": 1
  },
  "workers": {
   "n": 127,
