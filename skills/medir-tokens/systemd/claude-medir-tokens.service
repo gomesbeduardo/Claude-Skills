@@ -1,0 +1,6 @@
+[Unit]
+Description=Medição semanal de tokens do Claude Code (skill medir-tokens)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.claude/skills/medir-tokens/semanal.sh

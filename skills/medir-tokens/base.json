@@ -1,0 +1,124 @@
+{
+ "periodo": [
+  "2026-10-13",
+  "2026-10-20"
+ ],
+ "projeto": "todos",
+ "total_M": 234.0,
+ "grupos": {
+  "sessão principal": {
+   "n": 0,
+   "chamadas": 2948,
+   "M": 135.37,
+   "pct": 57.9
+  },
+  "worker": {
+   "n": 127,
+   "chamadas": 3720,
+   "M": 67.46,
+   "pct": 28.8
+  },
+  "explorer": {
+   "n": 29,
+   "chamadas": 467,
+   "M": 9.16,
+   "pct": 3.9
+  },
+  "spec-writer": {
+   "n": 4,
+   "chamadas": 89,
+   "M": 6.38,
+   "pct": 2.7
+  },
+  "reviewer-opus": {
+   "n": 15,
+   "chamadas": 247,
+   "M": 5.46,
+   "pct": 2.3
+  },
+  "researcher": {
+   "n": 14,
+   "chamadas": 120,
+   "M": 2.18,
+   "pct": 0.9
+  },
+  "advisor-opus": {
+   "n": 3,
+   "chamadas": 100,
+   "M": 1.83,
+   "pct": 0.8
+  },
+  "general-purpose": {
+   "n": 8,
+   "chamadas": 82,
+   "M": 1.46,
+   "pct": 0.6
+  },
+  "fork": {
+   "n": 2,
+   "chamadas": 24,
+   "M": 1.34,
+   "pct": 0.6
+  },
+  "pr-reviewer": {
+   "n": 3,
+   "chamadas": 43,
+   "M": 1.03,
+   "pct": 0.4
+  },
+  "reviewer-sonnet": {
+   "n": 5,
+   "chamadas": 34,
+   "M": 0.9,
+   "pct": 0.4
+  },
+  "reviewer": {
+   "n": 3,
+   "chamadas": 26,
+   "M": 0.79,
+   "pct": 0.3
+  },
+  "Explore": {
+   "n": 3,
+   "chamadas": 28,
+   "M": 0.38,
+   "pct": 0.2
+  },
+  "claude-code-guide": {
+   "n": 2,
+   "chamadas": 20,
+   "M": 0.2,
+   "pct": 0.1
+  }
+ },
+ "principal": {
+  "chamadas": 2948,
+  "ctx_medio_k": 343,
+  "ctx_p90_k": 668,
+  "ctx_max_k": 1310,
+  "pct_acima_teto": 25.8
+ },
+ "chamadas": {
+  "SendMessage": 232,
+  "Agent:worker": 129,
+  "Agent:explorer": 29,
+  "Agent:reviewer-opus": 16,
+  "Agent:researcher": 14,
+  "advisor": 14,
+  "Agent:general-purpose": 8,
+  "Agent:reviewer-sonnet": 5,
+  "Agent:spec-writer": 4,
+  "Agent:reviewer": 3,
+  "Agent:pr-reviewer": 3,
+  "Agent:advisor-opus": 3
+ },
+ "workers": {
+  "n": 127,
+  "chamadas_mediana": 23,
+  "chamadas_p90": 60,
+  "chamadas_max": 238,
+  "acima_40": 27,
+  "ctx_final_p90_k": 178,
+  "leram_prd_plano": 35
+ }
+}
