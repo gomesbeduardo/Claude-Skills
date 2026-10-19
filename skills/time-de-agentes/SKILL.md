@@ -32,7 +32,7 @@ nele (§ Sessões) e nos reenvios.
 |---|---|
 | Questionar (grilling por modal), planejar, decidir | Opus (você) |
 | Conferir a entrega do worker (abrir o diff, ver vermelho e verde) e as correções de achado | Opus (você) |
-| Revisão visual: tela contra a prancha aprovada e o design system | Opus (você) |
+| Revisão visual: tela contra a spec (e a prancha, se houver) e o design system | Opus (você) |
 | Spec e ADR de regra de negócio, cálculo ou modelo de dados | `spec-writer` (Fable) |
 | Spec de tela, UI e processo; ADR sem regra de dado; plano | Opus (você) |
 | "Onde fica X / como Y funciona", leitura de mais de 2–3 arquivos | `explorer` |
@@ -57,8 +57,9 @@ PR/MR (a revisão final já é o portão), ou quando o responsável pedir.
 ## Spec
 
 1. **Contexto e tamanho.** Veja arquivos, docs, commits e issues. Pedido com subsistemas
-   independentes vira várias specs. Spec que passaria de ~250 linhas ou ~10 regras de cálculo se
-   quebra em partes (`008-1-nome.md`, `008-2-nome.md`), com a ordem no topo.
+   independentes vira várias specs. Spec que passaria de ~25 KB (cerca de 6 mil tokens; vale o
+   tamanho, não as linhas) ou ~10 regras de cálculo se quebra em partes (`008-1-nome.md`,
+   `008-2-nome.md`), com a ordem no topo. Ao receber, confira com `wc -c`.
 2. **Sincronia local × remoto.** `git fetch origin`; compare cada doc que vai ser tocado com a
    base remota (`git log HEAD..origin/<base> -- <doc>`) e com as outras worktrees e PR/MR
    abertos; compare as issues da forja com o que a spec cita. Divergiu → alinhe antes.
@@ -66,12 +67,19 @@ PR/MR (a revisão final já é o portão), ou quando o responsável pedir.
    `AskUserQuestion`, uma decisão por pergunta, exemplo concreto e a recomendação primeiro.
    Percorra cada ramo até não sobrar decisão presumida (skill `grilling`).
 4. **Quem escreve:** spec de regra de negócio, cálculo ou modelo de dados → `spec-writer`
-   (Fable), com o brief abaixo; perguntas abertas que ele devolver vão ao responsável por modal,
-   e as respostas voltam ao mesmo `spec-writer` por `SendMessage`. Spec de tela, UI ou processo
-   → você. Na dúvida, é sua (o Fable é escasso); spec sua que passa a tocar regra ou dado vai
-   para o `spec-writer`.
-5. **O responsável lê e aprova.** Sem revisor por agente: se precisar, ele pede mudança, e a
-   mudança volta a quem escreveu. A spec fica local até a aprovação e sobe num PR/MR só de doc.
+   (Fable), com o brief abaixo. Spec de tela, UI ou processo → você. Na dúvida, é sua (o Fable
+   é escasso); spec sua que passa a tocar regra ou dado vai para o `spec-writer`.
+5. **Respostas em lote.** Perguntas abertas que o `spec-writer` devolver vão ao responsável por
+   modal, todas de uma vez; junte também as que vierem de outras pessoas (ex.: o Líder) antes de
+   mexer no texto. Uma rodada por lote, nunca uma por resposta.
+6. **Quem aplica a resposta:** se o responsável escolheu uma opção que a spec já descreve
+   (aceitou a recomendação, escolheu entre as alternativas, tirou uma regra), **você** aplica no
+   texto, com poucos `Edit`, ajustando os testes de aceite que a escolha muda. Só volta ao
+   `spec-writer` (um agente novo, com o lote inteiro no brief) a resposta que cria regra nova,
+   muda uma conta ou pede casos de teste com conta nova.
+7. **O responsável lê e aprova.** Sem revisor por agente: se precisar, ele pede mudança, e a
+   mudança segue o item 6. A spec fica local até a aprovação e sobe num PR/MR só de doc.
+   Aprovada a spec, grave o handoff e peça o `/clear` antes do plano e do código.
 
 Toda spec traz **testes de aceite**: dado de entrada exato, ação e resultado esperado exato (e a
 conta, quando calcula). Eles vão copiados no brief do worker. Quem escreveu a spec não implementa.
@@ -81,9 +89,10 @@ dado novo; seguem só com os critérios de aceite na primeira mensagem.
 
 **Brief do `spec-writer`**, de uma vez: onde (caminho absoluto da worktree e arquivo de
 destino), pedido literal (copiado), o que já foi decidido (respostas do grilling e decisões
-existentes, cada código com uma cláusula), terreno (mapa do `explorer` com `arquivo:linha`), o
-que ainda está aberto, resultado da sincronia, e o que devolver (caminho, perguntas abertas com
-recomendação, suposições).
+existentes, cada código com uma cláusula), terreno (mapa do `explorer` com `arquivo:linha` e
+os trechos de código que a regra usa, copiados, para ele não abrir os arquivos), o que ainda
+está aberto, resultado da sincronia, e o que devolver (caminho, perguntas abertas com
+recomendação, suposições). Lembre o teto: ~25 KB por arquivo e ~30 chamadas.
 
 ## Revisões
 
@@ -105,7 +114,9 @@ de dado (diga as fixtures), e se o `reviewer-opus` já passou. Aponte trechos (`
 seção), nunca "leia o PRD inteiro". Não peça relatório mais longo que o teto do agente.
 
 **Revisão visual é sua:** o revisor lê código, não vê a tela. Em mudança de UI, abra o dev
-server, tire o screenshot e confira contra a prancha e o design system antes da revisão final.
+server, tire o screenshot e confira contra a spec (e a prancha, se houver) e o design system
+antes da revisão final. Prancha só em redesenho grande (tela nova ou layout de página inteira);
+mudança visual menor não tem prancha.
 
 ## Fluxo de uma tarefa
 
@@ -190,6 +201,9 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
   `spec-writer` para spec de tela ou processo → é sua.
 - Fez o grilling em texto solto ou várias decisões numa pergunta só.
 - O `spec-writer` devolveu pergunta aberta e você respondeu por conta própria → é do responsável.
+- Vai chamar o `spec-writer` para aplicar uma resposta que só escolhe entre opções já escritas,
+  ou para uma resposta só, com outras ainda por vir → aplique você, ou espere o lote.
+- Spec com mais de ~25 KB num arquivo só → quebre antes de levar ao responsável.
 - `SendMessage` para completar um brief ou acrescentar escopo a um worker rodando.
 - O brief manda ler o PRD, o plano ou a spec inteiros → copie o trecho.
 - O brief do worker não traz os testes de aceite.

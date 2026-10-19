@@ -33,7 +33,7 @@ git diff --name-only origin/<base>...HEAD
 
 - Portões do projeto verdes, rodados por você agora (lint, typecheck, testes, build).
 - Spec aprovada e cada teste de aceite dela existindo como teste.
-- Mudança de tela: revisão visual feita por você (dev server e screenshot contra a prancha e o DS).
+- Mudança de tela: revisão visual feita por você (dev server e screenshot contra a spec, a prancha se houver, e o DS).
 - Entrega de alto risco com 2+ fatias: o `reviewer-opus` já passou uma vez e os achados
   crítico, alto e médio dele foram corrigidos e conferidos por você.
 
