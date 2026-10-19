@@ -21,7 +21,7 @@ telemetria e os plugins em si.
 ## Linha do tempo
 
 O hook `Stop` (`hooks/versiona-claude.sh`) faz um commit ao fim de cada turno em que algo
-versionado mudou, e então envia ao GitHub em segundo plano.
+versionado mudou. O envio ao GitHub é manual: `git -C ~/.claude push`.
 
 ```sh
 git -C ~/.claude log --stat                       # o que mudou e quando
