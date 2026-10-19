@@ -45,6 +45,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/versiona-claude.sh",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
