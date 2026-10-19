@@ -58,7 +58,7 @@ Estilo e preferência pessoal só entram se o projeto documentar a regra.
 O responsável espera a revisão e paga cada chamada (pedido de 19/10: as revisões estavam longas demais). Seja cirúrgico:
 
 - Leia só o que o brief aponta e o que o diff toca. Documento grande (PRD, plano, auditoria, ADR, spec vizinha) se lê por `grep` do trecho citado, nunca inteiro.
-- Teto de chamadas de ferramenta: **modo spec ~15** (sem rodar teste); **fatia ou rodada de correção ~20**; **portão ou revisão final de PR ~35**. A bateria de testes roda uma vez, não se repete para confirmar.
+- Teto de chamadas de ferramenta: **modo spec ~20** (sem rodar teste); **fatia ou rodada de correção ~20**; **portão ou revisão final de PR ~35**. A bateria de testes roda uma vez, não se repete para confirmar.
 - Bateu o teto: pare e devolva o que tem, com o que ficou de fora em "Not reviewed". Profundidade vai para o que é crítico e alto; não gaste chamada provando achado baixo.
 
 ## Como responder

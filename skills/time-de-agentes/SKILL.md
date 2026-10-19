@@ -84,6 +84,10 @@ pequeno de UI e usabilidade (texto, rótulo, ordem, espaçamento, estado vazio, 
 sem mudar regra nem dado. Na dúvida entre os dois, é seu (o Fable é escasso). Se uma spec básica cresce e
 passa a tocar regra ou dado, ela volta para o `spec-writer`.
 
+**Spec grande se quebra:** spec que passaria de ~250 linhas ou de ~10 regras de cálculo vira
+partes com sufixo (`008-1-nome.md`, `008-2-nome.md`…), cada uma revisável e implementável
+sozinha, com a ordem entre elas no topo — vale para quem escreve (Opus ou `spec-writer`).
+
 **Antes do grilling, como no *brainstorming* do superpowers:** veja o contexto (arquivos,
 docs, commits recentes, issues), avalie o tamanho — pedido com subsistemas independentes vira
 sub-projetos, cada um com spec, plano e implementação próprios — e, quando houver mais de um
@@ -176,7 +180,7 @@ fala grosso quando precisa (o responsável pediu). Repasse os achados como viera
   classificação de dado; diga quais fixtures usar. Fora disso, não peça.
 - **Leitura enxuta** (pedido de 19/10: revisões longas demais): aponte os trechos a conferir
   (seção, decisão, `arquivo:linha`), nunca "leia o PRD/a auditoria/os ADRs". O revisor tem
-  teto de chamadas (modo spec ~15, fatia ~20, portão/final ~35) e de resposta (25 linhas;
+  teto de chamadas (modo spec ~20, fatia ~20, portão/final ~35) e de resposta (25 linhas;
   40 no portão/final), definidos no agente; não peça relatório mais longo no brief.
 
 Para revisão de spec, o brief leva o caminho da spec, o pedido literal, as respostas do
