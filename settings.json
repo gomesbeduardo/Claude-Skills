@@ -74,7 +74,9 @@
     { "serverName": "claude.ai Vercel" },
     { "serverName": "claude.ai Google Calendar" },
     { "serverName": "claude.ai Google Drive" },
-    { "serverName": "claude.ai Canva" }
+    { "serverName": "claude.ai Canva" },
+    { "serverName": "claude.ai Lovable" },
+    { "serverName": "claude.ai Figma" }
   ],
   "statusLine": {
     "type": "command",
