@@ -51,16 +51,6 @@
         "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b"
       }
     ],
-    "watermarks-remover@watermarks-remover": [
-      {
-        "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/watermarks-remover/watermarks-remover/0.7.0",
-        "version": "0.7.0",
-        "installedAt": "2026-10-03T12:51:43.051Z",
-        "lastUpdated": "2026-10-03T12:51:43.051Z",
-        "gitCommitSha": "1181fd4e8cc581931a5ee672697a646721e92c78"
-      }
-    ],
     "habblaud@habblaud": [
       {
         "scope": "user",
