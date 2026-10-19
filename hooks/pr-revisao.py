@@ -573,6 +573,19 @@ def tira_repo(args):
     return repo, resto
 
 
+def datas_de_push(versoes):
+    """Datas das versões do MR que trouxeram commit novo. O GitLab também cria versão quando só
+    a base muda (outro MR entrou na branch de destino); se o commit do MR é o mesmo da versão
+    anterior, não houve push e o rótulo humano continua valendo."""
+    datas, anterior = [], None
+    for v in sorted((v for v in versoes if v.get("created_at")), key=lambda v: data(v["created_at"])):
+        cabeca = v.get("head_commit_sha")
+        if cabeca is None or cabeca != anterior:
+            datas.append(v["created_at"])
+        anterior = cabeca
+    return datas
+
+
 def checa_rotulo_valores(vals, onde):
     for v in vals:
         if nao_literal(v) or v.startswith("@"):
@@ -728,7 +741,7 @@ def checa_merge(forja, args, repo, ctx, xargs):
         datas_rotulo = [e["created_at"] for e in jsons(eventos)
                         if e.get("action") == "add" and (e.get("label") or {}).get("name") == ROTULO] if eventos else []
         # Versão do MR = cada push, com a hora do servidor (a data do commit o cliente escolhe).
-        datas_push = [v["created_at"] for v in jsons(versoes) if v.get("created_at")] if versoes else []
+        datas_push = datas_de_push(jsons(versoes)) if versoes else []
         versoes_ok = versoes is not None
     nome, ref = ("PR", f"#{num}") if forja == "gh" else ("MR", f"!{num}")
     if base in ("main", "master"):
