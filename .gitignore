@@ -17,3 +17,6 @@ __pycache__/
 *.pyc
 !/README.md
 !/skills-lock.json
+!/.claude/
+/.claude/*
+!/.claude/pr-review.json
