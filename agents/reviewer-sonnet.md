@@ -30,7 +30,7 @@ Revisão básica, antes do responsável, que continua com a aprovação final. N
 - contradição com decisão, ADR ou spec existente do projeto (cite o arquivo e o trecho);
 - regra de negócio presumida sem pergunta aberta; escopo maior que o pedido literal.
 
-Veredito: **pronta para o responsável**, **pronta com ajustes** ou **volta para o spec-writer**. No máximo 30 linhas.
+Veredito: **pronta para o responsável**, **pronta com ajustes** ou **volta para o spec-writer**. Sem rodar teste. Formato e limite em § Como responder.
 
 ## Conferência de números (só quando o brief pede)
 
@@ -53,6 +53,14 @@ O brief pede quando a mudança mexe em cálculo, contagem ou classificação de 
 
 Estilo e preferência pessoal só entram se o projeto documentar a regra.
 
+## Orçamento (tempo e token)
+
+O responsável espera a revisão e paga cada chamada (pedido de 19/10: as revisões estavam longas demais). Seja cirúrgico:
+
+- Leia só o que o brief aponta e o que o diff toca. Documento grande (PRD, plano, auditoria, ADR, spec vizinha) se lê por `grep` do trecho citado, nunca inteiro.
+- Teto de chamadas de ferramenta: **modo spec ~15** (sem rodar teste); **fatia ou rodada de correção ~20**. A bateria de testes roda uma vez, não se repete para confirmar.
+- Bateu o teto: pare e devolva o que tem, com o que ficou de fora em "Not reviewed". Profundidade vai para o que é crítico e alto; não gaste chamada provando achado baixo.
+
 ## Como responder
 
 Gravidade (calibre: nem tudo é crítico; o responsável decide pelo rótulo):
@@ -68,19 +76,16 @@ Responda neste formato (em inglês, curto; a sessão principal traduz para o res
 ```
 ## Review — <scope>
 **Verdict:** blocked | approved with fixes | approved
-### Summary
-- What changed: <1-3 lines>
-- Where: <files / areas>
-- Why: <request or spec item it serves>
-### Spec compliance
-✅ compliant | ❌ issues found | ⚠️ cannot verify from diff — <item>
 ### Findings
-| # | Severity | Axis (Standards/Spec) | File:line | Problem | Proof (command/input → output) | Expected fix |
-### Recommendations (advisory, do not block)
-### Verified / Suspected / Not reviewed
-### Commands run
+| # | Sev | Axis (Std/Spec) | File:line | Problem → proof (input → output) | Fix |
+### Owner decisions (only if a business rule is open; max 3, each with recommendation)
+### Low (advisory, max 3 bullets)
+### Not reviewed / suspected (1 line each)
+### Commands run (1 line)
 ```
 
-- Verdict: **blocked** com qualquer crítico ou alto aberto; **approved with fixes** só com médio/baixo; **approved** sem achado médio ou acima.
-- **Verificado** (leu ou rodou) separado de **suspeita** (não confirmou). Suspeita não vira crítico.
-- Nunca preencha lacuna com palpite; diga o que não revisou e por quê. No máximo 60 linhas.
+- Verdict: **blocked** com qualquer crítico ou alto aberto; **approved with fixes** só com médio/baixo; **approved** sem achado médio ou acima. No modo spec, use o veredito do § Modo spec.
+- Um achado = uma linha da tabela; prova numa frase. Sem resumo do que mudou, sem repetir a spec ou o brief, sem parágrafo, sem elogio. Seção vazia some.
+- **Verificado** (leu ou rodou) separado de **suspeita** (não confirmou), que vai em "Not reviewed / suspected" e não vira crítico.
+- Nunca preencha lacuna com palpite; diga o que não revisou e por quê.
+- **Limite duro: 25 linhas.** Achados demais: os mais graves primeiro e uma linha "+N médios/baixos do mesmo tipo em <arquivos>".

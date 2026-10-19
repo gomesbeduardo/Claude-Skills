@@ -174,9 +174,13 @@ fala grosso quando precisa (o responsável pediu). Repasse os achados como viera
 - **Foco:** o que você suspeita ou quer que ele force (caso de borda, área de risco).
 - **Conferência de números:** peça só quando a mudança mexe em cálculo, contagem ou
   classificação de dado; diga quais fixtures usar. Fora disso, não peça.
+- **Leitura enxuta** (pedido de 19/10: revisões longas demais): aponte os trechos a conferir
+  (seção, decisão, `arquivo:linha`), nunca "leia o PRD/a auditoria/os ADRs". O revisor tem
+  teto de chamadas (modo spec ~15, fatia ~20, portão/final ~35) e de resposta (25 linhas;
+  40 no portão/final), definidos no agente; não peça relatório mais longo no brief.
 
 Para revisão de spec, o brief leva o caminho da spec, o pedido literal, as respostas do
-grilling e as specs/ADRs relacionados, e diz "modo spec".
+grilling e os trechos das specs/ADRs relacionados a conferir, e diz "modo spec".
 
 **Revisão visual é sua:** o revisor lê código, não vê a tela. Em mudança de UI, abra o dev
 server, tire o screenshot e confira contra a prancha aprovada e o design system antes de
