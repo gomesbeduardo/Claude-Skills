@@ -46,6 +46,17 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/auto-handoff.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -58,6 +69,13 @@
       }
     ]
   },
+  "autoCompactWindow": 400000,
+  "deniedMcpServers": [
+    { "serverName": "claude.ai Vercel" },
+    { "serverName": "claude.ai Google Calendar" },
+    { "serverName": "claude.ai Google Drive" },
+    { "serverName": "claude.ai Canva" }
+  ],
   "statusLine": {
     "type": "command",
     "command": "/home/gomes/.claude/statusline.sh",
@@ -74,7 +92,15 @@
     "habblaud@habblaud": true,
     "habblaud-permissoes@habblaud": true,
     "habblaud-mensagens@habblaud": true,
-    "cc-plugin-you-should-know@builtin": true
+    "cc-plugin-you-should-know@builtin": true,
+    "sales@synced": false,
+    "finance@synced": false,
+    "marketing@synced": false,
+    "small-business@synced": false,
+    "enterprise-search@synced": false,
+    "productivity@synced": false,
+    "product-management@synced": false,
+    "design@synced": false
   },
   "extraKnownMarketplaces": {
     "superpowers-marketplace": {
