@@ -1,0 +1,17 @@
+# Versionamento só da configuração escrita à mão. Tudo o mais (conversas, cache,
+# credenciais, plugins instalados, telemetria) fica de fora: lista de permissão.
+/*
+!/.gitignore
+!/CLAUDE.md
+!/settings.json
+!/statusline.sh
+!/agents/
+!/hooks/
+!/skills/
+/skills/synced/
+!/plugins/
+/plugins/*
+!/plugins/installed_plugins.json
+!/plugins/known_marketplaces.json
+__pycache__/
+*.pyc

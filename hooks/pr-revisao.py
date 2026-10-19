@@ -1,0 +1,1050 @@
+#!/usr/bin/env python3
+"""PreToolUse (Bash) — portão de PR (GitHub, `gh`) e MR (GitLab, `glab`).
+
+Chamado por pr-revisao.sh. Vale para a sessão principal e para os subagentes. É cinto de
+segurança do Claude nesta máquina; proteção de branch no servidor é decisão do responsável (hoje
+só a main é protegida: push e merge só de mantenedores).
+
+  criar PR/MR   → corpo no padrão (~/.claude/CLAUDE.md § Commits e PRs): seções Contexto, O que
+                  mudou, Como testar, Riscos e Revisão, com o veredito na seção Revisão
+                  (`- PR reviewer (Fable): **aprovado**`). "bloqueado" só como rascunho;
+                  "dispensado" só em PR de baixo risco. Flag de corpo ou de base repetida é negada.
+  merge         → PR/MR importante só com o rótulo `revisado-por-humano` posto DEPOIS do último
+                  commit (no GitLab, também depois do último push, pela hora do servidor).
+                  Merge automático de PR importante e `--admin` são negados.
+  rótulo        → o Claude nunca põe nem cria o rótulo (tirar pode). Aprovação (`glab mr
+                  approve`, `gh pr review --approve`) é do responsável.
+  API/curl      → merge, aprovação, rótulo, escrita de ref/arquivo/commit e proteção de branch
+                  pela API são negados; GraphQL com consulta que o portão não lê também.
+  git push      → nunca direto em branch protegida (main, master, staging); push numa branch
+                  cujo PR/MR já tem o rótulo é negado até tirar o rótulo (a revisão ficaria velha).
+                  Se a forja não responde, o push é negado (nunca adivinhado).
+
+O comando é separado em comandos simples (operadores, subshell `$( )`, `<( )`, crase, função,
+`bash -c`, shell lendo heredoc, here-string ou pipe, `eval`, `env -S`, `timeout`, `xargs`…;
+continuação de linha e comentários tratados). Aliases de push do oh-my-zsh e aliases do git
+são expandidos. Valor que o hook não consegue resolver (variável desconhecida, `$(...)`) num
+ponto sensível é negado, nunca adivinhado. Fica de fora (cinto, não cofre): o que não aparece
+no texto do comando — script externo, `source`, `python -c` com subprocess, nome montado
+(`$(printf gh)`), `find -exec`, `watch`.
+
+Config por projeto em `.claude/pr-review.json` (globs relativos à raiz; `*` atravessa `/`):
+  {"baixoRisco": [...], "sempreImportante": [...], "branchesProtegidas": [...]}
+"""
+import fnmatch
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+ROTULO = "revisado-por-humano"
+SECOES = ["Contexto", "O que mudou", "Como testar", "Riscos", "Revisão"]
+VEREDITO = re.compile(r"reviewer[^\n:]*:\s*\*\*(aprovado com ajustes|aprovado|bloqueado|dispensado)\*\*", re.I)
+BAIXO = ["*.md", "docs/*", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp"]
+SEMPRE = ["*CLAUDE.md", "*AGENTS.md", "PRD*", "*/PRD*", "plan*", "docs/specs/*", "docs/adr/*",
+          "docs/agents/*", ".claude/*", ".github/*", ".gitlab/*", ".gitlab-ci.yml"]
+PROTEGIDAS = ["main", "master", "staging"]
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+PALAVRAS = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "!",
+            "case", "esac", "in", "for", "select", "function", "coproc"}
+SEPARA = set(";&|()\n")
+TIMEOUT = 12
+INICIO, PRAZO = time.monotonic(), 45  # abaixo dos 60 s do settings.json
+# Aliases e funções de push do oh-my-zsh (plugin git), expandidos para o git de verdade.
+OMZ = {
+    "gp": ["git", "push"], "gpd": ["git", "push", "--dry-run"], "gpv": ["git", "push", "--verbose"],
+    "gpf": ["git", "push", "--force-with-lease", "--force-if-includes"], "gpf!": ["git", "push", "--force"],
+    "gpoat": ["git", "push", "origin", "--all"], "gpod": ["git", "push", "origin", "--delete"],
+    "gpu": ["git", "push", "upstream"], "gpsup": ["git", "push", "--set-upstream", "origin", "@ATUAL"],
+    "gpsupf": ["git", "push", "--set-upstream", "origin", "@ATUAL", "--force-with-lease"],
+    "ggpush": ["git", "push", "origin", "@ATUAL"], "ggp": ["git", "push", "origin", "@ARGS"],
+    "ggf": ["git", "push", "--force", "origin", "@ARGS"], "ggfl": ["git", "push", "--force-with-lease", "origin", "@ARGS"],
+    "ggpnp": ["git", "push", "origin", "@ARGS"],
+}
+OMZ_RE = r"(?<![\w./-])(?:" + "|".join(sorted((re.escape(k) for k in OMZ), key=len, reverse=True)) + r")(?![\w!-])"
+SENSIVEL = re.compile(r"\b(gh|glab)\b|\bgit\b[^\n;&|]*\bpush\b|" + OMZ_RE)
+# Dentro de aspas simples, `$` e crase são texto: viram estes caracteres para não serem lidos como subshell.
+DOLAR, CRASE = "\ue024", "\ue060"
+
+
+def restaura(t):
+    """Desfaz a troca de aspas simples: o texto vai ser relido como shell ou usado como valor."""
+    return t.replace(DOLAR, "$").replace(CRASE, "`") if t else t
+ATUAL_SUBST = re.compile(r"^\$\(\s*(git\s+branch\s+--show-current|git\s+rev-parse\s+--abbrev-ref\s+HEAD|git_current_branch)\s*\)$")
+GIT_BUILTIN = set("""add am apply archive bisect blame branch bundle cat-file check-ignore checkout cherry-pick
+citool clean clone commit commit-tree config count-objects describe diff diff-files diff-index diff-tree
+difftool fetch for-each-ref format-patch fsck gc grep hash-object help init log ls-files ls-remote ls-tree
+maintenance merge merge-base mergetool mv name-rev notes prune pull push range-diff read-tree rebase reflog
+remote repack replace reset restore rev-list rev-parse revert rm shortlog show show-ref sparse-checkout stash
+status submodule switch symbolic-ref tag update-index update-ref var version whatchanged worktree write-tree
+lfs send-pack""".split())
+# Opções que levam valor nos wrappers (o resto é flag sem valor).
+WRAPPERS = {
+    "command": set(), "builtin": set(), "exec": {"-a"}, "nohup": set(), "time": {"-f", "--format", "-o", "--output"},
+    "setsid": set(), "unbuffer": set(), "stdbuf": {"-i", "-o", "-e", "--input", "--output", "--error"},
+    "ionice": {"-c", "-n", "--class", "--classdata"}, "nice": {"-n", "--adjustment"},
+    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "-R", "-T", "--user", "--group", "--chdir", "--prompt", "--host"},
+    "doas": {"-u", "-C"}, "chronic": set(), "flock": {"-w", "-E", "--timeout", "--conflict-exit-code"},
+}
+
+
+class Nega(Exception):
+    pass
+
+
+def nega(msg):
+    raise Nega(msg)
+
+
+# ----------------------------------------------------------------------------- utilidades
+
+def roda(args, cwd, timeout=TIMEOUT, env=None):
+    """Roda e devolve stdout; None se falhar ou se o prazo global do portão acabou."""
+    resta = PRAZO - (time.monotonic() - INICIO)
+    if resta < 1:
+        return None
+    try:
+        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=min(timeout, resta), env=env)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def jsons(texto):
+    """Lê um ou vários JSON concatenados (saída paginada) e junta listas."""
+    dec, i, saida = json.JSONDecoder(), 0, []
+    texto = texto or ""
+    while i < len(texto):
+        while i < len(texto) and texto[i].isspace():
+            i += 1
+        if i >= len(texto):
+            break
+        obj, i = dec.raw_decode(texto, i)
+        saida.extend(obj if isinstance(obj, list) else [obj])
+    return saida
+
+
+def data(s):
+    s = s.strip().replace("Z", "+00:00")
+    return datetime.fromisoformat(s)
+
+
+def nao_literal(v):
+    return v is None or "$" in v or "`" in v
+
+
+def casa(arquivo, padroes):
+    return any(fnmatch.fnmatchcase(arquivo, p) for p in padroes)
+
+
+def config(cwd):
+    raiz = (roda(["git", "rev-parse", "--show-toplevel"], cwd) or "").strip()
+    cfg = {}
+    if raiz:
+        try:
+            with open(os.path.join(raiz, ".claude", "pr-review.json")) as f:
+                cfg = json.load(f)
+        except (OSError, ValueError):
+            cfg = {}
+    return (cfg.get("baixoRisco", BAIXO), cfg.get("sempreImportante", SEMPRE),
+            cfg.get("branchesProtegidas", PROTEGIDAS))
+
+
+def importante(arquivos, cwd):
+    """Motivo (str) se o conjunto é importante; None se é só doc comum."""
+    baixo, sempre, _ = config(cwd)
+    if not arquivos:
+        return "não foi possível listar os arquivos"
+    for f in arquivos:
+        if casa(f, sempre):
+            return f"toca `{f}` (regra, spec, ADR, plano ou config)"
+        if not casa(f, baixo):
+            return f"toca `{f}` (código ou config que pode quebrar o sistema)"
+    return None
+
+
+def opcoes(args, com_valor):
+    """Separa (flags {nome: [valores]}, posicionais). `com_valor` = nomes que levam valor."""
+    flags, pos, i = {}, [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            pos.extend(args[i + 1:])
+            break
+        if a.startswith("--") and "=" in a:
+            n, v = a.split("=", 1)
+            flags.setdefault(n, []).append(v)
+        elif a in com_valor:
+            flags.setdefault(a, []).append(args[i + 1] if i + 1 < len(args) else None)
+            i += 1
+        elif a.startswith("-") and len(a) > 2 and not a.startswith("--") and a[:2] in com_valor:
+            flags.setdefault(a[:2], []).append(a[2:])
+        elif re.fullmatch(r"-[A-Za-z]{2,}", a):
+            # -xyz = -x -y -z; a primeira que leva valor fica com o resto (ou com o próximo argumento)
+            for j, ch in enumerate(a[1:], 1):
+                f = "-" + ch
+                if f in com_valor:
+                    resto_ = a[j + 1:]
+                    if resto_:
+                        flags.setdefault(f, []).append(resto_)
+                    else:
+                        flags.setdefault(f, []).append(args[i + 1] if i + 1 < len(args) else None)
+                        i += 1
+                    break
+                flags.setdefault(f, []).append(True)
+        elif a.startswith("-") and a != "-":
+            flags.setdefault(a, []).append(True)
+        else:
+            pos.append(a)
+        i += 1
+    return flags, pos
+
+
+def valores(flags, *nomes):
+    out = []
+    for n in nomes:
+        out.extend(v for v in flags.get(n, []) if v is not True)
+    return out
+
+
+def tem(flags, *nomes):
+    return any(n in flags for n in nomes)
+
+
+def unico(vals, oque):
+    """A forja usa o último valor de flag repetida; o portão exige um só."""
+    if len(set(vals)) > 1:
+        nega(f"{oque} repetido com valores diferentes ({', '.join(map(str, vals))}). Passe um só, para o portão conferir o mesmo que a forja usa.")
+    return vals[0] if vals else None
+
+
+# ----------------------------------------------------------------------------- separação
+
+ANSI_C = re.compile(r"\$'((?:[^'\\]|\\.)*)'", re.S)
+ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", "'": "'", '"': '"', "e": "\x1b", "E": "\x1b",
+           "a": "\a", "b": "\b", "f": "\f", "v": "\v", "?": "?"}
+ESC_RE = re.compile(r"\\(x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|c.|.)", re.S)
+# Corpo em heredoc dentro de "$(cat <<'EOF' ... EOF)": vira texto literal antes da separação.
+CAT_HEREDOC = re.compile(r""""?\$\(\s*cat\s*<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*\n?\s*\)"?""", re.S)
+HEREDOC_OP = re.compile(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+MARCA = re.compile(r"^__HEREDOC(\d+)__$")
+
+
+def escape(m):
+    e = m.group(1)
+    if e[0] in "xuU" and len(e) > 1:
+        return chr(int(e[1:], 16))
+    if e[0] in "01234567":
+        return chr(int(e, 8) & 0xFF)
+    if e[0] == "c" and len(e) > 1:
+        return chr(ord(e[1]) & 0x1F)
+    return ESCAPES.get(e, "\\" + e)
+
+
+def ansi_c(m):
+    return shlex.quote(ESC_RE.sub(escape, m.group(1)))
+
+
+def prepara(texto):
+    """Lê o texto como o shell: tira comentários, junta continuação de linha (`\\` + quebra) e
+    separa os corpos de heredoc reais (fora de aspas e comentário). Cada heredoc vira o marcador
+    `<< __HEREDOCn__` no texto. Devolve (texto, {n: corpo})."""
+    out, docs, pend, i, n, q = [], {}, [], 0, len(texto), None
+    bt = False  # dentro de `...` (fora de aspas simples)
+    while i < n:
+        c = texto[i]
+        if q == "'":
+            out.append(DOLAR if c == "$" else CRASE if c == "`" else c)
+            q = None if c == "'" else q
+            i += 1
+            continue
+        if c == "\\" and i + 1 < n:
+            if texto[i + 1] == "\n":
+                i += 2  # continuação de linha
+                continue
+            if texto[i + 1] in "$`":
+                if bt:  # dentro de `...` o bash desfaz o escape: \` abre crase aninhada, \$ vira $
+                    if texto[i + 1] == "`":
+                        nega("Crase aninhada (\\` dentro de `...`): o portão não confere o comando de dentro. Use $( ).")
+                    out.append("$")
+                else:  # \$ e \` são texto, dentro ou fora de aspas duplas
+                    out.append(DOLAR if texto[i + 1] == "$" else CRASE)
+                i += 2
+                continue
+            out.append(texto[i:i + 2])
+            i += 2
+            continue
+        if c == "`":
+            bt = not bt
+        if q == '"':
+            out.append(c)
+            q = None if c == '"' else q
+            i += 1
+            continue
+        if q is None and (texto.startswith("$((", i) or (texto.startswith("((", i) and (not out or out[-1][-1:] in " \t\n;&|("))):
+            j, prof = i + (3 if c == "$" else 2), 2
+            while j < n and prof > 0:
+                prof += {"(": 1, ")": -1}.get(texto[j], 0)
+                j += 1
+            out.append(texto[i:j])  # aritmética: `<<` aqui é deslocamento, não heredoc
+            i = j
+            continue
+        if c == "$" and texto.startswith("$'", i):
+            m = ANSI_C.match(texto, i)
+            if m:  # $'...' vira texto literal já decodificado (com $ e crase protegidos)
+                lit = ESC_RE.sub(escape, m.group(1)).split("\x00", 1)[0]  # o bash corta no NUL
+                out.append(shlex.quote(lit.replace("$", DOLAR).replace("`", CRASE)))
+                i = m.end()
+                continue
+        if c in "'\"":
+            q = c
+            out.append(c)
+            i += 1
+            continue
+        if c == "#" and (not out or out[-1][-1:] in " \t\n;&|()"):
+            j = texto.find("\n", i)
+            i = n if j < 0 else j  # comentário até o fim da linha
+            continue
+        if texto.startswith("<<", i) and not texto.startswith("<<<", i):
+            m = HEREDOC_OP.match(texto, i)
+            if m:
+                nome = f"__HEREDOC{len(docs) + len(pend)}__"
+                pend.append((m.group(3), bool(m.group(1)), nome, not m.group(2)))
+                out.append(f"<< {nome} ")
+                i = m.end()
+                continue
+        if c == "\n" and pend:
+            out.append(c)
+            i += 1
+            for delim, tira_tab, nome, expande_corpo in pend:
+                corpo = []
+                while i < n:
+                    j = texto.find("\n", i)
+                    j = n if j < 0 else j
+                    linha, i = texto[i:j], j + 1
+                    if (linha.lstrip("\t") if tira_tab else linha) == delim:
+                        break
+                    corpo.append(linha)
+                docs[int(MARCA.match(nome).group(1))] = ("\n".join(corpo), expande_corpo)
+            pend = []
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out), docs
+
+
+def tokens(texto):
+    lx = shlex.shlex(texto, posix=True, punctuation_chars=";&|()<>\n")
+    lx.whitespace = " \t\r"
+    lx.commenters = ""  # comentários já saíram em prepara()
+    lx.wordchars += "$%{}+@:,^[]!=~*?#"
+    try:
+        return list(lx)
+    except ValueError:
+        nega("Não consegui ler o comando (aspas desbalanceadas). Reescreva o comando para o portão de PR conferir.")
+
+
+def expande(palavra, env):
+    if palavra.startswith("~"):
+        palavra = os.path.expanduser(palavra)
+
+    def troca(m):
+        nome = m.group(1) or m.group(2)
+        return env[nome] if nome in env else m.group(0)
+    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)", troca, palavra)
+
+
+SUBST = re.compile(r"\$\(([^()]*(?:\([^()]*\)[^()]*)*)\)|`([^`]*)`")
+
+
+def separa(toks, docs):
+    """Agrupa os tokens em comandos simples: {w: palavras, entrada: [textos], pipe: bool, extra: [palavras]}."""
+    cmds, atual = [], None
+
+    def novo(pipe=False):
+        return {"w": [], "entrada": [], "pipe": pipe, "extra": []}
+
+    def fecha(pipe=False):
+        nonlocal atual
+        if atual and (atual["w"] or atual["entrada"] or atual["extra"]):
+            cmds.append(atual)
+        atual = novo(pipe)
+
+    atual = novo()
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        prox = toks[i + 1] if i + 1 < len(toks) else ""
+        so_pontuacao = t and all(ch in ";&|()<>\n" for ch in t)
+        if t == "$" and prox.startswith("("):
+            i += 1  # `$(` solto: o `(` abaixo separa
+            continue
+        if so_pontuacao and ("<" in t or ">" in t) and not t.endswith("("):
+            if t[0] in ";|()\n":
+                fecha("|" in t)
+            alvo = prox
+            if t.endswith("<<<"):
+                atual["entrada"].append(alvo)
+                atual["extra"].append(alvo)
+            elif t.endswith("<<") and MARCA.match(alvo):
+                corpo, expande_corpo = docs.get(int(MARCA.match(alvo).group(1)), ("", False))
+                atual["entrada"].append(corpo)
+                if expande_corpo:
+                    atual["extra"].append(corpo)  # heredoc sem aspas expande $( )
+            else:
+                atual["extra"].append(alvo)  # alvo de redirecionamento: só olha subshell dentro
+            i += 2
+            continue
+        if t == "`":
+            fecha()  # crase sem aspas: o que está dentro é comando
+        elif so_pontuacao:
+            fecha(bool(re.search(r"(^|[^|])\|&?$", t)))
+        elif t in ("{", "}") or (t in PALAVRAS and not atual["w"]):
+            fecha()
+        elif t.isdigit() and prox[:1] in ("<", ">"):
+            pass  # descritor de arquivo (2>)
+        else:
+            atual["w"].append(t)
+        i += 1
+    fecha()
+    return cmds
+
+
+def desembrulha(argv, env):
+    """Abre wrappers. Devolve (argv, xargs, shell) — shell = (opções, args) quando é um shell."""
+    xargs = False
+    while argv:
+        b = os.path.basename(argv[0])
+        if b in WRAPPERS:
+            val, argv = WRAPPERS[b], argv[1:]
+            while argv and argv[0].startswith("-") and argv[0] != "-":
+                if argv[0] == "--":
+                    argv = argv[1:]
+                    break
+                argv = argv[1 + (argv[0] in val):]
+        elif b == "env":
+            argv = argv[1:]
+            while argv:
+                a = argv[0]
+                if a in ("-S", "--split-string") or (a.startswith("-S") and len(a) > 2) or a.startswith("--split-string="):
+                    if a in ("-S", "--split-string"):
+                        s, resto = (argv[1] if len(argv) > 1 else ""), argv[2:]
+                    elif a.startswith("--split-string="):
+                        s, resto = a.split("=", 1)[1], argv[1:]
+                    else:
+                        s, resto = a[2:], argv[1:]
+                    try:
+                        argv = shlex.split(restaura(s)) + resto
+                    except ValueError:
+                        nega("`env -S` com texto que o portão não lê.")
+                    continue
+                if a in ("-u", "--unset", "-C", "--chdir"):
+                    argv = argv[2:]
+                elif a.startswith("-"):
+                    argv = argv[1:]
+                elif re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", a):
+                    k, v = a.split("=", 1)
+                    env[k] = v
+                    argv = argv[1:]
+                else:
+                    break
+        elif b == "timeout":
+            argv = argv[1:]
+            while argv and argv[0].startswith("-"):
+                argv = argv[1 + (argv[0] in ("-s", "-k", "--signal", "--kill-after")):]
+            argv = argv[1:]  # duração
+        elif b == "xargs":
+            argv, xargs = argv[1:], True
+            while argv and argv[0].startswith("-"):
+                argv = argv[1 + (argv[0] in ("-I", "-n", "-P", "-d", "-L", "-s", "-a", "-E")):]
+        elif b in SHELLS:
+            ops, args, i, fl = [], [], 0, argv[1:]
+            while i < len(fl):
+                a = fl[i]
+                if a in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
+                    i += 2
+                    continue
+                if a == "--":
+                    args = fl[i + 1:]
+                    break
+                if a[:1] in "-+" and len(a) > 1:
+                    ops.append(a)
+                    i += 1
+                    continue
+                args = fl[i:]
+                break
+            return [], xargs, (ops, args)
+        else:
+            break
+    return argv, xargs, None
+
+
+def sub_cat(texto):
+    """"$(cat <<'EOF' ... EOF)" vira texto literal (aspas simples) ou, sem aspas no delimitador, aspas duplas."""
+    return CAT_HEREDOC.sub(lambda m: shlex.quote(m.group(3)) if m.group(1) else
+                           '"' + m.group(3).replace("\\", "\\\\").replace('"', '\\"') + '"', texto)
+
+
+def simples(texto, env, prof=0, todo=None, loc=None):
+    """Gera (argv, xargs, env) de cada comando simples, abrindo wrappers e subshells.
+    `env` = ambiente exportado (vai para os comandos); `loc` = variáveis do shell (só expandem)."""
+    loc = {} if loc is None else loc
+    if prof > 8:
+        nega("Comando aninhado demais para o portão de PR conferir.")
+    texto = sub_cat(texto)
+    if todo is None:  # texto inteiro, cru e decodificado ($'..' resolvido), para as checagens de pipe e alias
+        todo = texto + "\n" + restaura(prepara(texto)[0])  # Nega aqui sobe: nunca engolir
+    limpo, docs = prepara(texto)
+    for cmd in separa(tokens(limpo), docs):
+        # Substituição de comando dentro de palavras ("$(gh pr merge)" ou `...`), inclusive em redirecionamento.
+        for p in cmd["w"] + cmd["extra"]:
+            for m in SUBST.finditer(p):
+                yield from simples(m.group(1) if m.group(1) is not None else m.group(2), dict(env), prof + 1, todo, dict(loc))
+        argv = [expande(p, {**env, **loc}) for p in cmd["w"]]
+        pref = {}
+        while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
+            n, v = argv[0].split("=", 1)
+            pref[n] = v
+            argv = argv[1:]
+        if not argv:
+            # Atribuição solta: variável do shell, não exportada (só muda o ambiente se já era exportada).
+            loc.update(pref)
+            env.update({k: v for k, v in pref.items() if k in env})
+            continue
+        cenv = {**env, **pref}  # prefixo vale só para este comando
+        argv, xargs, shell = desembrulha(argv, cenv)
+        if shell is not None:
+            ops, args = shell
+            if any("c" in o[1:] for o in ops if o.startswith("-") and not o.startswith("--")):
+                if args:
+                    yield from simples(restaura(args[0]), dict(cenv), prof + 1, todo)
+            elif args and args[0] != "-" and not any("s" in o[1:] for o in ops if o.startswith("-") and not o.startswith("--")):
+                pass  # script em arquivo: cinto (o texto não está no comando)
+            elif cmd["entrada"]:
+                for corpo in cmd["entrada"]:
+                    yield from simples(restaura(corpo), dict(cenv), prof + 1, todo)
+            elif cmd["pipe"] and SENSIVEL.search(todo):
+                nega("Shell lendo comandos de um pipe: o portão de PR não confere o que entra. Rode o comando direto.")
+            continue
+        if argv and os.path.basename(argv[0]) == "eval":
+            yield from simples(restaura(" ".join(argv[1:])), dict(cenv), prof + 1, todo, dict(loc))
+            continue
+        if argv and argv[0] in ("export", "declare", "typeset", "local", "readonly"):
+            for a in argv[1:]:
+                if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", a):
+                    k, v = a.split("=", 1)
+                    loc[k] = v
+                    if argv[0] == "export":
+                        env[k] = v
+                elif argv[0] == "export" and a in loc:
+                    env[a] = loc[a]
+            continue
+        if argv and argv[0] == "alias" and SENSIVEL.search(" ".join(argv[1:])):
+            nega("Alias que roda gh/glab/git push esconde o comando do portão. Rode o comando completo.")
+        if argv:
+            yield argv, xargs, cenv
+
+
+# ----------------------------------------------------------------------------- forjas
+
+def tira_repo(args):
+    repo, resto, i = None, [], 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-R", "--repo"):
+            repo = args[i + 1] if i + 1 < len(args) else None
+            i += 2
+            continue
+        if a.startswith("--repo="):
+            repo = a.split("=", 1)[1]
+        elif a.startswith("-R") and len(a) > 2:
+            repo = a[2:]
+        elif re.fullmatch(r"-[A-Za-z]+R.*", a) and a[1] != "R":
+            # -dR, -bR…: conforme o subcomando a letra antes do R leva valor ou não (no glab, -d é descrição)
+            nega(f"Opção curta combinada com R (`{a}`): o portão não sabe se o R é o repo ou parte de um valor. Passe `-R <repo>` separado.")
+        else:
+            resto.append(a)
+        i += 1
+    return repo, resto
+
+
+def checa_rotulo_valores(vals, onde):
+    for v in vals:
+        if nao_literal(v) or v.startswith("@"):
+            nega(f"{onde} com valor que o portão não consegue ler (`{v}`). Use nome de rótulo literal. O rótulo `{ROTULO}` só o responsável põe.")
+        if ROTULO in [x.strip() for x in v.split(",")]:
+            nega(f"O rótulo `{ROTULO}` é a revisão humana: só o responsável põe, pelo site da forja. O Claude não aplica nem cria esse rótulo. Peça a revisão ao responsável.")
+
+
+def le(caminho):
+    caminho = restaura(caminho)
+    try:
+        with open(caminho) as f:
+            return f.read()
+    except OSError:
+        nega(f"Não achei o arquivo do corpo do PR/MR: `{caminho}`.")
+
+
+def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
+    arqs, corpos = valores(flags, *nomes_arquivo), valores(flags, *nomes_corpo)
+    if len(arqs) + len(corpos) > 1:
+        nega("Corpo do PR/MR passado mais de uma vez (a forja usa só um). Passe um corpo só.")
+    for p in arqs:
+        if p == "-":
+            nega("Corpo do PR/MR pela entrada padrão não pode ser conferido. Grave o corpo num arquivo e passe o caminho.")
+        if nao_literal(p):
+            nega(f"Caminho do corpo com variável que o portão não resolve (`{p}`). Use o caminho literal.")
+        return le(os.path.join(cwd, os.path.expanduser(p)))
+    for v in corpos:
+        m = re.fullmatch(r"\s*\$\(\s*(?:cat\s+|<\s*)([^\s$`()]+)\s*\)\s*", v or "")
+        if m:
+            return le(os.path.join(cwd, os.path.expanduser(m.group(1))))
+        if nao_literal(v):
+            nega("Corpo do PR/MR com expansão que o portão não confere (variável ou `$(...)` que não é `$(cat arquivo)`). Grave o corpo num arquivo e use o caminho literal.")
+        return v
+    return None
+
+
+def checa_corpo(corpo, rascunho):
+    falta = [f"## {s}" for s in SECOES if not re.search(rf"^#{{2,3}}\s+{re.escape(s)}", corpo, re.M | re.I)]
+    if falta:
+        nega(f"Corpo do PR/MR incompleto. Faltam as seções: {', '.join(falta)}. Siga o padrão (~/.claude/CLAUDE.md § Commits e PRs; modelo do projeto em .github/pull_request_template.md ou .gitlab/merge_request_templates/Default.md).")
+    m = re.search(r"^#{2,3}\s+Revisão.*?$(.*?)(?=^#{1,3}\s|\Z)", corpo, re.M | re.S | re.I)
+    v = VEREDITO.search(m.group(1)) if m else None
+    if not v:
+        nega("A seção ## Revisão precisa da linha do veredito com UM valor em negrito: `- PR reviewer (Fable): **aprovado**` (ou **aprovado com ajustes**, **bloqueado**, **dispensado**). Rode a revisão final (pr-reviewer em alto risco, reviewer-opus no resto) antes de abrir o PR/MR.")
+    linha = m.group(1)[v.start():].split("\n", 1)[0]
+    if len({x.lower() for x in re.findall(r"\*\*(aprovado com ajustes|aprovado|bloqueado|dispensado)\*\*", linha, re.I)}) > 1:
+        nega("A linha do veredito tem mais de um valor em negrito. Deixe UM só: `- PR reviewer (Fable): **aprovado**`.")
+    veredito = v.group(1).lower()
+    if veredito == "bloqueado" and not rascunho:
+        nega("O revisor final bloqueou este trabalho. Corrija os achados e revise de novo, ou abra como rascunho (--draft) deixando claro que está bloqueado.")
+    return veredito
+
+
+def checa_create(forja, args, ctx):
+    cwd, env = ctx["cwd"], ctx["env"]
+    if forja == "gh":
+        flags, _ = opcoes(args, {"-b", "--body", "-F", "--body-file", "-B", "--base", "-t", "--title", "-l", "--label",
+                                 "-T", "--template", "-H", "--head", "-a", "--assignee", "-r", "--reviewer", "-m",
+                                 "--milestone", "-p", "--project", "--recover"})
+        checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no PR")
+        if tem(flags, "--web", "-w"):
+            return
+        corpo = corpo_de(flags, ["-F", "--body-file"], ["-b", "--body"], cwd)
+        rascunho = tem(flags, "--draft", "-d")
+        base = unico(valores(flags, "-B", "--base"), "Branch de destino (--base)")
+    else:
+        flags, _ = opcoes(args, {"-d", "--description", "-t", "--title", "-b", "--target-branch", "-s", "--source-branch",
+                                 "-l", "--label", "-a", "--assignee", "--reviewer", "-m", "--milestone", "--target-project",
+                                 "-H", "--head"})
+        checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no MR")
+        if tem(flags, "--web", "-w"):
+            return
+        corpo = corpo_de(flags, [], ["-d", "--description"], cwd)
+        titulo = (valores(flags, "-t", "--title") or [""])[-1] or ""
+        rascunho = tem(flags, "--draft", "--wip") or bool(re.match(r"^\s*(draft:|\[draft\]|\(draft\)|wip:)", titulo, re.I))
+        base = unico(valores(flags, "-b", "--target-branch"), "Branch de destino (--target-branch)")
+    if corpo is None:
+        nega("PR/MR sem corpo (ou só com --fill/--template). O corpo precisa do padrão: ## Contexto, ## O que mudou, ## Como testar, ## Riscos e ## Revisão (veredito do pr-reviewer).")
+    veredito = checa_corpo(corpo, rascunho)
+    if veredito == "dispensado":
+        if nao_literal(base):
+            nega("Branch de destino com variável: o portão não confere a dispensa da revisão.")
+        if not base:
+            if forja == "gh":
+                base = (roda(["gh", "repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name"], cwd, env=env) or "").strip()
+            else:
+                info = jsons(roda(["glab", "repo", "view", "-F", "json"], cwd, env=env) or "")
+                base = info[0].get("default_branch", "") if info else ""
+        if base in ("main", "master") or not base:
+            nega(f"PR/MR para `{base or '(branch padrão desconhecida)'}` é sempre importante: a revisão não pode ser dispensada.")
+        arqs = (roda(["git", "diff", "--name-only", "-M", f"origin/{base}...HEAD"], cwd) or "").split()
+        motivo = importante(arqs, cwd)
+        if motivo:
+            nega(f"Revisão dispensada só vale para PR/MR só de doc comum, e este {motivo}. Rode a revisão final e ponha o veredito no corpo.")
+
+
+def checa_merge(forja, args, repo, ctx, xargs):
+    cwd, env = ctx["cwd"], ctx["env"]
+    if forja == "gh":
+        flags, pos = opcoes(args, {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"})
+        auto = tem(flags, "--auto")
+        if tem(flags, "--admin"):
+            nega("`gh pr merge --admin` passa por cima da proteção de branch no servidor: só o responsável usa.")
+    else:
+        flags, pos = opcoes(args, {"-m", "--message", "--squash-message", "--sha"})
+        # No glab recente, --auto-merge vem ligado por padrão: só conta como direto com --auto-merge=false.
+        auto = tem(flags, "--when-pipeline-succeeds") or not any(v == "false" for v in flags.get("--auto-merge", []))
+    alvo = pos[0] if pos else None
+    if alvo is not None and nao_literal(alvo):
+        nega(f"Merge com alvo que o portão não resolve (`{alvo}`). Use o número literal do PR/MR.")
+    if alvo is None and xargs:
+        nega("Merge por xargs: o portão não sabe qual PR/MR é. Use o número literal.")
+    extra = ["-R", repo] if repo else []
+    datas_push = []
+    if forja == "gh":
+        out = roda(["gh", "pr", "view"] + ([alvo] if alvo else []) + extra + ["--json", "number,url,baseRefName,labels"], cwd, env=env)
+        out = out if out is not None else roda(["gh", "pr", "view"] + ([alvo] if alvo else []) + extra + ["--json", "number,url,baseRefName,labels"], cwd, env=env)  # rede instável: uma nova tentativa
+        if out is None:
+            nega(f"Não consegui ler o PR (`gh pr view {alvo or ''}`) para conferir a revisão humana. Merge bloqueado até dar para conferir.")
+        info = json.loads(out)
+        num, base = info["number"], info["baseRefName"]
+        rotulos = [l["name"] for l in info.get("labels", [])]
+        nwo = re.sub(r"^https://[^/]+/([^/]+/[^/]+)/pull/.*$", r"\1", info["url"])
+        fs = roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
+                   ".[] | .filename, (.previous_filename // empty)"], cwd, env=env)
+        fs = fs if fs is not None else roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
+                                             ".[] | .filename, (.previous_filename // empty)"], cwd, env=env)  # rede instável
+        arqs = sorted(set((fs or "").split("\n")) - {""})
+        cheio = fs is None or len(arqs) >= 3000
+        commits = roda(["gh", "api", f"repos/{nwo}/pulls/{num}/commits", "--paginate", "--jq", ".[].commit.committer.date"], cwd, env=env)
+        eventos = roda(["gh", "api", f"repos/{nwo}/issues/{num}/events", "--paginate", "--jq",
+                        f'.[] | select(.event == "labeled" and .label.name == "{ROTULO}") | .created_at'], cwd, env=env)
+        datas_commit = (commits or "").split()
+        datas_rotulo = (eventos or "").split()
+        versoes_ok = True
+    else:
+        out = roda(["glab", "mr", "view"] + ([alvo] if alvo else []) + extra + ["-F", "json"], cwd, env=env)
+        out = out if out is not None else roda(["glab", "mr", "view"] + ([alvo] if alvo else []) + extra + ["-F", "json"], cwd, env=env)  # rede instável: uma nova tentativa
+        if out is None:
+            nega(f"Não consegui ler o MR (`glab mr view {alvo or ''}`) para conferir a revisão humana. Merge bloqueado até dar para conferir.")
+        info = json.loads(out)
+        num, base, pid = info["iid"], info["target_branch"], info["project_id"]
+        rotulos = list(info.get("labels", []))
+        ch = jsons(roda(["glab", "api", f"projects/{pid}/merge_requests/{num}/changes"], cwd, env=env) or "")
+        mudancas = ch[0].get("changes", []) if ch else []
+        arqs = sorted({p for c in mudancas for p in (c.get("new_path"), c.get("old_path")) if p})
+        cheio = not ch or bool(ch[0].get("overflow"))
+        commits = roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/commits"], cwd, env=env)
+        eventos = roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/resource_label_events"], cwd, env=env)
+        versoes = roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/versions"], cwd, env=env)
+        datas_commit = [c.get("committed_date") for c in jsons(commits) if c.get("committed_date")] if commits else []
+        datas_rotulo = [e["created_at"] for e in jsons(eventos)
+                        if e.get("action") == "add" and (e.get("label") or {}).get("name") == ROTULO] if eventos else []
+        # Versão do MR = cada push, com a hora do servidor (a data do commit o cliente escolhe).
+        datas_push = [v["created_at"] for v in jsons(versoes) if v.get("created_at")] if versoes else []
+        versoes_ok = versoes is not None
+    nome, ref = ("PR", f"#{num}") if forja == "gh" else ("MR", f"!{num}")
+    if base in ("main", "master"):
+        motivo = f"vai para `{base}` (produção)"
+    elif cheio:
+        motivo = "não deu para listar todos os arquivos"
+    else:
+        motivo = importante(arqs, cwd)
+        if not motivo:
+            return
+    if auto:
+        dica = "" if forja == "gh" else " No glab, use `--auto-merge=false`."
+        nega(f"{nome} {ref} é importante ({motivo}): merge automático não, porque um commit depois da revisão entraria sem ninguém ver. Faça o merge direto depois da revisão humana.{dica}")
+    if ROTULO not in rotulos:
+        nega(f"{nome} {ref} é importante: {motivo}. Merge só depois da revisão humana: o responsável lê e põe o rótulo `{ROTULO}`. Peça a ele; o Claude não faz esse merge sem o rótulo.")
+    if commits is None or eventos is None or not versoes_ok or not datas_rotulo or not datas_commit:
+        nega(f"{nome} {ref} tem o rótulo `{ROTULO}`, mas não consegui conferir as datas do rótulo, dos commits e dos pushes. Merge bloqueado até dar para conferir.")
+    ultimo = max(map(data, datas_commit + datas_push))
+    rotulado = max(map(data, datas_rotulo))
+    if ultimo > rotulado:
+        nega(f"{nome} {ref} recebeu commit ou push ({ultimo.isoformat()}) depois do rótulo `{ROTULO}` ({rotulado.isoformat()}). A revisão humana não cobre o código novo: o responsável revisa de novo e recoloca o rótulo.")
+
+
+API_ESCRITA = re.compile(r"(^|/)merges/?$|/git/refs|/contents/|/protection\b|/rulesets|/update-branch|"
+                         r"repository/(files|commits|branches)|protected_branches|/push_rule")
+
+
+def checa_api(forja, args):
+    flags, pos = opcoes(args, {"-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header",
+                               "-q", "--jq", "-t", "--template", "--hostname", "--cache", "-p", "--preview"})
+    caminho = pos[0] if pos else ""
+    metodos = valores(flags, "-X", "--method")
+    metodo = metodos[-1] if metodos else None
+    campos = valores(flags, "-f", "--raw-field", "-F", "--field")
+    entrada = tem(flags, "--input")
+    if metodo is not None and nao_literal(metodo):
+        nega("Chamada de API com método que o portão não resolve (variável). Use o texto literal.")
+    if metodo is None:
+        metodo = "POST" if (campos or entrada) else "GET"
+    metodo = metodo.upper()
+    if metodo != "GET" and (nao_literal(caminho) or len(pos) > 1):
+        nega("Escrita pela API com caminho que o portão não resolve (variável ou argumento a mais). Use o caminho literal.")
+    junto = " ".join([caminho] + campos)
+    if caminho.strip("/") == "graphql":
+        q = " ".join(campos)
+        if entrada or any(c.split("=", 1)[-1].startswith("@") for c in campos) or nao_literal(q):
+            nega("GraphQL com consulta em arquivo, variável ou `$(...)`: o portão não confere. Escreva a consulta literal ou use o comando gh/glab próprio.")
+        if re.search(r"mutation", q, re.I) and re.search(r"merge|label|approve|review|ref\b|refs|commit|protection", q, re.I):
+            nega("Mutação GraphQL de merge, rótulo, aprovação, ref ou proteção é negada: passe pelo gh/glab, que o portão confere.")
+        return
+    if metodo == "GET":
+        return
+    if re.search(r"(pulls|merge_requests)/[^/]+/merge\b", caminho):
+        nega("Merge pela API não passa pelo portão de revisão. Use `gh pr merge` / `glab mr merge`, que conferem o rótulo.")
+    if re.search(r"merge_requests/[^/]+/(approve|unapprove)", caminho) or re.search(r"pulls/[^/]+/reviews", caminho):
+        nega("Aprovação pela API é do responsável, não do Claude.")
+    if API_ESCRITA.search(caminho):
+        nega("Escrita de branch, ref, arquivo, commit ou proteção pela API negada: equivale a push sem PR/MR. Use `git push` na sua branch e abra o PR/MR.")
+    if re.search(r"labels", caminho) or re.search(r"labels|add_labels", junto):
+        if entrada or nao_literal(junto) or ROTULO in junto or any(c.split("=", 1)[-1].startswith("@") for c in campos):
+            nega(f"Rótulo pela API negado: o rótulo `{ROTULO}` só o responsável põe, e valor por arquivo ou variável o portão não confere.")
+
+
+def checa_gh(argv, ctx, xargs):
+    repo, a = tira_repo(argv[1:])
+    if not a:
+        return
+    grupo, sub, resto = a[0], (a[1] if len(a) > 1 else ""), a[2:]
+    if grupo == "pr" and sub in ("create", "new"):
+        checa_create("gh", resto, ctx)
+    elif grupo == "pr" and sub == "merge":
+        checa_merge("gh", resto, repo, ctx, xargs)
+    elif grupo in ("pr", "issue") and sub == "edit":
+        fl, _ = opcoes(resto, {"--add-label", "--remove-label", "-b", "--body", "-t", "--title", "-F", "--body-file", "-B", "--base",
+                               "--add-assignee", "--remove-assignee", "--add-reviewer", "--remove-reviewer", "--add-project",
+                               "--remove-project", "-m", "--milestone"})
+        checa_rotulo_valores(valores(fl, "--add-label"), "Rótulo")
+    elif grupo == "issue" and sub in ("create", "new"):
+        fl, _ = opcoes(resto, {"-l", "--label", "-b", "--body", "-t", "--title", "-F", "--body-file", "-a", "--assignee", "-m", "--milestone", "-p", "--project"})
+        checa_rotulo_valores(valores(fl, "-l", "--label"), "Rótulo")
+    elif grupo == "pr" and sub == "review":
+        fl, _ = opcoes(resto, {"-b", "--body", "-F", "--body-file"})
+        if tem(fl, "-a", "--approve"):
+            nega("Aprovar PR é do responsável, não do Claude.")
+    elif grupo == "label" and sub in ("create", "edit", "clone"):
+        if sub == "clone":
+            nega("`gh label clone` copia rótulos de outro repo, inclusive o de revisão humana. Crie só os rótulos de que precisa, um a um.")
+        fl, pos = opcoes(resto, {"-n", "--name", "-c", "--color", "-d", "--description"})
+        checa_rotulo_valores(pos[:1] + valores(fl, "-n", "--name"), "Rótulo")
+    elif grupo == "api":
+        checa_api("gh", a[1:])
+    elif grupo == "alias" and sub in ("set", "import"):
+        nega("Criar alias do gh pode esconder um merge ou um rótulo do portão. Rode o comando completo.")
+
+
+def checa_glab(argv, ctx, xargs):
+    repo, a = tira_repo(argv[1:])
+    if not a:
+        return
+    grupo, sub, resto = a[0], (a[1] if len(a) > 1 else ""), a[2:]
+    if grupo == "mr" and sub in ("create", "new"):
+        checa_create("glab", resto, ctx)
+    elif grupo == "mr" and sub in ("merge", "accept"):
+        checa_merge("glab", resto, repo, ctx, xargs)
+    elif grupo == "mr" and sub in ("approve",):
+        nega("Aprovar MR é do responsável, não do Claude (o GitLab deixa aprovar o próprio MR).")
+    elif grupo in ("mr", "issue") and sub in ("update", "create", "new"):
+        fl, _ = opcoes(resto, {"-l", "--label", "-u", "--unlabel", "-d", "--description", "-t", "--title", "-a", "--assignee",
+                               "--reviewer", "-m", "--milestone", "-b", "--target-branch", "-s", "--source-branch"})
+        checa_rotulo_valores(valores(fl, "-l", "--label"), "Rótulo")
+    elif grupo == "label" and sub in ("create", "new", "edit", "update"):
+        fl, pos = opcoes(resto, {"-n", "--name", "-c", "--color", "-d", "--description", "--new-name"})
+        checa_rotulo_valores(valores(fl, "-n", "--name", "--new-name"), "Rótulo")
+    elif grupo == "api":
+        checa_api("glab", a[1:])
+    elif grupo == "alias" and sub in ("set",):
+        nega("Criar alias do glab pode esconder um merge ou um rótulo do portão. Rode o comando completo.")
+
+
+def git_sub(argv, ctx, prof=0):
+    """Acha o subcomando do git (depois de -C, -c, --git-dir…), expandindo alias. Devolve (sub, resto, cwd)."""
+    a, cwd, i, aliases = argv[1:], ctx["cwd"], 0, {}
+    while i < len(a):
+        x = a[i]
+        if x == "-C" and i + 1 < len(a):
+            cwd = os.path.join(cwd, os.path.expanduser(a[i + 1]))
+            i += 2
+        elif x == "-c" and i + 1 < len(a):
+            kv = a[i + 1]
+            if kv.lower().startswith("alias.") and "=" in kv:
+                k, v = kv.split("=", 1)
+                aliases[k[6:].lower()] = v
+            i += 2
+        elif x in ("--git-dir", "--work-tree", "--namespace", "--config-env", "--exec-path", "--super-prefix") :
+            i += 2
+        elif x.startswith("-"):
+            i += 1
+        else:
+            break
+    if i >= len(a):
+        return None, [], cwd
+    sub, resto = a[i], a[i + 1:]
+    if prof < 4 and sub not in GIT_BUILTIN:
+        v = aliases.get(sub.lower())
+        if v is None:
+            v = (roda(["git", "config", "--get", f"alias.{sub}"], cwd) or "").strip() or None
+        if v is not None:
+            if v.startswith("!"):
+                return "!", [v[1:]] + resto, cwd
+            try:
+                return git_sub(["git"] + shlex.split(v) + resto, dict(ctx, cwd=cwd), prof + 1)
+            except ValueError:
+                nega(f"Alias do git `{sub}` que o portão não lê. Rode o comando completo.")
+    return sub, resto, cwd
+
+
+def branch_atual(cwd):
+    return (roda(["git", "branch", "--show-current"], cwd) or "").strip()
+
+
+def remoto_forja(url):
+    """'gh', 'glab' ou None (remoto local, sem forja)."""
+    if "github.com" in url:
+        return "gh"
+    if re.match(r"^(https?|ssh|git)://", url) or re.match(r"^[^/\s]+@[^/\s:]+:", url):
+        return "glab"
+    return None
+
+
+def checa_push(resto, cwd, ctx):
+    flags, pos = opcoes(resto, {"-o", "--push-option", "--receive-pack", "--exec"})
+    _, _, protegidas = config(cwd)
+    if tem(flags, "--all", "--mirror", "--branches"):
+        nega("Push de todas as branches (--all/--mirror) negado: inclui as protegidas. Suba a sua branch pelo nome.")
+    repo_flag = valores(flags, "--repo")
+    if repo_flag:
+        remoto, refspecs = repo_flag[-1], pos
+    else:
+        remoto, refspecs = (pos[0] if pos else "origin"), pos[1:]
+    if tem(flags, "--tags") and not refspecs:
+        return
+    atual = None
+    resolvidos = []
+    for r in refspecs:
+        if r == "@ATUAL" or ATUAL_SUBST.match(r):
+            atual = atual if atual is not None else branch_atual(cwd)
+            resolvidos.append(atual)
+        else:
+            resolvidos.append(r)
+    if nao_literal(remoto) or any(nao_literal(r) for r in resolvidos):
+        nega("git push com remoto ou branch que o portão não resolve (variável ou `$(...)`). Use os nomes literais.")
+    destinos = []
+    if not resolvidos:
+        alvo = (roda(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{push}"], cwd) or "").strip()
+        alvo = alvo.split("/", 1)[1] if "/" in alvo else ""
+        destinos = [alvo or branch_atual(cwd)]
+        if not destinos[0]:
+            nega("Não consegui saber para qual branch vai este `git push` (sem refspec e sem branch atual). Diga o destino: `git push origin <sua-branch>`.")
+    for r in resolvidos:
+        r = r.lstrip("+")
+        if r.startswith("refs/tags/") or r == "--tags":
+            continue
+        dst = r.split(":", 1)[1] if ":" in r else r
+        if dst in ("HEAD", "@"):
+            dst = branch_atual(cwd)
+            if not dst:
+                nega("Não consegui ler a branch atual para conferir o destino do push. Use o nome da branch.")
+        elif not dst:
+            dst = r.split(":", 1)[0]
+        if "*" in dst:
+            nega("git push com refspec curinga (`*`) negado: pode incluir branch protegida. Suba a sua branch pelo nome.")
+        destinos.append(re.sub(r"^(refs/)?heads/", "", dst))
+    destinos = [d for d in destinos if d]
+    for d in destinos:
+        if d in protegidas:
+            nega(f"Push direto em `{d}` negado: é branch protegida ({', '.join(protegidas)}). O trabalho vai numa branch própria e entra por PR/MR. Projeto que precisa de outra lista: `branchesProtegidas` em .claude/pr-review.json.")
+    if not destinos or tem(flags, "--dry-run", "-n"):
+        return
+    url = roda(["git", "remote", "get-url", remoto], cwd)
+    if url is None:
+        if not re.search(r"[:/]", remoto):
+            nega(f"Não consegui ler o endereço do remoto `{remoto}` para conferir o push. Tente de novo.")
+        url = remoto
+    url = url.strip()
+    forja = remoto_forja(url)
+    if forja is None:
+        return
+    env = ctx["env"]
+    if forja == "gh":
+        out = roda(["gh", "pr", "list", "--state", "open", "-L", "300", "--json", "number,labels,headRefName"], cwd, timeout=10, env=env)
+        abertos = [(p["number"], p.get("headRefName"), [l["name"] for l in p["labels"]]) for p in (json.loads(out) if out else [])]
+        comando = "gh pr edit {n} --remove-label " + ROTULO
+    else:
+        out = roda(["glab", "mr", "list", "-F", "json", "--per-page", "100"], cwd, timeout=10, env=env)
+        abertos = [(p["iid"], p.get("source_branch"), p.get("labels", [])) for p in (jsons(out) if out else [])]
+        comando = "glab mr update {n} --unlabel " + ROTULO
+    if out is None:
+        falta = "" if shutil.which(forja) else f" (`{forja}` não está instalado)"
+        nega(f"Não consegui conferir na forja{falta} se a branch `{', '.join(destinos)}` tem PR/MR com o rótulo `{ROTULO}`. Push bloqueado até dar para conferir: confira o login (`{forja} auth status`) e tente de novo.")
+    for n, head, rot in abertos:
+        if head in destinos and ROTULO in rot:
+            nega(f"A branch `{head}` tem PR/MR {n} com o rótulo `{ROTULO}`: um commit novo deixaria a revisão humana velha. Tire o rótulo antes (`{comando.format(n=n)}`), suba o commit e peça ao responsável para revisar de novo.")
+
+
+def checa_curl(argv):
+    junto = " ".join(argv[1:])
+    if re.search(r"api\.github\.com|/api/v[34]/|/graphql", junto) and re.search(r"merge|labels|approve|mutation|git/refs|contents|repository/(files|commits)", junto, re.I):
+        nega("Chamada direta à API da forja (curl/wget) para merge, rótulo, aprovação ou escrita de branch é negada: passe pelo gh/glab, que o portão confere.")
+
+
+def checa_git(argv, ctx, prof=0):
+    sub, resto, cwd = git_sub(argv, ctx)
+    if sub == "!":
+        for a2, x2, _ in simples(restaura(" ".join([resto[0]] + [shlex.quote(r) for r in resto[1:]])), dict(ctx["env"]), 1):
+            despacha(a2, dict(ctx, cwd=cwd), x2, prof + 1)
+    elif sub == "push":
+        checa_push(resto, cwd, ctx)
+
+
+def despacha(argv, ctx, xargs, prof=0):
+    if prof > 4:
+        nega("Comando aninhado demais para o portão de PR conferir.")
+    b = os.path.basename(argv[0].lstrip("="))  # `=gh` do zsh
+    if b in OMZ:
+        modelo, args = OMZ[b], argv[1:]
+        novo = []
+        for p in modelo:
+            if p == "@ARGS":
+                novo.extend(args or ["@ATUAL"])
+                args = []
+            else:
+                novo.append(p)
+        argv, b = novo + args, "git"
+    if b in ("cd", "pushd") and len(argv) > 1 and not nao_literal(argv[1]):
+        ctx["cwd"] = os.path.normpath(os.path.join(ctx["cwd"], os.path.expanduser(argv[1])))
+    elif b == "gh":
+        checa_gh(argv, ctx, xargs)
+    elif b == "glab":
+        checa_glab(argv, ctx, xargs)
+    elif b == "git":
+        checa_git(argv, ctx, prof)
+    elif b in ("curl", "wget", "http", "https"):
+        checa_curl(argv)
+
+
+def avalia(cmd, cwd):
+    ctx = {"cwd": cwd, "env": dict(os.environ)}
+    for argv, xargs, env in simples(cmd, ctx["env"]):
+        ctx["env"] = env
+        despacha(argv, ctx, xargs)
+
+
+def main():
+    try:
+        dados = json.load(sys.stdin)
+    except ValueError:
+        return
+    cmd = (dados.get("tool_input") or {}).get("command") or ""
+    cwd = dados.get("cwd") or os.getcwd()
+    if not os.path.isdir(cwd):
+        cwd = os.getcwd()
+    # Pré-filtro barato: sem aspas e barras (pega `g""h`, `g\\h`); com `$` ou crase sempre confere.
+    if not re.search(r"\b(gh|glab|git|curl|wget|http|https|eval|bash|sh|zsh|dash|ksh|xargs|env|alias)\b|[$`]|" + OMZ_RE,
+                     re.sub(r"[\"'\\]", "", cmd)):
+        return
+    try:
+        avalia(cmd, cwd)
+    except Nega as e:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                 "permissionDecisionReason": str(e)}}, ensure_ascii=False))
+    except Exception as e:  # erro do portão: fecha só o que é sensível
+        if re.search(r"\b(gh|glab)\b.*\b(merge|create|new|label|api|approve|edit|update)\b|\bgit\b.*\bpush\b|\bcurl\b|" + OMZ_RE, cmd, re.S):
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                     "permissionDecisionReason": f"Erro interno do portão de PR ({type(e).__name__}: {e}). Comando sensível bloqueado; avise o responsável."}},
+                             ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

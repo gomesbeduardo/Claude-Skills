@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "plugins": {
+    "claude-mem@thedotmack": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/13.41.0",
+        "version": "13.41.0",
+        "installedAt": "2026-06-08T23:16:44.035Z",
+        "lastUpdated": "2026-10-17T12:37:23.280Z",
+        "gitCommitSha": "6aef92f1e2efead26d3eb7b02a406fde909112b2"
+      }
+    ],
+    "vercel@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/vercel/0.50.0",
+        "version": "0.50.0",
+        "installedAt": "2026-07-01T21:55:28.839Z",
+        "lastUpdated": "2026-09-22T19:47:40.917Z",
+        "gitCommitSha": "882e66c2698689324c341b7bb8fd8beb92c27bf6"
+      }
+    ],
+    "superpowers@superpowers-marketplace": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/superpowers-marketplace/superpowers/6.1.1",
+        "version": "6.1.1",
+        "installedAt": "2026-07-05T22:32:16.729Z",
+        "lastUpdated": "2026-07-05T22:32:16.729Z",
+        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99"
+      }
+    ],
+    "frontend-design@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/frontend-design/ea10b213686c",
+        "version": "ea10b213686c",
+        "installedAt": "2026-07-07T20:24:14.293Z",
+        "lastUpdated": "2026-10-16T14:02:47.570Z",
+        "gitCommitSha": "ea10b213686c90bb1984b2016937310e05336cf3"
+      }
+    ],
+    "impeccable@impeccable": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/impeccable/impeccable/4.3.1",
+        "version": "4.3.1",
+        "installedAt": "2026-09-23T22:05:09.096Z",
+        "lastUpdated": "2026-09-23T22:05:09.096Z",
+        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b"
+      }
+    ],
+    "watermarks-remover@watermarks-remover": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/watermarks-remover/watermarks-remover/0.7.0",
+        "version": "0.7.0",
+        "installedAt": "2026-10-03T12:51:43.051Z",
+        "lastUpdated": "2026-10-03T12:51:43.051Z",
+        "gitCommitSha": "1181fd4e8cc581931a5ee672697a646721e92c78"
+      }
+    ],
+    "habblaud@habblaud": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/habblaud/habblaud/1.0.3",
+        "version": "1.0.3",
+        "installedAt": "2026-10-09T15:37:59.084Z",
+        "lastUpdated": "2026-10-16T18:44:45.824Z",
+        "gitCommitSha": "faa1a012b5fbf632c66dc6801c5383e53a542406"
+      }
+    ],
+    "habblaud-permissoes@habblaud": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/habblaud/habblaud-permissoes/1.0.3",
+        "version": "1.0.3",
+        "installedAt": "2026-10-09T15:38:00.068Z",
+        "lastUpdated": "2026-10-16T18:44:46.664Z",
+        "gitCommitSha": "faa1a012b5fbf632c66dc6801c5383e53a542406"
+      }
+    ],
+    "habblaud-mensagens@habblaud": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/habblaud/habblaud-mensagens/1.0.3",
+        "version": "1.0.3",
+        "installedAt": "2026-10-09T15:38:01.061Z",
+        "lastUpdated": "2026-10-16T18:44:47.872Z",
+        "gitCommitSha": "faa1a012b5fbf632c66dc6801c5383e53a542406"
+      }
+    ]
+  }
+}

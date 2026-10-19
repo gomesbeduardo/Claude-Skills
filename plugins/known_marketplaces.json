@@ -1,0 +1,51 @@
+{
+  "thedotmack": {
+    "source": {
+      "source": "github",
+      "repo": "thedotmack/claude-mem"
+    },
+    "installLocation": "/home/gomes/.claude/plugins/marketplaces/thedotmack",
+    "lastUpdated": "2026-10-17T14:40:47.099Z",
+    "autoUpdate": true
+  },
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "/home/gomes/.claude/plugins/marketplaces/claude-plugins-official",
+    "lastUpdated": "2026-10-19T12:35:09.483Z"
+  },
+  "superpowers-marketplace": {
+    "source": {
+      "source": "github",
+      "repo": "obra/superpowers-marketplace"
+    },
+    "installLocation": "/home/gomes/.claude/plugins/marketplaces/superpowers-marketplace",
+    "lastUpdated": "2026-07-05T22:31:47.191Z"
+  },
+  "impeccable": {
+    "source": {
+      "source": "github",
+      "repo": "pbakaus/impeccable"
+    },
+    "installLocation": "/home/gomes/.claude/plugins/marketplaces/impeccable",
+    "lastUpdated": "2026-09-23T22:04:58.231Z"
+  },
+  "watermarks-remover": {
+    "source": {
+      "source": "github",
+      "repo": "guillaumemeyer/watermarks-remover"
+    },
+    "installLocation": "/home/gomes/.claude/plugins/marketplaces/watermarks-remover",
+    "lastUpdated": "2026-10-03T12:51:33.959Z"
+  },
+  "habblaud": {
+    "source": {
+      "source": "directory",
+      "path": "/home/gomes/habblaud"
+    },
+    "installLocation": "/home/gomes/habblaud",
+    "lastUpdated": "2026-10-16T18:44:45.023Z"
+  }
+}
