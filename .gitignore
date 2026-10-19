@@ -15,3 +15,5 @@
 !/plugins/known_marketplaces.json
 __pycache__/
 *.pyc
+!/README.md
+!/skills-lock.json
