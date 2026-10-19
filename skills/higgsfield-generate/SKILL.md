@@ -1,6 +1,7 @@
 ---
 version: 0.13.0
 name: higgsfield-generate
+disable-model-invocation: true
 description: |
   Generate images/videos/3D assets/audio via Higgsfield AI. Defaults:
   GPT Image 2.5 for image/design/text, Seedance 2.5 for

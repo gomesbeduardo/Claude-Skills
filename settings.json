@@ -96,9 +96,9 @@
     "refreshInterval": 10
   },
   "enabledPlugins": {
-    "claude-mem@thedotmack": true,
-    "vercel@claude-plugins-official": true,
-    "superpowers@superpowers-marketplace": true,
+    "claude-mem@thedotmack": false,
+    "vercel@claude-plugins-official": false,
+    "superpowers@superpowers-marketplace": false,
     "frontend-design@claude-plugins-official": true,
     "impeccable@impeccable": true,
     "habblaud@habblaud": true,
@@ -133,6 +133,10 @@
         "path": "/home/gomes/habblaud"
       }
     }
+  },
+  "outputStyle": "Concise",
+  "sandbox": {
+    "enabled": true
   },
   "effortLevel": "high",
   "modelSettings": {
@@ -179,9 +183,5 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
-  },
-  "outputStyle": "Concise",
-  "sandbox": {
-    "enabled": true
   }
 }
