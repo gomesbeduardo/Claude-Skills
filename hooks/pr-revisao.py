@@ -8,7 +8,7 @@ só a main é protegida: push e merge só de mantenedores).
   criar PR/MR   → corpo no padrão (~/.claude/CLAUDE.md § Commits e PRs): seções Contexto, O que
                   mudou, Como testar, Riscos e Revisão, com o veredito na seção Revisão
                   (`- PR reviewer (Fable): **aprovado**`). "bloqueado" só como rascunho;
-                  "dispensado" só em PR de baixo risco. Flag de corpo ou de base repetida é negada.
+                  "dispensado" só em PR/MR sem código (doc, spec, ADR, imagem), e nunca para a main. Flag de corpo ou de base repetida é negada.
   merge         → PR/MR importante só com o rótulo `revisado-por-humano` posto DEPOIS do último
                   commit (no GitLab, também depois do último push, pela hora do servidor).
                   Merge automático de PR importante e `--admin` são negados.
@@ -678,9 +678,14 @@ def checa_create(forja, args, ctx):
         if base in ("main", "master") or not base:
             nega(f"PR/MR para `{base or '(branch padrão desconhecida)'}` é sempre importante: a revisão não pode ser dispensada.")
         arqs = (roda(["git", "diff", "--name-only", "-M", f"origin/{base}...HEAD"], cwd) or "").split()
-        motivo = importante(arqs, cwd)
-        if motivo:
-            nega(f"Revisão dispensada só vale para PR/MR só de doc comum, e este {motivo}. Rode a revisão final e ponha o veredito no corpo.")
+        # Pipeline enxuto (19/10): PR/MR sem código (doc, spec, ADR, plano, CLAUDE.md, imagem)
+        # não passa por revisor agente — quem aprova é o responsável, pelo rótulo no merge.
+        baixo, _, _ = config(cwd)
+        if not arqs:
+            nega("Revisão dispensada: não foi possível listar os arquivos do PR/MR para conferir que não há código.")
+        codigo = [f for f in arqs if not casa(f, baixo)]
+        if codigo:
+            nega(f"Revisão dispensada só vale para PR/MR sem código, e este toca `{codigo[0]}`. Rode a revisão final (pr-reviewer) e ponha o veredito no corpo.")
 
 
 def checa_merge(forja, args, repo, ctx, xargs):

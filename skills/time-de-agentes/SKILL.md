@@ -3,21 +3,23 @@ name: time-de-agentes
 description: Use quando for desenvolver qualquer coisa num projeto (feature, fatia, etapa, correção, refatoração, "continuar de onde paramos"), antes de ler muitos arquivos, implementar ou pesquisar fonte externa
 ---
 
-# Time de agentes — Opus coordena, Sonnet faz, Fable escreve a spec e revisa o MR
+# Time de agentes — Opus coordena, Sonnet faz, Fable só em alto risco
 
 ## Princípio
 
 A sessão fica em **Opus** e nunca troca de modelo (`/model` relê o cache inteiro). O volume vai
 para subagentes **Sonnet**, cada um em contexto próprio; só o relatório volta. O **Fable** é
-escasso (limite semanal) e tem dois papéis só: `spec-writer` (escreve a spec e o ADR de regra)
-e `pr-reviewer` (revisão final do PR/MR com código, uma vez).
+escasso (limite semanal) e **só entra em alto risco** — regra de negócio, cálculo, contagem ou
+classificação de dado, modelo de dados, área sensível — em dois papéis: `spec-writer` (spec e
+ADR desses temas) e `pr-reviewer` (revisão final do PR/MR de alto risco, uma vez).
 
 **Pipeline enxuto (19/10, pedido do responsável):** o projeto é pequeno, e revisão em camadas
 gastava token demais. No máximo **duas revisões por entrega**, e nenhuma outra:
 
-1. `reviewer-opus` revisa o código **uma vez**, quando a entrega tem 2+ fatias, depois que a
-   última fica pronta. Com uma fatia só, pula.
-2. `pr-reviewer` (Fable) faz a revisão final do PR/MR com código, **uma vez** (skill `review-pr`).
+- **PR/MR comum com código** (tela, UI, refatoração sem regra): uma revisão só, a final, do
+  `reviewer-opus`.
+- **PR/MR de alto risco:** revisão final do `pr-reviewer` (Fable), uma vez; se a entrega tem 2+
+  fatias, antes dela o `reviewer-opus` revisa o código inteiro uma vez.
 
 Não existe revisão de spec, de doc, de fatia isolada nem nova revisão depois de correção.
 PR/MR sem código (doc, spec, ADR, processo) não passa por agente revisor: quem aprova é o
@@ -31,14 +33,15 @@ nele (§ Sessões) e nos reenvios.
 | Questionar (grilling por modal), planejar, decidir | Opus (você) |
 | Conferir a entrega do worker (abrir o diff, ver vermelho e verde) e as correções de achado | Opus (você) |
 | Revisão visual: tela contra a prancha aprovada e o design system | Opus (você) |
-| Spec e ADR de regra (toda spec que não é dispensada) | `spec-writer` (Fable) |
-| ADR de arquitetura sem regra de dado, plano | Opus (você) |
+| Spec e ADR de regra de negócio, cálculo ou modelo de dados | `spec-writer` (Fable) |
+| Spec de tela, UI e processo; ADR sem regra de dado; plano | Opus (você) |
 | "Onde fica X / como Y funciona", leitura de mais de 2–3 arquivos | `explorer` |
 | Fatia planejada em área segura, com TDD; correção de achado | `worker` |
 | Doc externa, API de lib, changelog | `researcher` |
 | Área sensível do projeto | Opus coda direto, com o ok do responsável para o caso |
-| Revisão do código de entrega com 2+ fatias, uma vez | `reviewer-opus` |
-| Revisão final do PR/MR com código, uma vez | `pr-reviewer` (Fable) |
+| Revisão final do PR/MR comum com código, uma vez | `reviewer-opus` |
+| Revisão do código de entrega de alto risco com 2+ fatias, uma vez, antes da final | `reviewer-opus` |
+| Revisão final do PR/MR de alto risco, uma vez | `pr-reviewer` (Fable) |
 | Segundo olhar num plano de tarefa muito longa, de várias etapas, sem PR/MR no fim | `advisor-opus` |
 
 **Área sensível:** o que o projeto marcar (`CLAUDE.md`, `.claude/time-de-agentes.json`) e
@@ -62,10 +65,13 @@ PR/MR (a revisão final já é o portão), ou quando o responsável pedir.
 3. **Grilling por modal.** Subagente não fala com o responsável: quem pergunta é você, com
    `AskUserQuestion`, uma decisão por pergunta, exemplo concreto e a recomendação primeiro.
    Percorra cada ramo até não sobrar decisão presumida (skill `grilling`).
-4. **`spec-writer` escreve**, com o brief abaixo. Perguntas abertas que ele devolver vão ao
-   responsável por modal; as respostas voltam ao mesmo `spec-writer` por `SendMessage`.
+4. **Quem escreve:** spec de regra de negócio, cálculo ou modelo de dados → `spec-writer`
+   (Fable), com o brief abaixo; perguntas abertas que ele devolver vão ao responsável por modal,
+   e as respostas voltam ao mesmo `spec-writer` por `SendMessage`. Spec de tela, UI ou processo
+   → você. Na dúvida, é sua (o Fable é escasso); spec sua que passa a tocar regra ou dado vai
+   para o `spec-writer`.
 5. **O responsável lê e aprova.** Sem revisor por agente: se precisar, ele pede mudança, e a
-   mudança volta ao `spec-writer`. A spec fica local até a aprovação e sobe num PR/MR só de doc.
+   mudança volta a quem escreveu. A spec fica local até a aprovação e sobe num PR/MR só de doc.
 
 Toda spec traz **testes de aceite**: dado de entrada exato, ação e resultado esperado exato (e a
 conta, quando calcula). Eles vão copiados no brief do worker. Quem escreveu a spec não implementa.
@@ -81,14 +87,16 @@ recomendação, suposições).
 
 ## Revisões
 
-**`reviewer-opus` (entrega com 2+ fatias):** uma vez, sobre `git diff <BASE>...HEAD` da
-entrega inteira, depois da última fatia e antes da revisão final. Achado crítico, alto ou médio:
+**`reviewer-opus` no meio (só entrega de alto risco com 2+ fatias):** uma vez, sobre
+`git diff <BASE>...HEAD` da entrega inteira, depois da última fatia e antes da revisão final do
+`pr-reviewer`. Entrega comum não tem revisão no meio: a final já é dele. Achado crítico, alto ou médio:
 confira no código se é real, mande a lista inteira ao `worker` (você em área sensível) para
 corrigir com um teste por achado e a bateria inteira rodando, e confira você pelo diff. Não há
 segunda rodada de revisor. Achado errado → responda com a prova; o responsável decide. Baixo
 vira recomendação.
 
-**`pr-reviewer` (Fable):** a revisão final, uma vez, roteiro na skill `review-pr`.
+**Revisão final:** uma vez, `pr-reviewer` (Fable) em alto risco e `reviewer-opus` no resto;
+roteiro na skill `review-pr`. Na dúvida sobre o risco, é alto.
 
 **Brief de revisor**, de uma vez: onde (worktree e comando do diff), spec e critérios, travas do
 projeto que o diff pode violar, portões (teste, typecheck, lint, build), foco (o que você
@@ -112,9 +120,10 @@ server, tire o screenshot e confira contra a prancha e o design system antes da 
    worker rodando vira a próxima fatia, não `SendMessage`.
 5. Você abre o diff do worker e confere vermelho e verde. Brief ruim gera código ruim: corrija o
    brief e despache de novo, não remende à mão. Mudança de UI: revisão visual.
-6. Entrega com 2+ fatias: `reviewer-opus`, uma vez (§ Revisões).
+6. Entrega de alto risco com 2+ fatias: `reviewer-opus`, uma vez (§ Revisões).
 7. Você roda os portões do projeto (lint, typecheck, teste, build).
-8. Skill `review-pr`: revisão final pelo `pr-reviewer`, corpo no padrão de empresa, PR/MR aberto.
+8. Skill `review-pr`: revisão final (`pr-reviewer` em alto risco, `reviewer-opus` no resto),
+   corpo no padrão de empresa, PR/MR aberto.
    Merge de PR importante só com o rótulo `revisado-por-humano`, posto pelo responsável.
 
 ## Brief do worker
@@ -173,10 +182,12 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 - Editando código e rodando teste em loop numa área segura → era do `worker`.
 - Aceitou o relatório do worker sem abrir o diff.
 - Vai chamar revisor para spec, doc, fatia isolada ou nova rodada de correção → não existe mais.
-- Vai chamar o `reviewer-opus` numa entrega de uma fatia só → pula; a revisão final basta.
-- Vai chamar o `pr-reviewer` duas vezes no mesmo PR/MR, ou num PR/MR sem código.
+- Vai chamar o `reviewer-opus` no meio de uma entrega comum ou de uma fatia só → pula; a
+  revisão final basta.
+- Vai chamar o `pr-reviewer` (Fable) num PR/MR comum, sem código, ou duas vezes no mesmo PR/MR.
 - Vai chamar o `advisor` (Fable), ou o `advisor-opus` numa tarefa que não é muito longa.
-- Escreveu você mesmo uma spec que não era dispensada → era do `spec-writer`.
+- Escreveu você mesmo spec de regra, cálculo ou dado → era do `spec-writer`; ou chamou o
+  `spec-writer` para spec de tela ou processo → é sua.
 - Fez o grilling em texto solto ou várias decisões numa pergunta só.
 - O `spec-writer` devolveu pergunta aberta e você respondeu por conta própria → é do responsável.
 - `SendMessage` para completar um brief ou acrescentar escopo a um worker rodando.

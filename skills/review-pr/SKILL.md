@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Roda a revisão final uma vez (pr-reviewer/Fable em PR/MR com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
+description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Roda a revisão final uma vez (pr-reviewer/Fable em PR/MR de alto risco, reviewer-opus no PR/MR comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
 ---
 
 # review-pr
@@ -34,12 +34,19 @@ git diff --name-only origin/<base>...HEAD
 - Portões do projeto verdes, rodados por você agora (lint, typecheck, testes, build).
 - Spec aprovada e cada teste de aceite dela existindo como teste.
 - Mudança de tela: revisão visual feita por você (dev server e screenshot contra a prancha e o DS).
-- Entrega com 2+ fatias: o `reviewer-opus` já passou uma vez e os achados crítico, alto e médio
-  dele foram corrigidos e conferidos por você.
+- Entrega de alto risco com 2+ fatias: o `reviewer-opus` já passou uma vez e os achados
+  crítico, alto e médio dele foram corrigidos e conferidos por você.
 
-### 3. Revisão final: `pr-reviewer` (Fable), uma vez
+### 3. Revisão final, uma vez — revisor pelo risco
 
-Brief completo (ele não vê a conversa), nos dois eixos:
+- **Alto risco → `pr-reviewer` (Fable):** o diff toca regra de negócio, cálculo, contagem ou
+  classificação de dado, modelo de dados, ou área sensível (auth, segredo, banco, dependência,
+  CI/deploy, o portão de PR). Na dúvida, é alto risco.
+- **Comum → `reviewer-opus`:** tela, UI, refatoração sem mudança de regra. A linha do veredito
+  diz `PR reviewer (Opus)`.
+- Nunca os dois como revisão final do mesmo PR/MR.
+
+Brief completo (o revisor não vê a conversa), nos dois eixos:
 
 - **Onde:** worktree (caminho absoluto) e o comando do diff (`git diff origin/<base>...HEAD`).
 - **Eixo Padrões:** travas e convenções do `CLAUDE.md` e de `.claude/rules/`, área sensível do
@@ -77,7 +84,7 @@ Conventional Commits. Seções, nesta ordem:
 - `## Evidências`: o vermelho antes do verde, portões, screenshot antes e depois quando muda tela.
 - `## Riscos e rollback`.
 - `## Fora do escopo`.
-- `## Revisão`: a linha `- PR reviewer (Fable): **<veredito>**` com **um** valor (aprovado,
+- `## Revisão`: a linha `- PR reviewer (Fable): **<veredito>**` (ou `(Opus)`) com **um** valor (aprovado,
   aprovado com ajustes, bloqueado, dispensado), os achados numa tabela (gravidade, eixo,
   `arquivo:linha`, problema, o que foi feito) e as recomendações (baixos).
 - `## Checklist`: spec conferida item a item, testes novos, portões verdes, design system, docs.
@@ -93,9 +100,9 @@ glab mr create --target-branch <base> --title "<conventional commit>" --descript
 ```
 
 **Selos**, logo depois de abrir (`gh pr edit N --add-label` / `glab mr update N --label`):
-`revisado-por-fable` quando o veredito é aprovado, ou aprovado com ajustes com todos os crítico,
-alto e médio fechados; `revisado-por-opus` quando o `reviewer-opus` passou e os achados dele
-fecharam. Selo informa, não libera merge. O hook `pr-revisao.sh` nega a abertura sem as seções
+`revisado-por-fable` (revisão final do `pr-reviewer`) ou `revisado-por-opus` (revisão do
+`reviewer-opus`, final ou do meio) quando o veredito é aprovado, ou aprovado com ajustes com
+todos os crítico, alto e médio fechados. Selo informa, não libera merge. O hook `pr-revisao.sh` nega a abertura sem as seções
 ou sem o veredito, e o push direto em branch protegida. Negou? Corrija; nunca contorne.
 
 ### 7. Entregar
@@ -111,7 +118,7 @@ nenhum crítico, alto ou médio aberto. Sem o rótulo, a resposta é "falta a su
 
 ## Anti-padrões
 
-- ❌ Rodar o `pr-reviewer` duas vezes no mesmo PR/MR, ou junto com outro revisor no mesmo diff.
+- ❌ Rodar a revisão final duas vezes no mesmo PR/MR, ou o `pr-reviewer` (Fable) num PR/MR comum.
 - ❌ Chamar revisor por agente para PR/MR sem código.
 - ❌ Tratar o veredito como aprovação de merge, ou abrir PR com crítico ou alto aberto (só como
   rascunho, bloqueado).
