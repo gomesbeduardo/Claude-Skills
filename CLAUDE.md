@@ -6,7 +6,7 @@ When the user types `/graphify`, use the installed graphify skill or instruction
 Pedido do responsável: pouco tempo e pouco token, então o mais direto possível. Hoje este bloco vale por cima das seções abaixo e das skills `time-de-agentes` e `review-pr`:
 - **Spec curta:** pedido, critérios Given/When/Then e testes de aceite, até ~1 página (~5 KB), sem lista longa de perguntas nem caso de borda que não foi pedido. A sessão principal escreve, sem `spec-writer`; o responsável aprova.
 - **Sem Fable e sem advisor** hoje.
-- **Revisão só onde precisa:** MR sem código não tem revisão. MR com código tem uma revisão curta do `reviewer-opus` rodando com `model: sonnet`, que é o mínimo que o hook `pr-revisao.sh` aceita. Ela só procura defeito direto (quebra, critério não entregue, número errado), sem caçar caso de borda, em até 15 linhas. Os achados são corrigidos sem nova revisão.
+- **Revisão só onde precisa:** MR sem código não tem revisão. MR com código tem uma revisão curta do `reviewer-opus`, de novo em Opus (o responsável voltou atrás no `model: sonnet` em 20/10). Ela só procura defeito direto (quebra, critério não entregue, número errado), sem caçar caso de borda, em até 15 linhas. Os achados são corrigidos sem nova revisão.
 - **Modelos baratos:** `worker` e `researcher` em Sonnet; `explorer` com `model: haiku` (grafo do graphify antes de tudo).
 - Brief e relatório curtos: na resposta final, só abertura, critérios com prova, estado e as decisões do responsável.
 
