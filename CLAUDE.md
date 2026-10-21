@@ -2,14 +2,6 @@
 - **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
-# MODO RÁPIDO — vale só em 20/10/2026 (de 21/10 em diante, ignore este bloco e apague-o)
-Pedido do responsável: pouco tempo e pouco token, então o mais direto possível. Hoje este bloco vale por cima das seções abaixo e das skills `time-de-agentes` e `review-pr`:
-- **Spec curta:** pedido, critérios Given/When/Then e testes de aceite, até ~1 página (~5 KB), sem lista longa de perguntas nem caso de borda que não foi pedido. A sessão principal escreve, sem `spec-writer`; o responsável aprova.
-- **Sem Fable e sem advisor** hoje.
-- **Revisão só onde precisa:** MR sem código não tem revisão. MR com código tem uma revisão curta do `reviewer-opus`, de novo em Opus (o responsável voltou atrás no `model: sonnet` em 20/10). Ela só procura defeito direto (quebra, critério não entregue, número errado), sem caçar caso de borda, em até 15 linhas. Os achados são corrigidos sem nova revisão.
-- **Modelos baratos:** `worker` e `researcher` em Sonnet; `explorer` com `model: haiku` (grafo do graphify antes de tudo).
-- Brief e relatório curtos: na resposta final, só abertura, critérios com prova, estado e as decisões do responsável.
-
 # Time e modelos
 A sessão fica em Opus e nunca troca de modelo (trocar relê o cache inteiro). O volume vai para subagentes Sonnet: `explorer` (leitura ampla), `worker` (código, com TDD) e `researcher` (doc externa). O Fable é escasso (tem limite semanal) e **só entra em alto risco** (regra de negócio, cálculo, dado ou área sensível), em dois papéis: o `spec-writer`, que escreve spec e ADR de regra, cálculo ou modelo de dados, e o `pr-reviewer`, que faz a revisão final do PR/MR de alto risco. O processo completo está na skill `time-de-agentes`, e a abertura de PR/MR na skill `review-pr`. Briefs para subagentes vão em inglês; o que é para o responsável, PR/MR e docs do projeto fica em português.
 
