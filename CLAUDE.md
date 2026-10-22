@@ -47,5 +47,14 @@ Pergunta ou ajuste pequeno: abertura e o essencial. Nunca declarar pronto sem ev
 - Commit termina só com o trailer `Co-Authored-By: Claude <noreply@anthropic.com>`. Corpo de PR/MR termina com "Desenvolvido com apoio do Claude Code." Nunca `Claude-Session:`, link de sessão nem "🤖 Generated with Claude Code". Vale para os briefs de worker.
 - PR/MR no padrão de empresa (título em Conventional Commits, seções, veredito, selos e a lista "Mudanças na forja"): skill `review-pr`. O hook `~/.claude/hooks/pr-revisao.sh` nega abrir sem as seções e o veredito, e nega o merge de PR importante sem o rótulo `revisado-por-humano`, que só o responsável põe. O Claude nunca põe esse rótulo nem aprova o próprio MR.
 
+# Processos e memória (22/10)
+A RAM é da máquina inteira e dividida com o navegador e as outras sessões: só fica rodando o que a tarefa está usando agora.
+- Servidor ou watch (dev, preview, `--watch`, `tail -f`) roda com `run_in_background` e `timeout 60m` ou menos na frente, e é encerrado assim que a conferência acaba, não no fim da sessão. Nada de `nohup`, `setsid`, `disown`, `screen`, `tmux` nem `&` solto (paralelo curto termina em `wait`).
+- Antes de subir servidor, veja se já há um na porta e reaproveite; antes de comando pesado (e2e, build), encerre o que a sessão deixou rodando.
+- Ao entregar, liste no **Estado** o que ainda está no ar; o normal é nada.
+- Subagente segue o mesmo: o brief do `worker` pede para encerrar o que ele subiu antes de responder.
+- Processo de outra sessão viva não é seu: não mate, avise. Sessão do Claude nunca é encerrada pelo agente.
+- Travas: o hook `~/.claude/hooks/recursos.sh` nega servidor sem `timeout` (teto 60 min) e processo solto, e avisa quando há menos de 2 GB livres antes de comando pesado; o `~/.claude/hooks/recursos-orfaos.sh`, ao abrir sessão, encerra os órfãos (processos com `CLAUDE_PID` de sessão morta, fora serviço do systemd) e lista as sessões abertas há mais de 24 h. Registro em `~/.cache/claude-lembrete/recursos.log`.
+
 # Sessões
 Teto de ~350 mil tokens de contexto por sessão: o hook `auto-handoff.sh` avisa, e aí é handoff e `/clear` (também ao fechar uma tarefa). No máximo 2 sessões de desenvolvimento por projeto (em geral back e UI), mais 1 de ajustes e processo, coordenadas pelo arquivo de estado do projeto, não por mensagem.

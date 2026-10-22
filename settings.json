@@ -62,6 +62,22 @@
             "command": "$HOME/.claude/hooks/guidelines-ui.sh",
             "timeout": 15,
             "statusMessage": "Conferindo se a PR mexe em tela"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/recursos.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/recursos-orfaos.sh",
+            "timeout": 10
           }
         ]
       }
