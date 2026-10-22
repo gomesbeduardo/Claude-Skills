@@ -34,11 +34,11 @@
     "frontend-design@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/frontend-design/d1adba47161a",
-        "version": "d1adba47161a",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/frontend-design/af59ee3a1051",
+        "version": "af59ee3a1051",
         "installedAt": "2026-07-07T20:24:14.293Z",
-        "lastUpdated": "2026-10-21T03:21:52.888Z",
-        "gitCommitSha": "d1adba47161a271799de7b548225d929310046bd"
+        "lastUpdated": "2026-10-22T12:41:25.439Z",
+        "gitCommitSha": "af59ee3a1051a29dda4a2e7a2af221aa457ae08b"
       }
     ],
     "impeccable@impeccable": [
