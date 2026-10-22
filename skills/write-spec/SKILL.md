@@ -1,6 +1,6 @@
 ---
-name: escrever-spec
-description: Use ao escrever, revisar ou auditar uma spec (docs/specs/NNN-nome.md ou onde o projeto disser), e quando o responsável pedir /escrever-spec. Padrão da spec como contrato de comportamento e escopo — profundidade proporcional ao risco, fato separado de suposição e pendência, critérios verificáveis, auditoria antes de entregar. Não planeja nem codifica; quem escreve e quem aprova estão na time-de-agentes.
+name: write-spec
+description: Use ao escrever, revisar ou auditar uma spec (docs/specs/NNN-nome.md ou onde o projeto disser), e quando o responsável pedir /write-spec. Padrão da spec como contrato de comportamento e escopo — profundidade proporcional ao risco, fato separado de suposição e pendência, critérios verificáveis, auditoria antes de entregar. Não planeja nem codifica; quem escreve e quem aprova estão na time-de-agentes.
 ---
 
 # Escrever spec — contrato de comportamento e escopo

@@ -84,7 +84,7 @@ PR/MR (a revisão final já é o portão), ou quando o responsável pedir.
 Toda spec traz **testes de aceite**: dado de entrada exato, ação e resultado esperado exato (e a
 conta, quando calcula). Eles vão copiados no brief do worker. Quem escreveu a spec não implementa.
 
-**Padrão do texto:** skill `escrever-spec` (profundidade pelo risco, confirmado × inferido ×
+**Padrão do texto:** skill `write-spec` (profundidade pelo risco, confirmado × inferido ×
 pendente, auditoria antes de entregar), que você segue e o `spec-writer` pré-carrega. Lacuna de
 spec que aparecer depois (correção do responsável, `NEEDS_CONTEXT` do worker, achado de revisor
 que vem da spec) vira uma linha no `feedback.md` dela; regra nova só pelo modo aprender, com o

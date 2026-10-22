@@ -1,4 +1,4 @@
-# Casos de regressão da escrever-spec
+# Casos de regressão da write-spec
 
 Rodados à mão depois de mudar a skill: escreva a spec do caso (num repo de teste ou em rascunho
 fora do projeto) e confira, pelo modo auditar, o "deve" e o "não pode". Anote a data e o
