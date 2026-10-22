@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Roda a revisão final uma vez (pr-reviewer/Fable em PR/MR de alto risco, reviewer-opus no PR/MR comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
+description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Pede a revisão final uma vez pela skill pr-reviewer, de preferência numa sessão nova (Fable em PR/MR de alto risco, reviewer-opus no comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
 ---
 
 # review-pr
@@ -12,8 +12,8 @@ responsável**: esta skill nunca põe o rótulo `revisado-por-humano` nem faz me
 
 - A entrega terminou e falta abrir o PR/MR (passo 8 da skill `time-de-agentes`).
 - O responsável pede "revisa o PR" ou "posso mergear?".
-- PR/MR já aberto que o responsável quer revisado: vá ao passo 3 com `gh pr diff N` /
-  `glab mr diff N` e não abra nada; comentário no PR só se ele pedir.
+- PR/MR já aberto que o responsável quer revisado: é a skill `pr-reviewer` direto
+  (`/pr-reviewer !N`), sem abrir nada; comentário no PR/MR só pelo modo publicar dela.
 
 ## Roteiro
 
@@ -37,26 +37,20 @@ git diff --name-only origin/<base>...HEAD
 - Entrega de alto risco com 2+ fatias: o `reviewer-opus` já passou uma vez e os achados
   crítico, alto e médio dele foram corrigidos e conferidos por você.
 
-### 3. Revisão final, uma vez — revisor pelo risco
+### 3. Revisão final, uma vez — skill `pr-reviewer`
 
-- **Alto risco → `pr-reviewer` (Fable):** o diff toca regra de negócio, cálculo, contagem ou
-  classificação de dado, modelo de dados, ou área sensível (auth, segredo, banco, dependência,
-  CI/deploy, o portão de PR). Na dúvida, é alto risco.
-- **Comum → `reviewer-opus`:** tela, UI, refatoração sem mudança de regra. A linha do veredito
-  diz `PR reviewer (Opus)`.
-- Nunca os dois como revisão final do mesmo PR/MR.
+A revisão final é da skill `pr-reviewer`, que escolhe o revisor pelo risco (Fable com esforço
+médio em alto risco, `reviewer-opus` no comum), verifica cada achado e grava o relatório.
 
-Brief completo (o revisor não vê a conversa), nos dois eixos:
-
-- **Onde:** worktree (caminho absoluto) e o comando do diff (`git diff origin/<base>...HEAD`).
-- **Eixo Padrões:** travas e convenções do `CLAUDE.md` e de `.claude/rules/`, área sensível do
-  `.claude/time-de-agentes.json`, design system. Trava quebrada é sempre crítico.
-- **Eixo Spec:** bate com a spec aprovada (`docs/specs/NNN-*.md`) item a item? Cada teste de
-  aceite existe? Escopo inflado também é achado.
-- **Portões:** os comandos do projeto, para ele rodar.
-- **Foco:** o que você suspeita; conferência de números só se a mudança mexe em cálculo,
-  contagem ou classificação de dado (diga as fixtures).
-- **Revisão anterior:** se o `reviewer-opus` passou (e o que achou), ou se ele é o primeiro olhar.
+- **Preferência: sessão nova.** Faça o commit de tudo e diga ao responsável: "abra uma sessão nova
+  na pasta do projeto e rode `/pr-reviewer <branch>`". Espere ele avisar e leia o veredito e a
+  tabela em `$(git rev-parse --path-format=absolute --git-common-dir)/pr-reviewer/<branch>-<head7>.md`
+  (a `/` da branch vira `-`). O `head7` tem de
+  ser o seu `HEAD`; se não for, a revisão está desatualizada.
+- **Se o responsável mandar seguir aqui:** invoque a skill `pr-reviewer` nesta sessão. O brief
+  dela leva só o diff, a spec, as regras e os portões, nunca o seu resumo do que foi feito.
+- A linha do veredito diz `PR reviewer (Fable)` em alto risco e `PR reviewer (Opus)` no comum.
+  Nunca duas revisões finais no mesmo PR/MR.
 
 ### 4. Achados
 
@@ -100,8 +94,8 @@ glab mr create --target-branch <base> --title "<conventional commit>" --descript
 ```
 
 **Selos**, logo depois de abrir (`gh pr edit N --add-label` / `glab mr update N --label`):
-`revisado-por-fable` (revisão final do `pr-reviewer`) ou `revisado-por-opus` (revisão do
-`reviewer-opus`, final ou do meio) quando o veredito é aprovado, ou aprovado com ajustes com
+`revisado-por-fable` (revisão final da `pr-reviewer` com o Fable) ou `revisado-por-opus`
+(revisão do `reviewer-opus`, final ou do meio) quando o veredito é aprovado, ou aprovado com ajustes com
 todos os crítico, alto e médio fechados. Selo informa, não libera merge. O hook `pr-revisao.sh` nega a abertura sem as seções
 ou sem o veredito, e o push direto em branch protegida. Negou? Corrija; nunca contorne.
 
@@ -118,7 +112,8 @@ nenhum crítico, alto ou médio aberto. Sem o rótulo, a resposta é "falta a su
 
 ## Anti-padrões
 
-- ❌ Rodar a revisão final duas vezes no mesmo PR/MR, ou o `pr-reviewer` (Fable) num PR/MR comum.
+- ❌ Rodar a revisão final duas vezes no mesmo PR/MR, ou o Fable num PR/MR comum.
+- ❌ Passar ao revisor o seu resumo do que foi feito, ou abrir o PR/MR com relatório de outro head.
 - ❌ Chamar revisor por agente para PR/MR sem código.
 - ❌ Tratar o veredito como aprovação de merge, ou abrir PR com crítico ou alto aberto (só como
   rascunho, bloqueado).
@@ -129,4 +124,5 @@ nenhum crítico, alto ou médio aberto. Sem o rótulo, a resposta é "falta a su
 
 - Hook negou o push por não conferir a forja: `gh auth status` / `glab auth status`. Não troque
   de remoto por conta própria.
-- `pr-reviewer` sem como rodar os portões: diga no corpo o que não foi verificado.
+- Relatório da `pr-reviewer` parcial (portões que não rodaram, forja sem acesso): diga no corpo
+  o que não foi verificado.

@@ -11,15 +11,20 @@ A sessão fica em **Opus** e nunca troca de modelo (`/model` relê o cache intei
 para subagentes **Sonnet**, cada um em contexto próprio; só o relatório volta. O **Fable** é
 escasso (limite semanal) e **só entra em alto risco** — regra de negócio, cálculo, contagem ou
 classificação de dado, modelo de dados, área sensível — em dois papéis: `spec-writer` (spec e
-ADR desses temas) e `pr-reviewer` (revisão final do PR/MR de alto risco, uma vez).
+ADR desses temas) e a revisão final do PR/MR de alto risco, uma vez, pela skill `pr-reviewer`
+(esforço médio).
 
 **Pipeline enxuto (19/10, pedido do responsável):** o projeto é pequeno, e revisão em camadas
 gastava token demais. No máximo **duas revisões por entrega**, e nenhuma outra:
 
-- **PR/MR comum com código** (tela, UI, refatoração sem regra): uma revisão só, a final, do
-  `reviewer-opus`.
-- **PR/MR de alto risco:** revisão final do `pr-reviewer` (Fable), uma vez; se a entrega tem 2+
-  fatias, antes dela o `reviewer-opus` revisa o código inteiro uma vez.
+- **PR/MR comum com código** (tela, UI, refatoração sem regra): uma revisão só, a final, pela
+  skill `pr-reviewer`, que chama o `reviewer-opus`.
+- **PR/MR de alto risco:** revisão final pela skill `pr-reviewer` (Fable), uma vez; se a entrega
+  tem 2+ fatias, antes dela o `reviewer-opus` revisa o código inteiro uma vez.
+
+A revisão final roda de preferência numa **sessão nova**, aberta pelo responsável
+(`/pr-reviewer <branch>`), para o revisor julgar pelo código e não pela narrativa de quem
+implementou; roteiro na skill `review-pr`, passo 3.
 
 Não existe revisão de spec, de doc, de fatia isolada nem nova revisão depois de correção.
 PR/MR sem código (doc, spec, ADR, processo) não passa por agente revisor: quem aprova é o
@@ -39,9 +44,9 @@ nele (§ Sessões) e nos reenvios.
 | Fatia planejada em área segura, com TDD; correção de achado | `worker` |
 | Doc externa, API de lib, changelog | `researcher` |
 | Área sensível do projeto | Opus coda direto, com o ok do responsável para o caso |
-| Revisão final do PR/MR comum com código, uma vez | `reviewer-opus` |
+| Revisão final do PR/MR comum com código, uma vez | skill `pr-reviewer` → `reviewer-opus` |
 | Revisão do código de entrega de alto risco com 2+ fatias, uma vez, antes da final | `reviewer-opus` |
-| Revisão final do PR/MR de alto risco, uma vez | `pr-reviewer` (Fable) |
+| Revisão final do PR/MR de alto risco, uma vez | skill `pr-reviewer` → Fable, esforço médio |
 | Segundo olhar num plano de tarefa muito longa, de várias etapas, sem PR/MR no fim | `advisor-opus` |
 
 **Área sensível:** o que o projeto marcar (`CLAUDE.md`, `.claude/time-de-agentes.json`) e
@@ -103,17 +108,19 @@ recomendação, suposições). Lembre o teto: ~25 KB por arquivo e ~30 chamadas.
 ## Revisões
 
 **`reviewer-opus` no meio (só entrega de alto risco com 2+ fatias):** uma vez, sobre
-`git diff <BASE>...HEAD` da entrega inteira, depois da última fatia e antes da revisão final do
-`pr-reviewer`. Entrega comum não tem revisão no meio: a final já é dele. Achado crítico, alto ou médio:
+`git diff <BASE>...HEAD` da entrega inteira, depois da última fatia e antes da revisão final da
+skill `pr-reviewer`. Entrega comum não tem revisão no meio: a final já é dele. Achado crítico, alto ou médio:
 confira no código se é real, mande a lista inteira ao `worker` (você em área sensível) para
 corrigir com um teste por achado e a bateria inteira rodando, e confira você pelo diff. Não há
 segunda rodada de revisor. Achado errado → responda com a prova; o responsável decide. Baixo
 vira recomendação.
 
-**Revisão final:** uma vez, `pr-reviewer` (Fable) em alto risco e `reviewer-opus` no resto;
-roteiro na skill `review-pr`. Na dúvida sobre o risco, é alto.
+**Revisão final:** uma vez, pela skill `pr-reviewer` (Fable com esforço médio em alto risco,
+`reviewer-opus` no resto), de preferência numa sessão nova; roteiro na skill `review-pr`. Na
+dúvida sobre o risco, é alto. O brief da final é o da `pr-reviewer` (`rubrica.md`), sem o seu
+resumo nem as suas suspeitas.
 
-**Brief de revisor**, de uma vez: onde (worktree e comando do diff), spec e critérios, travas do
+**Brief do `reviewer-opus` no meio**, de uma vez: onde (worktree e comando do diff), spec e critérios, travas do
 projeto que o diff pode violar, portões (teste, typecheck, lint, build), foco (o que você
 suspeita), conferência de números só quando a mudança mexe em cálculo, contagem ou classificação
 de dado (diga as fixtures), e se o `reviewer-opus` já passou. Aponte trechos (`arquivo:linha`,
@@ -139,7 +146,7 @@ mudança visual menor não tem prancha.
    brief e despache de novo, não remende à mão. Mudança de UI: revisão visual.
 6. Entrega de alto risco com 2+ fatias: `reviewer-opus`, uma vez (§ Revisões).
 7. Você roda os portões do projeto (lint, typecheck, teste, build).
-8. Skill `review-pr`: revisão final (`pr-reviewer` em alto risco, `reviewer-opus` no resto),
+8. Skill `review-pr`: revisão final pela skill `pr-reviewer` (de preferência numa sessão nova),
    corpo no padrão de empresa, PR/MR aberto.
    Merge de PR importante só com o rótulo `revisado-por-humano`, posto pelo responsável.
 
@@ -201,7 +208,8 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 - Vai chamar revisor para spec, doc, fatia isolada ou nova rodada de correção → não existe mais.
 - Vai chamar o `reviewer-opus` no meio de uma entrega comum ou de uma fatia só → pula; a
   revisão final basta.
-- Vai chamar o `pr-reviewer` (Fable) num PR/MR comum, sem código, ou duas vezes no mesmo PR/MR.
+- Vai rodar a skill `pr-reviewer` duas vezes no mesmo PR/MR, com o Fable num PR/MR comum, num
+  PR/MR sem código, ou passando ao revisor o seu resumo do que foi feito.
 - Vai chamar o `advisor` (Fable), ou o `advisor-opus` numa tarefa que não é muito longa.
 - Escreveu você mesmo spec de regra, cálculo ou dado → era do `spec-writer`; ou chamou o
   `spec-writer` para spec de tela ou processo → é sua.

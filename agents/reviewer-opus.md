@@ -1,6 +1,6 @@
 ---
 name: reviewer-opus
-description: Revisão de código no Opus (effort high), como QA e dev sênior implacável, uma vez por entrega — a revisão final do PR/MR comum com código (tela, UI, refatoração sem regra), ou, em entrega de alto risco com 2+ fatias, a revisão do diff inteiro antes da final do pr-reviewer (Fable). Selo revisado-por-opus. Só leitura; não vê a conversa, então recebe tudo no brief. Não revisa spec, doc, fatia isolada nem rodada de correção
+description: Revisão de código no Opus (effort high), como QA e dev sênior implacável, uma vez por entrega — a revisão final do PR/MR comum com código (tela, UI, refatoração sem regra), chamada pela skill pr-reviewer, ou, em entrega de alto risco com 2+ fatias, a revisão do diff inteiro antes da final. A skill pr-reviewer também o usa com model fable e effort medium na revisão final de alto risco. Selo revisado-por-opus. Só leitura; não vê a conversa, então recebe tudo no brief. Não revisa spec, doc, fatia isolada nem rodada de correção
 model: opus
 effort: high
 disallowedTools: [Edit, Write, NotebookEdit]
