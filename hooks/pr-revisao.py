@@ -640,7 +640,7 @@ def checa_extras(corpo, cwd):
         m = re.search(rf"^#{{2,3}}\s+{re.escape(s)}.*?$(.*?)(?=^#{{1,3}}\s|\Z)", corpo, re.M | re.S | re.I)
         if not m:
             nega(f"Corpo do PR/MR incompleto. Falta a seção: ## {s}. Projeto: .claude/pr-review.json (secoesExtras).")
-        if s.lower() == "issues" and not re.search(r"#\d+|nenhuma issue", m.group(1), re.I):
+        if s.lower() == "issues" and not re.search(r"#\d+|nenhuma issue", re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S), re.I):
             nega('A seção ## Issues precisa citar as issues que o MR fecha, edita ou abre (#N), ou dizer "nenhuma issue afetada". Projeto: .claude/pr-review.json (secoesExtras).')
 
 
