@@ -29,7 +29,8 @@ no texto do comando — script externo, `source`, `python -c` com subprocess, no
 (`$(printf gh)`), `find -exec`, `watch`.
 
 Config por projeto em `.claude/pr-review.json` (globs relativos à raiz; `*` atravessa `/`):
-  {"baixoRisco": [...], "sempreImportante": [...], "branchesProtegidas": [...]}
+  {"baixoRisco": [...], "sempreImportante": [...], "branchesProtegidas": [...],
+   "secoesExtras": [...]}   # seções extras do corpo; "Issues" exige citar #N ou "nenhuma issue"
 """
 import fnmatch
 import json
@@ -153,6 +154,17 @@ def config(cwd):
             cfg = {}
     return (cfg.get("baixoRisco", BAIXO), cfg.get("sempreImportante", SEMPRE),
             cfg.get("branchesProtegidas", PROTEGIDAS))
+
+
+def secoes_extras(cwd):
+    """Seções extras exigidas no corpo pelo projeto (`secoesExtras` em .claude/pr-review.json)."""
+    raiz = (roda(["git", "rev-parse", "--show-toplevel"], cwd) or "").strip()
+    try:
+        with open(os.path.join(raiz, ".claude", "pr-review.json")) as f:
+            extras = json.load(f).get("secoesExtras", [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [x for x in extras if isinstance(x, str) and x.strip()] if isinstance(extras, list) else []
 
 
 def importante(arquivos, cwd):
@@ -623,6 +635,15 @@ def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
     return None
 
 
+def checa_extras(corpo, cwd):
+    for s in secoes_extras(cwd):
+        m = re.search(rf"^#{{2,3}}\s+{re.escape(s)}.*?$(.*?)(?=^#{{1,3}}\s|\Z)", corpo, re.M | re.S | re.I)
+        if not m:
+            nega(f"Corpo do PR/MR incompleto. Falta a seção: ## {s}. Projeto: .claude/pr-review.json (secoesExtras).")
+        if s.lower() == "issues" and not re.search(r"#\d+|nenhuma issue", m.group(1), re.I):
+            nega('A seção ## Issues precisa citar as issues que o MR fecha, edita ou abre (#N), ou dizer "nenhuma issue afetada". Projeto: .claude/pr-review.json (secoesExtras).')
+
+
 def checa_corpo(corpo, rascunho):
     falta = [f"## {s}" for s in SECOES if not re.search(rf"^#{{2,3}}\s+{re.escape(s)}", corpo, re.M | re.I)]
     if falta:
@@ -666,6 +687,7 @@ def checa_create(forja, args, ctx):
     if corpo is None:
         nega("PR/MR sem corpo (ou só com --fill/--template). O corpo precisa do padrão: ## Contexto, ## O que mudou, ## Como testar, ## Riscos e ## Revisão (veredito do pr-reviewer).")
     veredito = checa_corpo(corpo, rascunho)
+    checa_extras(corpo, cwd)
     if veredito == "dispensado":
         if nao_literal(base):
             nega("Branch de destino com variável: o portão não confere a dispensa da revisão.")
