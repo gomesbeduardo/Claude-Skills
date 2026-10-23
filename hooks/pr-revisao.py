@@ -159,12 +159,19 @@ def config(cwd):
 def secoes_extras(cwd):
     """Seções extras exigidas no corpo pelo projeto (`secoesExtras` em .claude/pr-review.json)."""
     raiz = (roda(["git", "rev-parse", "--show-toplevel"], cwd) or "").strip()
-    try:
-        with open(os.path.join(raiz, ".claude", "pr-review.json")) as f:
-            extras = json.load(f).get("secoesExtras", [])
-    except (OSError, ValueError, AttributeError):
+    if not raiz:
         return []
-    return [x for x in extras if isinstance(x, str) and x.strip()] if isinstance(extras, list) else []
+    caminho = os.path.join(raiz, ".claude", "pr-review.json")
+    if not os.path.exists(caminho):
+        return []
+    try:
+        with open(caminho) as f:
+            extras = json.load(f).get("secoesExtras", [])
+    except (OSError, ValueError, AttributeError) as e:
+        nega(f"`.claude/pr-review.json` inválido ({type(e).__name__}). Corrija o arquivo; o portão não libera em silêncio.")
+    if not isinstance(extras, list) or not all(isinstance(x, str) and x.strip() for x in extras):
+        nega("`secoesExtras` em `.claude/pr-review.json` precisa ser uma lista de nomes de seção (texto). Corrija o arquivo; o portão não libera em silêncio.")
+    return extras
 
 
 def importante(arquivos, cwd):
@@ -637,10 +644,17 @@ def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
 
 def checa_extras(corpo, cwd):
     for s in secoes_extras(cwd):
-        m = re.search(rf"^#{{2,3}}\s+{re.escape(s)}.*?$(.*?)(?=^#{{1,3}}\s|\Z)", corpo, re.M | re.S | re.I)
-        if not m:
+        m = re.search(rf"^(#{{2,3}})\s+{re.escape(s)}.*?$", corpo, re.M | re.I)
+        if m:
+            # A seção vai até o próximo título de nível igual ou maior (subtítulos ### ficam dentro de ##).
+            resto = corpo[m.end():]
+            fim = re.search(rf"^#{{1,{len(m.group(1))}}}\s", resto, re.M)
+            conteudo = resto[:fim.start()] if fim else resto
+        else:
+            conteudo = None
+        if m is None:
             nega(f"Corpo do PR/MR incompleto. Falta a seção: ## {s}. Projeto: .claude/pr-review.json (secoesExtras).")
-        if s.lower() == "issues" and not re.search(r"#\d+|nenhuma issue", re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S), re.I):
+        if s.lower() == "issues" and not re.search(r"#\d+|nenhuma issue", re.sub(r"<!--.*?-->", "", conteudo, flags=re.S), re.I):
             nega('A seção ## Issues precisa citar as issues que o MR fecha, edita ou abre (#N), ou dizer "nenhuma issue afetada". Projeto: .claude/pr-review.json (secoesExtras).')
 
 
