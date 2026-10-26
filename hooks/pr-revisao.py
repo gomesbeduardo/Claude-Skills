@@ -11,7 +11,8 @@ só a main é protegida: push e merge só de mantenedores).
                   "dispensado" só em PR/MR sem código (doc, spec, ADR, imagem), e nunca para a main. Flag de corpo ou de base repetida é negada.
   merge         → PR/MR importante só com o rótulo `revisado-por-humano` posto DEPOIS do último
                   commit (no GitLab, também depois do último push, pela hora do servidor).
-                  Merge automático de PR importante e `--admin` são negados.
+                  Merge automático de PR importante e `--admin` são negados. Exceção: os repos
+                  pessoais de REPOS_PESSOAIS (GitHub) fazem merge sem o rótulo; `--admin` segue negado.
   rótulo        → o Claude nunca põe nem cria o rótulo (tirar pode). Aprovação (`glab mr
                   approve`, `gh pr review --approve`) é do responsável.
   API/curl      → merge, aprovação, rótulo, escrita de ref/arquivo/commit e proteção de branch
@@ -44,6 +45,9 @@ import time
 from datetime import datetime
 
 ROTULO = "revisado-por-humano"
+# Repos pessoais no GitHub em que o responsável dispensou o rótulo humano no merge (26/10/2026).
+# Só a regra de merge muda: corpo do PR, rótulo, aprovação, API e push seguem iguais.
+REPOS_PESSOAIS = {"gomesbeduardo/pop-macos", "gomesbeduardo/claude-skills"}
 SECOES = ["Contexto", "O que mudou", "Como testar", "Riscos", "Revisão"]
 VEREDITO = re.compile(r"reviewer[^\n:]*:\s*\*\*(aprovado com ajustes|aprovado|bloqueado|dispensado)\*\*", re.I)
 BAIXO = ["*.md", "docs/*", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp"]
@@ -751,6 +755,8 @@ def checa_merge(forja, args, repo, ctx, xargs):
         num, base = info["number"], info["baseRefName"]
         rotulos = [l["name"] for l in info.get("labels", [])]
         nwo = re.sub(r"^https://[^/]+/([^/]+/[^/]+)/pull/.*$", r"\1", info["url"])
+        if nwo.lower() in REPOS_PESSOAIS:
+            return  # repo pessoal: merge sem o rótulo humano (ver REPOS_PESSOAIS)
         fs = roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
                    ".[] | .filename, (.previous_filename // empty)"], cwd, env=env)
         fs = fs if fs is not None else roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
