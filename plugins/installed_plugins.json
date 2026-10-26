@@ -4,11 +4,11 @@
     "claude-mem@thedotmack": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/15.0.2",
-        "version": "15.0.2",
+        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/15.2.1",
+        "version": "15.2.1",
         "installedAt": "2026-06-08T23:16:44.035Z",
-        "lastUpdated": "2026-10-23T20:57:03.312Z",
-        "gitCommitSha": "73d86abd2617d3f5057f79cacf2aed562f52cf2b"
+        "lastUpdated": "2026-10-26T23:18:14.685Z",
+        "gitCommitSha": "d95096de917926d43ebf52e55ca0cd4841dbe8dc"
       }
     ],
     "vercel@claude-plugins-official": [
@@ -34,11 +34,11 @@
     "frontend-design@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/frontend-design/58267944f921",
-        "version": "58267944f921",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/frontend-design/1da406f428c2",
+        "version": "1da406f428c2",
         "installedAt": "2026-07-07T20:24:14.293Z",
-        "lastUpdated": "2026-10-23T20:57:03.315Z",
-        "gitCommitSha": "58267944f92187b7d6a1c822165c96c81c864806"
+        "lastUpdated": "2026-10-26T23:18:14.708Z",
+        "gitCommitSha": "1da406f428c285c701a1033a3aef368a9ab865dc"
       }
     ],
     "impeccable@impeccable": [
