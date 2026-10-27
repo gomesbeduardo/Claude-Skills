@@ -137,8 +137,9 @@ mudança visual menor não tem prancha.
 1. `explorer` mapeia o terreno (um por área em tarefa grande), em paralelo com `researcher` se
    houver dúvida de API.
 2. Spec (§ Spec), aprovada pelo responsável. Nada segue sem isso.
-3. Plano a partir da spec: uma tarefa por fatia, com arquivos, contratos e passos TDD (teste que
-   falha, vermelho, mínimo, verde), sem placeholder. Anote o SHA de início (`BASE`).
+3. Plano a partir da spec: uma tarefa por fatia, com arquivos, contratos, passos TDD (teste que
+   falha, vermelho, mínimo, verde) e a estimativa de chamadas do worker, sem placeholder. Anote
+   o SHA de início (`BASE`).
 4. Cada fatia em área segura vai para um `worker` com o brief abaixo; fatias que não tocam os
    mesmos arquivos vão em paralelo, numa mensagem só. **Escopo fechado:** pedido novo com o
    worker rodando vira a próxima fatia, não `SendMessage`.
@@ -170,7 +171,9 @@ para completar o brief nem acrescentar escopo (cada reenvio relê o contexto int
 **O brief copia o trecho** da spec, do plano ou do PRD (com o código e a cláusula); worker e
 explorer não leem esses documentos inteiros e, se precisarem de mais, buscam a seção por `grep`.
 **Fatia do tamanho de um worker:** mediana de 23 chamadas; acima de ~40 ele para e devolve.
-Quebre antes de despachar.
+Quebre antes de despachar. No plano, cada fatia traz a estimativa de chamadas (arquivos a ler e
+a editar, testes, portões); estimativa acima de ~25 → quebre a fatia. Medição de 19–26/10: p90
+de 54 chamadas e 22 workers acima de 40.
 
 ## Quantos agentes
 

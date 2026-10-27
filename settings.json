@@ -161,7 +161,6 @@
     }
   },
   "autoCompactWindow": 400000,
-  "advisorModel": "fable",
   "autoUpdatesChannel": "stable",
   "timeFormat": "auto",
   "theme": "dark",
