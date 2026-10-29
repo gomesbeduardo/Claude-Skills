@@ -30,7 +30,7 @@
    "M": 6.38,
    "pct": 2.7
   },
-  "reviewer-opus": {
+  "code-reviewer": {
    "n": 16,
    "chamadas": 261,
    "M": 5.82,
@@ -102,7 +102,7 @@
   "SendMessage": 232,
   "Agent:worker": 129,
   "Agent:explorer": 29,
-  "Agent:reviewer-opus": 17,
+  "Agent:code-reviewer": 17,
   "Agent:researcher": 14,
   "advisor": 14,
   "Agent:general-purpose": 8,

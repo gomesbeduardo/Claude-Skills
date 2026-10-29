@@ -96,7 +96,7 @@ Em português para o responsável; o revisor responde em inglês e você traduz.
 ```
 ## pr-reviewer — <projeto> <alvo>
 Plataforma <GitLab|GitHub|local> · base <sha7> · head <sha7> · sessão <nova | a mesma da implementação>
-Revisor: <reviewer-opus (Opus) | Fable, esforço médio> · profundidade <rápida|padrão|profunda>
+Revisor: <code-reviewer no Opus | code-reviewer no Fable, esforço médio> · profundidade <rápida|padrão|profunda>
 Estado: <concluída, com achados | concluída, sem achados acionáveis confirmados | parcial: … | desatualizada>
 Veredito: <bloqueado | aprovado com ajustes | aprovado>  (decisão de merge é do responsável)
 

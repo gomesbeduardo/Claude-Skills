@@ -18,6 +18,8 @@ RAIZ = os.path.expanduser("~/.claude/projects")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(AQUI, "base.json")
 TETO = 350_000
+# Agente renomeado (29/10): os registros antigos contam sob o nome novo.
+NOME_NOVO = {"reviewer-opus": "code-reviewer"}
 
 
 def peso(t):
@@ -80,7 +82,8 @@ def medir(desde, ate, projeto):
             for b in ferr:
                 nome = b.get("name")
                 if nome == "Agent":
-                    chamadas_ferr["Agent:" + str((b.get("input") or {}).get("subagent_type", "general-purpose"))] += 1
+                    tipo = str((b.get("input") or {}).get("subagent_type", "general-purpose"))
+                    chamadas_ferr["Agent:" + NOME_NOVO.get(tipo, tipo)] += 1
                 elif nome in ("SendMessage", "advisor"):
                     chamadas_ferr[nome] += 1
         for meta in glob.glob(pasta + "/*/subagents/*.meta.json"):
@@ -88,6 +91,7 @@ def medir(desde, ate, projeto):
             if not os.path.exists(arq):
                 continue
             tipo = json.load(open(meta)).get("agentType", "?")
+            tipo = NOME_NOVO.get(tipo, tipo)
             usos, ferr = ler(arq, desde, ate)
             if not usos:
                 continue

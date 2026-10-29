@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Pede a revisão final uma vez pela skill pr-reviewer, de preferência numa sessão nova (Fable em PR/MR de alto risco, reviewer-opus no comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
+description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Pede a revisão final uma vez pela skill pr-reviewer, de preferência numa sessão nova (o code-reviewer no Fable em PR/MR de alto risco, no Opus no comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
 ---
 
 # review-pr
@@ -34,13 +34,13 @@ git diff --name-only origin/<base>...HEAD
 - Portões do projeto verdes, rodados por você agora (lint, typecheck, testes, build).
 - Spec aprovada e cada teste de aceite dela existindo como teste.
 - Mudança de tela: revisão visual feita por você (dev server e screenshot contra a spec, a prancha se houver, e o DS).
-- Entrega de alto risco com 2+ fatias: o `reviewer-opus` já passou uma vez e os achados
+- Entrega de alto risco com 2+ fatias: o `code-reviewer` (Opus) já passou uma vez e os achados
   crítico, alto e médio dele foram corrigidos e conferidos por você.
 
 ### 3. Revisão final, uma vez — skill `pr-reviewer`
 
-A revisão final é da skill `pr-reviewer`, que escolhe o revisor pelo risco (Fable com esforço
-médio em alto risco, `reviewer-opus` no comum), verifica cada achado e grava o relatório.
+A revisão final é da skill `pr-reviewer`, que chama o `code-reviewer` com o modelo do risco (Fable
+com esforço médio em alto risco, Opus no comum), verifica cada achado e grava o relatório.
 
 - **Preferência: sessão nova.** Faça o commit de tudo e diga ao responsável: "abra uma sessão nova
   na pasta do projeto e rode `/pr-reviewer <branch>`". Espere ele avisar e leia o veredito e a
@@ -95,7 +95,7 @@ glab mr create --target-branch <base> --title "<conventional commit>" --descript
 
 **Selos**, logo depois de abrir (`gh pr edit N --add-label` / `glab mr update N --label`):
 `revisado-por-fable` (revisão final da `pr-reviewer` com o Fable) ou `revisado-por-opus`
-(revisão do `reviewer-opus`, final ou do meio) quando o veredito é aprovado, ou aprovado com ajustes com
+(revisão do `code-reviewer` no Opus, final ou do meio) quando o veredito é aprovado, ou aprovado com ajustes com
 todos os crítico, alto e médio fechados. Selo informa, não libera merge. O hook `pr-revisao.sh` nega a abertura sem as seções
 ou sem o veredito, e o push direto em branch protegida. Negou? Corrija; nunca contorne.
 

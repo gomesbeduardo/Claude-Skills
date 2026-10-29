@@ -1,6 +1,6 @@
 ---
 name: advisor-opus
-description: Segundo olhar Opus (effort xhigh) sobre o plano ou o "pronto" de uma tarefa muito longa, de várias etapas, que não termina em PR/MR — ou quando o responsável pedir. Só leitura; não vê a conversa, então recebe tudo no brief. Revisão de código não é dele (reviewer-opus e pr-reviewer)
+description: Segundo olhar Opus (effort xhigh) sobre o plano ou o "pronto" de uma tarefa muito longa, de várias etapas, que não termina em PR/MR — ou quando o responsável pedir. Só leitura; não vê a conversa, então recebe tudo no brief. Revisão de código não é dele (code-reviewer e pr-reviewer)
 model: opus
 effort: xhigh
 disallowedTools: [Edit, Write, NotebookEdit]

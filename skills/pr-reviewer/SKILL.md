@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Use para a revisão final independente de um PR/MR com código — de preferência à mão, numa sessão nova (/pr-reviewer <branch, !N, #N ou URL>), antes de abrir o PR/MR; também chamada pela review-pr no passo da revisão, ou num PR/MR já aberto que o responsável pedir. Escolhe o revisor pelo risco (Fable com esforço médio em alto risco, reviewer-opus no comum), verifica cada achado no código antes de reportar e grava o relatório para a review-pr. Só lê; comentar no PR/MR só no modo publicar. Modos revisar, publicar, aprender e avaliar.
+description: Use para a revisão final independente de um PR/MR com código — de preferência à mão, numa sessão nova (/pr-reviewer <branch, !N, #N ou URL>), antes de abrir o PR/MR; também chamada pela review-pr no passo da revisão, ou num PR/MR já aberto que o responsável pedir. Chama o code-reviewer com o modelo do risco (Fable com esforço médio em alto risco, Opus no comum), verifica cada achado no código antes de reportar e grava o relatório para a review-pr. Só lê; comentar no PR/MR só no modo publicar. Modos revisar, publicar, aprender e avaliar.
 argument-hint: "[publicar|aprender|avaliar] <branch | !N | #N | URL> [foco]"
 ---
 
@@ -81,9 +81,9 @@ projeto manda guardar worktrees, e remova no fim.
 
 - **Alto risco:** regra de negócio, cálculo, contagem ou classificação de dado, modelo de dados,
   ou área sensível (auth, segredo, banco, dependência, CI/deploy, o portão de PR). Na dúvida, é
-  alto. Revisor: `Agent` com `subagent_type: reviewer-opus`, `model: fable`,
+  alto. Revisor: `Agent` com `subagent_type: code-reviewer`, `model: fable`,
   `effort: medium` (pedido do responsável, 22/10), mais o adendo de alto risco de `rubrica.md`.
-- **Comum:** tela, UI, refatoração sem regra. Revisor: `reviewer-opus` como está (Opus, high).
+- **Comum:** tela, UI, refatoração sem regra. Revisor: `code-reviewer` como está (Opus, high).
 - Uma chamada só. Subagente extra (o `explorer`, para leitura ampla) só se o diff pedir, com o
   mínimo de contexto e sem a conversa.
 

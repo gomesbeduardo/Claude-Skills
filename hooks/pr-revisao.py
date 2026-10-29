@@ -669,7 +669,7 @@ def checa_corpo(corpo, rascunho):
     m = re.search(r"^#{2,3}\s+Revisão.*?$(.*?)(?=^#{1,3}\s|\Z)", corpo, re.M | re.S | re.I)
     v = VEREDITO.search(m.group(1)) if m else None
     if not v:
-        nega("A seção ## Revisão precisa da linha do veredito com UM valor em negrito: `- PR reviewer (Fable): **aprovado**` (ou **aprovado com ajustes**, **bloqueado**, **dispensado**). Rode a revisão final (pr-reviewer em alto risco, reviewer-opus no resto) antes de abrir o PR/MR.")
+        nega("A seção ## Revisão precisa da linha do veredito com UM valor em negrito: `- PR reviewer (Fable): **aprovado**` (ou **aprovado com ajustes**, **bloqueado**, **dispensado**). Rode a revisão final (pr-reviewer com o code-reviewer no Fable em alto risco, no Opus no resto) antes de abrir o PR/MR.")
     linha = m.group(1)[v.start():].split("\n", 1)[0]
     if len({x.lower() for x in re.findall(r"\*\*(aprovado com ajustes|aprovado|bloqueado|dispensado)\*\*", linha, re.I)}) > 1:
         nega("A linha do veredito tem mais de um valor em negrito. Deixe UM só: `- PR reviewer (Fable): **aprovado**`.")
