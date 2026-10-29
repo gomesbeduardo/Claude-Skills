@@ -78,6 +78,12 @@
             "type": "command",
             "command": "$HOME/.claude/hooks/recursos-orfaos.sh",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/pad-sync.py",
+            "timeout": 45,
+            "statusMessage": "Sincronizando o Pad com o GitLab"
           }
         ]
       }
@@ -99,6 +105,11 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/versiona-claude.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/pad-em-dia.py",
             "timeout": 10
           }
         ]
