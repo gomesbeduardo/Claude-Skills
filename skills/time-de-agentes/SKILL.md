@@ -175,6 +175,20 @@ Quebre antes de despachar. No plano, cada fatia traz a estimativa de chamadas (a
 a editar, testes, portões); estimativa acima de ~25 → quebre a fatia. Medição de 19–26/10: p90
 de 54 chamadas e 22 workers acima de 40.
 
+## Nome do agente
+
+Toda chamada de agente leva no `description` (o rótulo que o responsável vê na lista de agentes)
+a fatia ou a tarefa, em português e em poucas palavras, nunca só o tipo do agente. Vale para
+todos (`worker`, `explorer`, `researcher`, `spec-writer`, `code-reviewer`, `advisor-opus`):
+
+- `worker`: número e assunto da fatia — "Fatia 2: filtro de competência", "Corrige achados do MR !41".
+- `explorer`: a pergunta — "Mapeia upload da planilha", "Onde se calcula o SLA".
+- `researcher`: o tema — "Doc do Recharts: legenda".
+- `spec-writer` e revisores: o alvo — "Spec 029: carga de OSs", "Revisão do diff da spec 028".
+
+Dois agentes na mesma mensagem nunca têm o mesmo rótulo; o despacho de novo de uma fatia
+repete o nome dela com "(2ª)".
+
 ## Quantos agentes
 
 Tarefa simples (uma área, uma ou duas fatias): no máximo 3–4 agentes, em geral 1 `explorer` e
@@ -224,6 +238,8 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 - `SendMessage` para completar um brief ou acrescentar escopo a um worker rodando.
 - O brief manda ler o PRD, o plano ou a spec inteiros → copie o trecho.
 - O brief do worker não traz os testes de aceite.
+- Vai chamar um agente com o `description` vazio de sentido ("worker", "explorer", "tarefa")
+  → ponha a fatia ou a pergunta (§ Nome do agente).
 - O hook negou um merge e você pensa em outro caminho → pare e peça ao responsável.
 - Contexto passou de ~350 mil e você vai seguir → handoff e `/clear`.
 - Começou a executar sem os critérios de aceite, ou a resposta final não marca cada critério com
