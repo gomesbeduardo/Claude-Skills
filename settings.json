@@ -3,7 +3,8 @@
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
   },
   "permissions": {
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "allow": ["Bash(gh *)"]
   },
   "model": "opus",
   "deniedMcpServers": [
@@ -163,7 +164,8 @@
   },
   "outputStyle": "Concise",
   "sandbox": {
-    "enabled": true
+    "enabled": true,
+    "excludedCommands": ["gh *"]
   },
   "effortLevel": "high",
   "modelSettings": {
