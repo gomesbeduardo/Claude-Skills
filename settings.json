@@ -161,6 +161,7 @@
     }
   },
   "autoCompactWindow": 400000,
+  "idleCompaction": false,
   "autoUpdatesChannel": "stable",
   "timeFormat": "auto",
   "theme": "dark",
