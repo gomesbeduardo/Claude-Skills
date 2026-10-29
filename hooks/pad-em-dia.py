@@ -87,8 +87,8 @@ def main() -> int:
         f"não mudou → `{PAD} item note <ref> \"<o que avançou>\" --workspace dash-asten`; "
         f"frente nova → `{PAD} item create entregas \"<título>\" --status \"<etapa>\" --workspace dash-asten`. "
         f"Mudou o rumo ou surgiu decisão do responsável → atualize Direção ou Decisões. "
-        f"Servidor parado: suba com run_in_background `timeout 60m env PAD_DATA_DIR={HOME}/pad-teste/dados {PAD} server start` "
-        f"e encerre depois de atualizar."
+        f"O Pad roda como serviço do usuário (pad.service, sobe com o sistema); se estiver parado: "
+        f"`systemctl --user restart pad` e `journalctl --user -u pad -n 20` para ver o motivo."
     )
     print(json.dumps({"decision": "block", "reason": motivo}, ensure_ascii=False))
     return 0

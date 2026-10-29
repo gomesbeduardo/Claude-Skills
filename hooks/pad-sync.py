@@ -2,7 +2,7 @@
 # SessionStart (só no dash-asten): acerta sozinho no Pad a etapa das Entregas que o GitLab já
 # sabe. Para cada item com MR de código mergeado (título que não começa com "docs"): MR na main,
 # ou na staging com o commit já na main → "produção"; só na staging → "staging". Só avança,
-# nunca volta etapa. Com o servidor do Pad parado, não sobe nada (regra de memória): avisa.
+# nunca volta etapa. O Pad roda como serviço do usuário (pad.service); parado, o hook só avisa.
 # Registro em ~/.cache/claude-lembrete/pad-sync.log.
 import json
 import os
@@ -57,9 +57,9 @@ def main() -> int:
     try:
         urllib.request.urlopen("http://127.0.0.1:7777/", timeout=2)
     except OSError:
-        saida("Pad desligado: a sincronia com o GitLab não rodou. Ao entregar, suba o servidor "
-              f"(run_in_background, `timeout 60m env PAD_DATA_DIR={HOME}/pad-teste/dados {PAD} server start`) "
-              "e atualize o item da frente; o hook pad-em-dia cobra no fim do turno.")
+        saida("Pad fora do ar: a sincronia com o GitLab não rodou. Religue com `systemctl --user restart pad` "
+              "(motivo em `journalctl --user -u pad -n 20`) e atualize o item da frente; "
+              "o hook pad-em-dia cobra no fim do turno.")
         return 0
 
     itens = json.loads(rodar(PAD, "item", "list", "entregas", "--workspace", "dash-asten", "--format", "json"))
