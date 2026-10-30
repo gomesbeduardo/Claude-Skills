@@ -12,3 +12,4 @@ Quem registra, o que não entra e como se promove: § Aprendizado do `SKILL.md`.
 
 | Data | Projeto e PR/MR | Achado (id, gravidade) | Classe | Origem e evidência (curta) | Escopo | Status |
 |---|---|---|---|---|---|---|
+| 29/10 | arq_sis_micro-servico feat/g1-gateway (sem PR) | 1, alto: Admin API do Kong DB-less publicada em 0.0.0.0 e chamada de "só leitura" | válido | responsável aprovou loopback e reaprovar a R6 da spec 001; a premissa errada estava na spec | projeto | aberto |
