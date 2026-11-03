@@ -48,8 +48,9 @@ ROTULO = "revisado-por-humano"
 # Repos pessoais no GitHub em que o responsável dispensou o rótulo humano no merge (26/10/2026).
 # Só a regra de merge muda: corpo do PR, rótulo, aprovação, API e push seguem iguais.
 REPOS_PESSOAIS = {"gomesbeduardo/pop-macos", "gomesbeduardo/claude-skills"}
-# Repos no GitHub só com main em que o responsável aceitou PR sem código para a main com a revisão
-# dispensada (03/11/2026). A conferência de que o PR não tem código continua valendo.
+# Repos pessoais no GitHub, só com main, em que o responsável dispensou o revisor por agente em
+# todo PR para a main, com ou sem código (03/11/2026). Corpo, seções e o veredito **dispensado**
+# continuam obrigatórios; o resto do portão (rótulo, merge, push, API) não muda.
 DOC_NA_MAIN = {"gomesbeduardo/portfolio"}
 SECOES = ["Contexto", "O que mudou", "Como testar", "Riscos", "Revisão"]
 VEREDITO = re.compile(r"reviewer[^\n:]*:\s*\*\*(aprovado com ajustes|aprovado|bloqueado|dispensado)\*\*", re.I)
@@ -721,7 +722,9 @@ def checa_create(forja, args, ctx, repo=None):
         nwo = ""
         if forja == "gh" and base == "main" and not (repo and nao_literal(repo)):
             nwo = (roda(["gh", "repo", "view"] + ([repo] if repo else []) + ["--json", "nameWithOwner", "-q", ".nameWithOwner"], cwd, env=env) or "").strip()
-        if (base in ("main", "master") or not base) and nwo.lower() not in DOC_NA_MAIN:
+        if nwo.lower() in DOC_NA_MAIN:
+            return  # repo sem revisor por decisão do responsável (ver DOC_NA_MAIN)
+        if base in ("main", "master") or not base:
             nega(f"PR/MR para `{base or '(branch padrão desconhecida)'}` é sempre importante: a revisão não pode ser dispensada.")
         arqs = (roda(["git", "diff", "--name-only", "-M", f"origin/{base}...HEAD"], cwd) or "").split()
         # Pipeline enxuto (19/10): PR/MR sem código (doc, spec, ADR, plano, CLAUDE.md, imagem)
