@@ -48,6 +48,9 @@ ROTULO = "revisado-por-humano"
 # Repos pessoais no GitHub em que o responsável dispensou o rótulo humano no merge (26/10/2026).
 # Só a regra de merge muda: corpo do PR, rótulo, aprovação, API e push seguem iguais.
 REPOS_PESSOAIS = {"gomesbeduardo/pop-macos", "gomesbeduardo/claude-skills"}
+# Repos no GitHub só com main em que o responsável aceitou PR sem código para a main com a revisão
+# dispensada (03/11/2026). A conferência de que o PR não tem código continua valendo.
+DOC_NA_MAIN = {"gomesbeduardo/portfolio"}
 SECOES = ["Contexto", "O que mudou", "Como testar", "Riscos", "Revisão"]
 VEREDITO = re.compile(r"reviewer[^\n:]*:\s*\*\*(aprovado com ajustes|aprovado|bloqueado|dispensado)\*\*", re.I)
 BAIXO = ["*.md", "docs/*", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp"]
@@ -679,7 +682,7 @@ def checa_corpo(corpo, rascunho):
     return veredito
 
 
-def checa_create(forja, args, ctx):
+def checa_create(forja, args, ctx, repo=None):
     cwd, env = ctx["cwd"], ctx["env"]
     if forja == "gh":
         flags, _ = opcoes(args, {"-b", "--body", "-F", "--body-file", "-B", "--base", "-t", "--title", "-l", "--label",
@@ -715,7 +718,10 @@ def checa_create(forja, args, ctx):
             else:
                 info = jsons(roda(["glab", "repo", "view", "-F", "json"], cwd, env=env) or "")
                 base = info[0].get("default_branch", "") if info else ""
-        if base in ("main", "master") or not base:
+        nwo = ""
+        if forja == "gh" and base == "main" and not (repo and nao_literal(repo)):
+            nwo = (roda(["gh", "repo", "view"] + ([repo] if repo else []) + ["--json", "nameWithOwner", "-q", ".nameWithOwner"], cwd, env=env) or "").strip()
+        if (base in ("main", "master") or not base) and nwo.lower() not in DOC_NA_MAIN:
             nega(f"PR/MR para `{base or '(branch padrão desconhecida)'}` é sempre importante: a revisão não pode ser dispensada.")
         arqs = (roda(["git", "diff", "--name-only", "-M", f"origin/{base}...HEAD"], cwd) or "").split()
         # Pipeline enxuto (19/10): PR/MR sem código (doc, spec, ADR, plano, CLAUDE.md, imagem)
@@ -858,7 +864,7 @@ def checa_gh(argv, ctx, xargs):
         return
     grupo, sub, resto = a[0], (a[1] if len(a) > 1 else ""), a[2:]
     if grupo == "pr" and sub in ("create", "new"):
-        checa_create("gh", resto, ctx)
+        checa_create("gh", resto, ctx, repo)
     elif grupo == "pr" and sub == "merge":
         checa_merge("gh", resto, repo, ctx, xargs)
     elif grupo in ("pr", "issue") and sub == "edit":
