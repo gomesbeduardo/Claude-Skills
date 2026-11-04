@@ -3,8 +3,10 @@
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
   },
   "permissions": {
-    "defaultMode": "auto",
-    "allow": ["Bash(gh *)"]
+    "allow": [
+      "Bash(gh *)"
+    ],
+    "defaultMode": "auto"
   },
   "model": "opus",
   "deniedMcpServers": [
@@ -151,7 +153,8 @@
     "enterprise-search@synced": false,
     "productivity@synced": false,
     "product-management@synced": false,
-    "design@synced": false
+    "design@synced": false,
+    "playwright@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "superpowers-marketplace": {
@@ -176,7 +179,9 @@
   "outputStyle": "Concise",
   "sandbox": {
     "enabled": true,
-    "excludedCommands": ["gh *"]
+    "excludedCommands": [
+      "gh *"
+    ]
   },
   "effortLevel": "high",
   "modelSettings": {
@@ -185,13 +190,13 @@
     }
   },
   "autoCompactWindow": 400000,
-  "idleCompaction": false,
   "autoUpdatesChannel": "stable",
   "timeFormat": "auto",
   "theme": "dark",
   "editorMode": "normal",
   "verbose": false,
   "preferredNotifChannel": "auto",
+  "idleCompaction": false,
   "autoContinueAtUsageLimit": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,

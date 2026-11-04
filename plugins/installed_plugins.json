@@ -80,6 +80,16 @@
         "lastUpdated": "2026-10-16T18:44:47.872Z",
         "gitCommitSha": "faa1a012b5fbf632c66dc6801c5383e53a542406"
       }
+    ],
+    "playwright@claude-plugins-official": [
+      {
+        "scope": "user",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/fa4eb54397ee",
+        "version": "fa4eb54397ee",
+        "installedAt": "2026-11-04T12:29:54.653Z",
+        "lastUpdated": "2026-11-04T12:29:54.653Z",
+        "gitCommitSha": "fa4eb54397ee2faccb6940512a19c017cb1337f3"
+      }
     ]
   }
 }
