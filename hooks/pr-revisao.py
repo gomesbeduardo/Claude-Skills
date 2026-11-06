@@ -48,7 +48,8 @@ ROTULO = "revisado-por-humano"
 # Repos pessoais no GitHub em que o responsável dispensou o rótulo humano no merge (26/10/2026).
 # Só a regra de merge muda: corpo do PR, rótulo, aprovação, API e push seguem iguais.
 REPOS_PESSOAIS = {"gomesbeduardo/pop-macos", "gomesbeduardo/claude-skills",
-                  "gomesbeduardo/filtro-leads-ia", "gomesbeduardo/leadgate"}  # esses dois: 04/11/2026, esteira autônoma
+                  "gomesbeduardo/filtro-leads-ia", "gomesbeduardo/leadgate",  # esses dois: 04/11/2026, esteira autônoma
+                  "gomesbeduardo/arq_sis_micro-servico"}  # 05/11/2026, a pedido do responsável
 # Repos pessoais no GitHub, só com main, em que o responsável dispensou o revisor por agente em
 # todo PR para a main, com ou sem código (03/11/2026). Corpo, seções e o veredito **dispensado**
 # continuam obrigatórios; o resto do portão (rótulo, merge, push, API) não muda.
