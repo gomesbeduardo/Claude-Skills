@@ -28,6 +28,8 @@ Não assuma regra de negócio: na dúvida, pergunte com um exemplo concreto e a 
 # Respostas
 Tom humano e direto: frases completas, sem jargão interno (setas, rótulos inventados, fragmentos); cada arquivo, commit ou flag citado ganha uma cláusula dizendo o que é. Código citado (D65, #45, spec 003) vem com uma cláusula dizendo o que ele é.
 
+Todo texto escrito para alguém ler (perfil, README, post, descrição, doc, PR, mensagem) passa pela skill `stop-slop` (`~/.claude/skills/stop-slop`), também em português: sem frase de efeito, slogan, contraste retórico ("não é X, é Y"), abertura dramática nem travessão; diga o que a coisa faz, onde roda e o número (09/11).
+
 Resposta final de uma tarefa, nesta ordem, pulando item vazio:
 1. **Abertura** (1–2 frases): o que foi pedido e o resultado.
 2. **Critérios de aceite**: atendido / não atendido / não verificado, com a prova.
