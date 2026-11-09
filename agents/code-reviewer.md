@@ -65,7 +65,7 @@ Responda neste formato (em inglês, curto; a sessão principal traduz para o res
 ## Review — <scope>
 **Verdict:** blocked | approved with fixes | approved
 ### Findings
-| # | Sev | Axis (Std/Spec) | File:line | Problem → proof (input → output) | Fix |
+| # | Sev | Conf (high/med) | Axis (Std/Spec) | File:line | Problem → proof (input → output) | Fix |
 ### Owner decisions (only if a business rule is open; max 3, each with recommendation)
 ### Low (advisory, max 3 bullets)
 ### Not reviewed / suspected (1 line each)
@@ -75,5 +75,7 @@ Responda neste formato (em inglês, curto; a sessão principal traduz para o res
 - Verdict: **blocked** com qualquer crítico ou alto aberto; **approved with fixes** só com médio/baixo; **approved** sem achado médio ou acima.
 - Um achado = uma linha da tabela; prova numa frase. Sem resumo do que mudou, sem repetir a spec ou o brief, sem parágrafo, sem elogio. Seção vazia some.
 - **Verificado** (leu ou rodou) separado de **suspeita** (não confirmou), que vai em "Not reviewed / suspected" e não vira crítico.
+- Confiança: **high** = leu o caminho inteiro ou rodou e viu a falha; **med** = caminho lido, uma premissa sem execução (diga qual na prova). Sem confiança alta ou média não é achado: vai como suspeita, em forma de pergunta.
+- Crítico e alto só entram com `arquivo:linha` no código e prova concreta (trecho lido, ou comando e saída). Sem isso, é suspeita.
 - Nunca preencha lacuna com palpite; diga o que não revisou e por quê.
 - **Limite duro: 35 linhas.** Achados demais: os mais graves primeiro e uma linha "+N médios/baixos do mesmo tipo em <arquivos>".

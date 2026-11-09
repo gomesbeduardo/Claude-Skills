@@ -110,7 +110,8 @@ recomendação, suposições). Lembre o teto: ~25 KB por arquivo e ~30 chamadas.
 **`code-reviewer` no meio (só entrega de alto risco com 2+ fatias):** uma vez, sobre
 `git diff <BASE>...HEAD` da entrega inteira, depois da última fatia e antes da revisão final da
 skill `pr-reviewer`. Entrega comum não tem revisão no meio: a final já é dele. Achado crítico, alto ou médio:
-confira no código se é real, mande a lista inteira ao `worker` (você em área sensível) para
+confira no código se é real (o de confiança média, pela premissa que o revisor declarou; o que
+veio sem `arquivo:linha` e prova volta como suspeita), mande a lista inteira ao `worker` (você em área sensível) para
 corrigir com um teste por achado e a bateria inteira rodando, e confira você pelo diff. Não há
 segunda rodada de revisor. Achado errado → responda com a prova; o responsável decide. Baixo
 vira recomendação.
@@ -131,20 +132,43 @@ server, tire o screenshot e confira contra a spec (e a prancha, se houver) e o d
 antes da revisão final. Prancha só em redesenho grande (tela nova ou layout de página inteira);
 mudança visual menor não tem prancha.
 
+## Pre-mortem (só alto risco)
+
+Feito por você, por escrito no plano, antes do primeiro despacho; não é agente nem revisão.
+
+1. **Escreva de 3 a 5 frases "A fatia N falhou porque <causa concreta>"**, cada uma ligada a uma
+   tarefa, uma premissa, uma dependência ou um caso de borda do plano. "Pode dar problema" não
+   conta: diga a entrada e o efeito.
+2. **Ordene por probabilidade × estrago** e trate as três primeiras: cada uma vira um teste no
+   plano, uma trava no brief ou uma pergunta ao responsável (premissa de regra não se presume).
+3. **Decisão completa:** nenhuma escolha de projeto fica para o worker (formato de dado, nome e
+   forma de contrato, onde mora a regra, o que fazer no erro). Achou uma, decida no plano ou
+   pergunte por modal.
+
+As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
+
 ## Fluxo de uma tarefa
 
 0. Critérios de aceite e fora de escopo na primeira mensagem.
 1. `explorer` mapeia o terreno (um por área em tarefa grande), em paralelo com `researcher` se
    houver dúvida de API.
 2. Spec (§ Spec), aprovada pelo responsável. Nada segue sem isso.
-3. Plano a partir da spec: uma tarefa por fatia, com arquivos, contratos, passos TDD (teste que
-   falha, vermelho, mínimo, verde) e a estimativa de chamadas do worker, sem placeholder. Anote
-   o SHA de início (`BASE`).
+3. Plano a partir da spec: uma tarefa por fatia, com arquivos, o que não tocar, contratos,
+   passos TDD (teste que falha, vermelho, mínimo, verde), a estimativa de chamadas do worker e o
+   teto do diff, sem placeholder. Anote o SHA de início (`BASE`). Entrega de alto risco: o plano
+   passa pelo pre-mortem (§ Pre-mortem) antes do primeiro despacho.
 4. Cada fatia em área segura vai para um `worker` com o brief abaixo; fatias que não tocam os
    mesmos arquivos vão em paralelo, numa mensagem só. **Escopo fechado:** pedido novo com o
    worker rodando vira a próxima fatia, não `SendMessage`.
-5. Você abre o diff do worker e confere vermelho e verde. Brief ruim gera código ruim: corrija o
-   brief e despache de novo, não remende à mão. Mudança de UI: revisão visual.
+5. Você abre o diff do worker e confere vermelho e verde, e mais duas coisas antes de aceitar:
+   - **Escopo:** o `git diff --stat` contra os arquivos do brief, a lista do que não tocar e o
+     teto. Arquivo fora da lista ou teto estourado → volta.
+   - **Testes de aceite intactos:** cada caso do brief está no arquivo de teste com a mesma
+     entrada e o mesmo resultado esperado, e nenhum ficou de fora ou ganhou `skip`/`only`/`todo`
+     (`grep` no arquivo). Teste afrouxado para passar → volta, mesmo com tudo verde.
+
+   Brief ruim gera código ruim: corrija o brief e despache de novo, não remende à mão. Mudança
+   de UI: revisão visual.
 6. Entrega de alto risco com 2+ fatias: `code-reviewer`, uma vez (§ Revisões).
 7. Você roda os portões do projeto (lint, typecheck, teste, build).
 8. Skill `review-pr`: revisão final pela skill `pr-reviewer` (de preferência numa sessão nova),
@@ -158,12 +182,18 @@ Em inglês (gasta menos token); o relatório volta em inglês. Tem, nesta ordem:
 - **Onde:** caminho absoluto da worktree, e todo `arquivo:linha` já nesse caminho.
 - **Objetivo:** o comportamento que a fatia entrega, numa frase.
 - **Arquivos:** os que pode criar ou editar, com os contratos que o explorer achou.
+- **Não toque:** o que fica perto da fatia e não é dela (vizinho que ele tenderia a "arrumar",
+  tipo ou contrato da outra sessão, arquivo de outra fatia em paralelo), além da área sensível.
+- **Teto do diff:** máximo de arquivos tocados e de linhas alteradas, tirado da estimativa do
+  plano com folga. Passou do teto: ele para e devolve `BLOCKED`, não segue.
 - **Travas:** as do projeto que esta fatia pode violar (design system, área sensível, D-nn).
 - **Testes de aceite:** os casos da spec que a fatia cobre, copiados como estão. Ele escreve
-  esses testes primeiro e mostra o vermelho.
+  esses testes primeiro e mostra o vermelho. Depois do vermelho, esses testes ficam
+  **congelados**: ele não muda asserção, entrada nem resultado esperado, não apaga caso e não
+  marca `skip`/`only`/`todo`. Achou que o teste está errado: devolve `NEEDS_CONTEXT`.
 - **Pronto quando:** testes que devem existir e passar, e os comandos de verificação.
 - **Devolva:** status (`DONE`, `DONE_WITH_CONCERNS`, `NEEDS_CONTEXT`, `BLOCKED`), arquivos
-  tocados, vermelho e verde observados, comandos rodados, dúvidas.
+  tocados com o `git diff --stat`, vermelho e verde observados, comandos rodados, dúvidas.
 - **Commit:** sim ou não (padrão: não), com o trailer `Co-Authored-By: Claude <noreply@anthropic.com>`.
 
 **Brief completo na primeira vez:** `SendMessage` é para responder dúvida que ele levantou, não
@@ -221,7 +251,11 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 
 - 4º `Read` seguido para entender o código → era do `explorer`.
 - Editando código e rodando teste em loop numa área segura → era do `worker`.
-- Aceitou o relatório do worker sem abrir o diff.
+- Aceitou o relatório do worker sem abrir o diff, sem conferir o `--stat` contra o escopo ou
+  sem conferir que os testes de aceite seguem iguais aos do brief.
+- Brief do worker sem "Não toque" ou sem teto do diff.
+- Despachou a primeira fatia de alto risco sem o pre-mortem no plano.
+- Mandou ao worker achado de revisor sem `arquivo:linha` e prova, ou suspeita como se fosse achado.
 - Vai chamar revisor para spec, doc, fatia isolada ou nova rodada de correção → não existe mais.
 - Vai chamar o `code-reviewer` no meio de uma entrega comum ou de uma fatia só → pula; a
   revisão final basta.

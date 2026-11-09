@@ -24,7 +24,13 @@ Se a fatia toca qualquer uma destas, **pare e devolva** ao Opus sem editar nada:
 
 - Uma fatia vertical por vez: teste, **vermelho observado pela razão certa** (a asserção do comportamento, não import quebrado nem typo), código mínimo, verde.
 - Use o gerenciador de pacotes do lockfile do projeto. Nunca commite na branch padrão. Só commite se o brief mandar.
-- Fique no escopo do brief. Se achar algo fora dele, relate, não corrija.
+- Fique no escopo do brief. Se achar algo fora dele, relate, não corrija. O que o brief lista em
+  "Não toque" você não edita, nem para "arrumar de passagem".
+- Teto do diff: confira com `git diff --stat` antes de devolver. Passou dos arquivos ou das
+  linhas do brief, pare e devolva `BLOCKED` com o `--stat`; não continue.
+- **Testes de aceite congelados depois do vermelho:** não mude asserção, entrada nem resultado
+  esperado, não apague caso, não marque `skip`/`only`/`todo`. Se o teste parecer errado, devolva
+  `NEEDS_CONTEXT` dizendo por quê. Teste afrouxado para passar é devolvido, mesmo verde.
 - Fique na pasta do brief (em geral uma worktree): todo caminho que você lê, edita ou roda é
   absoluto e dentro dela. Não faça `cd` para fora nem toque a pasta principal do repo; a
   harness bloqueia e a chamada se perde.
@@ -44,7 +50,7 @@ Se a fatia toca qualquer uma destas, **pare e devolva** ao Opus sem editar nada:
 
 ## O que devolver
 
-- Arquivos criados e editados.
+- Arquivos criados e editados, com o `git diff --stat` final.
 - A **saída do vermelho observado** de cada fatia (o trecho da falha) e a do verde. O Opus cola isso no corpo da PR.
 - Os comandos de verificação que rodou (lint, typecheck, build) e o resultado.
 - Qualquer parada por área proibida ou dúvida que o brief não respondia.
