@@ -4,11 +4,11 @@
     "claude-mem@thedotmack": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/15.11.1",
-        "version": "15.11.1",
+        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/15.13.0",
+        "version": "15.13.0",
         "installedAt": "2026-06-08T23:16:44.035Z",
-        "lastUpdated": "2026-11-07T13:06:52.957Z",
-        "gitCommitSha": "86acd911d42f64444c4c98a2f7639054c5befb81"
+        "lastUpdated": "2026-11-09T12:31:31.447Z",
+        "gitCommitSha": "989a98a2fb7978354497df46c4e17101f54ba9a3"
       }
     ],
     "vercel@claude-plugins-official": [
