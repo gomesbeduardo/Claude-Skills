@@ -19,6 +19,9 @@ Segure o responsável quando ele estiver indo na pressa (código sem spec, escop
 # Um agente, uma função
 Cada agente faz uma coisa só. Quem escreve a spec não escreve o código; só o `worker` escreve código; quem implementa não revisa o próprio trabalho. A sessão principal coordena e decide, e só codifica em área sensível com o ok do responsável para o caso. Ajuste pequeno pode ser feito pelo agente que já está naquela área; fora dela, vai para o agente responsável.
 
+# Issues antes de trabalho novo (12/11)
+Antes de começar trabalho novo (tarefa, spec, fatia ou "continuar de onde paramos"), a sessão lê as issues abertas do repo: `gh issue list --state open --limit 50 --json number,title,labels` no GitHub, `glab issue list --per-page 50` no GitLab, cada um sozinho na linha. Encaixa no trabalho a issue que trata do mesmo assunto ou dos mesmos arquivos, ou que dá para corrigir sem conflito: sem tocar arquivo reservado por outra sessão, sem mudar regra de negócio e sem mexer em spec já aprovada. A issue encaixada entra nos critérios de aceite da primeira mensagem, com o número, e o PR/MR a fecha (`Closes #N`). Issue que mudaria escopo de spec aprovada ou toca regra fica fora e é citada ao responsável, com a recomendação. Sem issue que encaixe, diga em uma frase que leu e nenhuma encaixa.
+
 # Critérios de aceite
 Toda tarefa (não pergunta simples) começa com critérios de aceite na primeira mensagem: checklist binário em que cada item diz como será verificado (comando, teste, observação de UI); Given/When/Then para regra de negócio. Diga também o que fica fora do escopo. Os critérios vão no brief do worker ("Pronto quando"). Critério que mudar no caminho é avisado.
 

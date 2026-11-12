@@ -149,7 +149,9 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
 
 ## Fluxo de uma tarefa
 
-0. Critérios de aceite e fora de escopo na primeira mensagem.
+0. Leia as issues abertas do repo e encaixe as que tratam do mesmo assunto ou se corrigem sem
+   conflito (regra em `~/.claude/CLAUDE.md`, § Issues antes de trabalho novo). Critérios de
+   aceite, com as issues encaixadas, e fora de escopo na primeira mensagem.
 1. `explorer` mapeia o terreno (um por área em tarefa grande), em paralelo com `researcher` se
    houver dúvida de API.
 2. Spec (§ Spec), aprovada pelo responsável. Nada segue sem isso.
