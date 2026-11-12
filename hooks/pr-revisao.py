@@ -19,7 +19,10 @@ só a main é protegida: push e merge só de mantenedores).
                   pela API são negados; GraphQL com consulta que o portão não lê também.
   git push      → nunca direto em branch protegida (main, master, staging); push numa branch
                   cujo PR/MR já tem o rótulo é negado até tirar o rótulo (a revisão ficaria velha).
-                  Se a forja não responde, o push é negado (nunca adivinhado).
+                  Se a forja não responde, o push é negado (nunca adivinhado). Antes da forja,
+                  o registro de fluxo (REGISTRO, por remoto): "sem" libera, "com" segue para a
+                  forja, sem registro nega pedindo `! ~/.claude/hooks/pr-fluxo com|sem`. O
+                  Claude não roda o pr-fluxo (qualquer comando que o cite é negado).
 
 O comando é separado em comandos simples (operadores, subshell `$( )`, `<( )`, crase, função,
 `bash -c`, shell lendo heredoc, here-string ou pipe, `eval`, `env -S`, `timeout`, `xargs`…;
@@ -61,6 +64,8 @@ BAIXO = ["*.md", "docs/*", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp
 SEMPRE = ["*CLAUDE.md", "*AGENTS.md", "PRD*", "*/PRD*", "plan*", "docs/specs/*", "docs/adr/*",
           "docs/agents/*", ".claude/*", ".github/*", ".gitlab/*", ".gitlab-ci.yml"]
 PROTEGIDAS = ["main", "master", "staging"]
+# Repo usa PR/MR? Uma decisão por remoto, gravada só pelo responsável com `! ~/.claude/hooks/pr-fluxo`.
+REGISTRO = os.path.expanduser("~/.claude/hooks/dados/pr-fluxo.json")
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 PALAVRAS = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "!",
             "case", "esac", "in", "for", "select", "function", "coproc"}
@@ -183,6 +188,28 @@ def secoes_extras(cwd):
     if not isinstance(extras, list) or not all(isinstance(x, str) and x.strip() for x in extras):
         nega("`secoesExtras` em `.claude/pr-review.json` precisa ser uma lista de nomes de seção (texto). Corrija o arquivo; o portão não libera em silêncio.")
     return extras
+
+
+def chave_remoto(url):
+    """host/dono/repo, minúsculo, sem esquema, usuário, porta nem .git (a mesma conta do pr-fluxo)."""
+    u = re.sub(r"^[a-z+]+://", "", url.strip().lower())
+    u = re.sub(r"^[^@/]+@", "", u)
+    u = re.sub(r"^([^/:]+):\d+/", r"\1/", u)
+    u = re.sub(r"^([^/:]+):", r"\1/", u)
+    return re.sub(r"\.git/?$", "", u).rstrip("/")
+
+
+def fluxo_registrado(url):
+    """'com', 'sem' ou None, pelo registro que só o responsável grava (`! ~/.claude/hooks/pr-fluxo`)."""
+    try:
+        with open(REGISTRO) as f:
+            reg = json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        nega(f"Registro de fluxo `{REGISTRO}` ilegível ({type(e).__name__}). Corrija o arquivo; o portão não libera em silêncio.")
+    fluxo = (reg.get(chave_remoto(url)) or {}).get("fluxo") if isinstance(reg, dict) else None
+    return fluxo if fluxo in ("com", "sem") else None
 
 
 def sem_pr(cwd):
@@ -1029,7 +1056,7 @@ def checa_push(resto, cwd, ctx):
     for d in destinos:
         if d in protegidas:
             nega(f"Push direto em `{d}` negado: é branch protegida ({', '.join(protegidas)}). O trabalho vai numa branch própria e entra por PR/MR. Projeto que precisa de outra lista: `branchesProtegidas` em .claude/pr-review.json.")
-    if not destinos or tem(flags, "--dry-run", "-n") or sem_pr(cwd):
+    if not destinos or tem(flags, "--dry-run", "-n"):
         return
     url = roda(["git", "remote", "get-url", remoto], cwd)
     if url is None:
@@ -1040,6 +1067,11 @@ def checa_push(resto, cwd, ctx):
     forja = remoto_forja(url)
     if forja is None:
         return
+    fluxo = "sem" if sem_pr(cwd) else fluxo_registrado(url)
+    if fluxo == "sem":
+        return
+    if fluxo is None:
+        nega(f"O repo `{chave_remoto(url)}` ainda não tem registro de fluxo. Peça ao responsável para rodar, na pasta do repo, `! ~/.claude/hooks/pr-fluxo com` (usa PR/MR) ou `! ~/.claude/hooks/pr-fluxo sem` (push direto). O Claude não grava esse registro.")
     env = ctx["env"]
     if forja == "gh":
         out = roda(["gh", "pr", "list", "--state", "open", "-L", "300", "--json", "number,labels,headRefName"], cwd, timeout=10, env=env)
@@ -1114,6 +1146,11 @@ def main():
     cwd = dados.get("cwd") or os.getcwd()
     if not os.path.isdir(cwd):
         cwd = os.getcwd()
+    if re.search(r"pr-fluxo", re.sub(r"[\"'\\]", "", cmd)):
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                 "permissionDecisionReason": "O registro de fluxo de PR/MR é do responsável: o Claude não roda nem edita o pr-fluxo. Passe o comando para ele rodar com `!`."}},
+                         ensure_ascii=False))
+        return
     # Pré-filtro barato: sem aspas e barras (pega `g""h`, `g\\h`); com `$` ou crase sempre confere.
     if not re.search(r"\b(gh|glab|git|curl|wget|http|https|eval|bash|sh|zsh|dash|ksh|xargs|env|alias)\b|[$`]|" + OMZ_RE,
                      re.sub(r"[\"'\\]", "", cmd)):

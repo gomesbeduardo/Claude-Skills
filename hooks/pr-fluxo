@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Registro de fluxo de PR/MR por repo, lido pelo pr-revisao.py no `git push`.
+
+Só o responsável roda, pelo prompt com `!` (o portão nega o Claude):
+  ! ~/.claude/hooks/pr-fluxo com     # o repo usa PR/MR: o push consulta o rótulo na forja
+  ! ~/.claude/hooks/pr-fluxo sem     # repo sem PR/MR: push direto, sem consultar a forja
+  ! ~/.claude/hooks/pr-fluxo ver     # mostra o registro deste repo e a lista inteira
+O repo é o da pasta atual (ou o caminho passado como segundo argumento), pelo remoto `origin`.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import date
+
+REGISTRO = os.path.expanduser("~/.claude/hooks/dados/pr-fluxo.json")
+
+
+def chave_remoto(url):
+    """A mesma conta do pr-revisao.py: host/dono/repo, sem esquema, usuário, porta nem .git."""
+    u = re.sub(r"^[a-z+]+://", "", url.strip().lower())
+    u = re.sub(r"^[^@/]+@", "", u)
+    u = re.sub(r"^([^/:]+):\d+/", r"\1/", u)
+    u = re.sub(r"^([^/:]+):", r"\1/", u)
+    return re.sub(r"\.git/?$", "", u).rstrip("/")
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("com", "sem", "ver"):
+        sys.exit("uso: pr-fluxo com|sem|ver [pasta-do-repo]")
+    pasta = sys.argv[2] if len(sys.argv) > 2 else os.getcwd()
+    r = subprocess.run(["git", "-C", pasta, "remote", "get-url", "origin"], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"{pasta}: sem remoto origin.")
+    chave = chave_remoto(r.stdout)
+    try:
+        with open(REGISTRO) as f:
+            reg = json.load(f)
+    except FileNotFoundError:
+        reg = {}
+    if sys.argv[1] == "ver":
+        print(f"{chave}: {reg.get(chave, {}).get('fluxo', 'sem registro')}")
+        for k in sorted(reg):
+            print(f"  {k}: {reg[k].get('fluxo')} ({reg[k].get('data')})")
+        return
+    reg[chave] = {"fluxo": sys.argv[1], "data": date.today().isoformat(), "pasta": os.path.abspath(pasta)}
+    os.makedirs(os.path.dirname(REGISTRO), exist_ok=True)
+    with open(REGISTRO, "w") as f:
+        json.dump(reg, f, indent=2, ensure_ascii=False, sort_keys=True)
+        f.write("\n")
+    print(f"{chave}: {sys.argv[1]} PR/MR (gravado em {REGISTRO})")
+
+
+if __name__ == "__main__":
+    main()
