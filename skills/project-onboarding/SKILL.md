@@ -1,6 +1,6 @@
 ---
 name: project-onboarding
-description: Onboarding técnico num projeto que já existe e que o responsável ainda não conhece. Investiga código, histórico git, GitLab/GitHub (MRs, revisões, CI, wiki) e Jira/Confluence com subagentes explorer, escreve hipóteses com prova para o responsável validar no arquivo e consolida um CLAUDE.local.md alinhado ao AGENTS.md do time. Tudo local, nada vai para o remoto. Use com /project-onboarding, "entrei num projeto", "aprende esse repo", "onboarding no projeto", ou para atualizar um onboarding já feito. Projeto novo, do zero, é da skill project-init.
+description: Onboarding técnico num projeto que já existe e que o responsável ainda não conhece. Investiga código, histórico git, GitLab/GitHub (MRs, revisões, CI, wiki) e, em projeto da empresa, Jira/Confluence, com subagentes explorer; escreve hipóteses com prova para o responsável validar no arquivo e consolida um CLAUDE.local.md alinhado ao arquivo de instrução que o time versiona (AGENTS.md ou CLAUDE.md). Tudo local, nada vai para o remoto. Use com /project-onboarding, "entrei num projeto", "aprende esse repo", "onboarding no projeto", ou para atualizar um onboarding já feito. Projeto novo, do zero, é da skill project-init.
 ---
 
 # project-onboarding
@@ -15,9 +15,10 @@ precisa para trabalhar ali e um guia para o responsável aprender o projeto.
 1. **Nada vai para o remoto.** Sem commit, push, comentário em MR, issue ou página. GitLab,
    GitHub, Jira e Confluence são só leitura. Todo arquivo que a skill grava entra em
    `.git/info/exclude` (a lista de ignorados local do git, que não é versionada).
-2. **O `AGENTS.md` do time é a fonte dos fatos compartilhados.** O `CLAUDE.local.md` começa com
-   `@AGENTS.md` e só acrescenta o que é do Claude. A skill nunca edita o `AGENTS.md`: o que falta
-   nele vira `.claude/onboarding/AGENTS.md.patch`, que o responsável leva ao time.
+2. **A fonte dos fatos compartilhados é o arquivo de instrução que o time versiona** (a "fonte",
+   definida no Passo 0: `AGENTS.md`, `CLAUDE.md` ou nenhum). O `CLAUDE.local.md` só acrescenta o
+   que é do Claude. A skill nunca edita a fonte: o que falta nela vira
+   `.claude/onboarding/<fonte>.patch`, que o responsável leva ao time.
 3. **Sem prova, não entra.** Toda afirmação traz arquivo:linha, SHA, link de MR, de pipeline ou
    de página. O que não tem prova vai para "Lacunas" ou para as perguntas ao time.
 4. **Hipótese só vira regra depois que o responsável marca.** Antes disso, nada no guia vale
@@ -26,6 +27,14 @@ precisa para trabalhar ali e um guia para o responsável aprender o projeto.
    variável e onde ela é lida, nunca o valor.
 6. **Volume nos explorers.** A sessão principal não lê o código para mapear: despacha, cruza e
    escreve.
+7. **Arquivo versionado nunca é sobrescrito.** Se o repo já versiona algo que a skill geraria
+   (`.claude/time-de-agentes.json`, `CLAUDE.md`), a proposta vira `.claude/onboarding/<arquivo>.patch`
+   e o responsável decide. `.git/info/exclude` só recebe caminhos que o git não rastreia.
+8. **`gh` e `glab` rodam sozinhos.** Só a chamada pura (`gh api ...`, `glab mr list ...`) sai do
+   sandbox e lê a credencial do keyring (`sandbox.excludedCommands` no `settings.json`). Com
+   `cd`, `;`, `&&`, `|` ou `>` na mesma linha, o comando inteiro fica no sandbox e toma 401. Filtre
+   com `--jq` no `gh`; no `glab`, que não tem `--jq`, estreite pela própria API (`per_page`,
+   `state`, `updated_after`).
 
 ## Arquivos
 
@@ -33,12 +42,12 @@ Todos locais, na raiz do repo do projeto:
 
 | Arquivo | Para quem | O que tem |
 |---|---|---|
-| `CLAUDE.local.md` | Claude | `@AGENTS.md`, depois o bloco do projeto e o bloco do processo pessoal. Até 200 linhas |
+| `CLAUDE.local.md` | Claude | Import da fonte quando preciso (Passo 0), o bloco do projeto e o bloco do processo pessoal. Até 200 linhas |
 | `.claude/onboarding/guia.md` | Responsável | Mapa, fluxos, glossário, convenções, armadilhas, cada item como hipótese com prova |
 | `.claude/onboarding/perguntas-para-o-time.md` | Responsável e time | O que a investigação não respondeu, com campo de resposta |
-| `.claude/onboarding/AGENTS.md.patch` | Time | Diff proposto para o `AGENTS.md` |
+| `.claude/onboarding/<fonte>.patch` | Time | Diff proposto para a fonte (`AGENTS.md.patch`, `CLAUDE.md.patch`) ou, sem fonte, o `AGENTS.md` novo proposto |
 | `.claude/onboarding/estado.json` | Skill | Rodada, SHA e data da última leitura, fontes lidas e as que falharam |
-| `.claude/time-de-agentes.json` | Hook | Área sensível (`opusCodaDireto`), criado só na consolidação |
+| `.claude/time-de-agentes.json` | Hook | Área sensível (`opusCodaDireto`), criado só na consolidação. Se já for versionado, vira `.claude/onboarding/time-de-agentes.json.patch` |
 | `.claude/specs/` | Responsável | Specs locais até o time decidir se sobe spec |
 
 Arquivo que passar de ~25 KB é quebrado em partes (`guia-1-mapa.md`, `guia-2-fluxos.md`...).
@@ -60,26 +69,41 @@ Leia `.claude/onboarding/estado.json`:
 
 1. `git rev-parse --show-toplevel` e trabalhe a partir da raiz. `git fetch --all --prune`.
 2. `git remote get-url origin`: `github.com` usa `gh`, outro host usa `glab` (skill `forja`).
-   Confira `glab auth status` ou `gh auth status`. Anote o host: o explorer de forja precisa
-   dele em `allowed_domains`.
+   Rode `gh auth status` ou `glab auth status` sozinho (regra 8). Se falhar, a frente 3 vira
+   lacuna com o erro e a rodada segue.
 3. Descubra a branch de integração (a que recebe os MRs: `develop`, `staging`, `main`) pelo
    destino dos últimos MRs mergeados. Ela é a base de toda leitura de histórico.
-4. Atlassian: `getAccessibleAtlassianResources`. Sem acesso, a frente 4 vira lacuna e a rodada
-   segue.
-5. Acrescente ao `.git/info/exclude`, se ainda não estiverem: `CLAUDE.local.md`,
-   `.claude/onboarding/`, `.claude/specs/`, `.claude/time-de-agentes.json`, `graphify-out/`.
-   Se o repo já versiona algo em `.claude/`, avise o responsável antes de gravar ali.
-6. `git ls-files | wc -l`. Acima de ~1.500 arquivos, ofereça o graphify por modal (com a
+4. **Fonte de instrução.** `git ls-files AGENTS.md CLAUDE.md` e `grep` dos dois no
+   `.git/info/exclude`:
+   - Só o `AGENTS.md` versionado: fonte = `AGENTS.md`; o `CLAUDE.local.md` começa com `@AGENTS.md`.
+   - `CLAUDE.md` versionado (com ou sem `AGENTS.md`): fonte = `CLAUDE.md`. O Claude já o carrega,
+     então o `CLAUDE.local.md` não importa nada. Se o `CLAUDE.md` não importa um `AGENTS.md`
+     também versionado, o `CLAUDE.local.md` começa com `@AGENTS.md`.
+   - Nenhum dos dois versionado: sem fonte. O `CLAUDE.local.md` fica sozinho e o patch propõe um
+     `AGENTS.md` novo.
+   - Arquivo de instrução que existe só local (no exclude ou não rastreado) é cópia pessoal, não
+     do time: compare com a fonte e registre a diferença como conflito no guia.
+5. **Projeto da empresa?** Jira e Confluence só entram em projeto da empresa. Sinais: forja num
+   host corporativo (GitLab próprio, org da empresa no GitHub) e chave de ticket nos commits ou
+   branches. Repo na conta pessoal do responsável é pessoal: pule a frente 4. Na dúvida, pergunte
+   por modal. Se for da empresa, rode `getAccessibleAtlassianResources` e pergunte por modal o
+   projeto Jira e o espaço Confluence, com a opção "não usa" e a sua recomendação (a chave que
+   aparece nos commits, se houver). Sem acesso ou "não usa", a frente 4 não roda.
+6. Acrescente ao `.git/info/exclude`, se ainda não estiverem e se o git não os rastrear:
+   `CLAUDE.local.md`, `.claude/onboarding/`, `.claude/specs/`, `.claude/time-de-agentes.json`,
+   `graphify-out/`. Anote no `estado.json` as linhas que você acrescentou.
+7. `git ls-files | wc -l`. Acima de ~1.500 arquivos, ofereça o graphify por modal (com a
    recomendação primeiro). Se aceito, rode a skill `graphify` com saída em `graphify-out/`
    local e passe o caminho ao explorer de código.
 
-### Passo 1: quatro explorers em paralelo
+### Passo 1: explorers em paralelo
 
-Uma mensagem com quatro chamadas `Agent` (`subagent_type: explorer`). Cada brief leva o
-**contrato de rigor** abaixo, o bloco da frente, o caminho do repo, a branch de integração e,
-para a frente 3, o host da forja. Teto de ~50 chamadas de ferramenta por explorer.
+Uma mensagem com uma chamada `Agent` (`subagent_type: explorer`) por frente: três, ou quatro em
+projeto da empresa com Jira. Cada brief leva o **contrato de rigor** abaixo, o bloco da frente,
+o caminho do repo, a branch de integração e, para a frente 4, o cloudId, o projeto Jira e o
+espaço Confluence escolhidos no Passo 0. Teto de ~50 chamadas de ferramenta por explorer.
 
-**Contrato de rigor (cole igual nos quatro briefs):**
+**Contrato de rigor (cole igual em todos os briefs):**
 
 ```
 You are mapping a codebase the user has never seen. Strict evidence rules apply:
@@ -139,8 +163,12 @@ Mine git history on origin/<integration-branch> for the last 6 months.
 **Frente 3: forja (GitLab com `glab`, GitHub com `gh`)**
 
 ```
-Extract everything useful from the forge (host: <host>; use glab for GitLab, gh for GitHub;
-declare the host in allowed_domains). Read-only.
+Extract everything useful from the forge (host: <host>; use glab for GitLab, gh for GitHub).
+Read-only. Run every gh/glab call as a single bare command: no cd, no ;, &&, | or > on the same
+line. Only a bare call runs outside the sandbox with the keyring credential; anything chained
+runs sandboxed and fails with 401. With gh, filter with --jq; with glab (no --jq), narrow the
+request itself with per_page, state, updated_after. If a call still fails with 401, report the
+exact error in GAPS; do not fall back to unauthenticated REST.
 - MERGED MRs: last ~30 merged into <integration-branch>: size, time to merge, number of
   approvals, labels, MR template sections actually filled.
 - REVIEW CULTURE: read the discussions of those MRs
@@ -155,13 +183,12 @@ declare the host in allowed_domains). Read-only.
 - ENVIRONMENTS: environments and deploy targets visible in CI or the forge.
 ```
 
-**Frente 4: Jira e Confluence**
+**Frente 4: Jira e Confluence (só projeto da empresa, com o projeto escolhido no Passo 0)**
 
 ```
-Use the Atlassian MCP tools (read-only). First find the Jira project key and Confluence space
-for this repo: look for ticket keys in recent branch names and commit messages (<sample>), then
-search Confluence for the repo/product name. If more than one candidate fits, list them in
-OPEN QUESTIONS and read the most likely one.
+Use the Atlassian MCP tools (read-only) on cloudId <cloudId>. Scope: Jira project <KEY> and
+Confluence space <SPACE> (either may be "none"; skip what is "none"). Do not search other
+projects or spaces.
 - ACTIVE WORK: epics and issues updated in the last 90 days, their states and workflow.
 - BUSINESS RULES: rules, calculations and edge cases written in issues or pages, each with a link.
 - GLOSSARY: domain terms as the business uses them, and the name the code uses if different.
@@ -171,7 +198,7 @@ OPEN QUESTIONS and read the most likely one.
 
 ### Passo 2: cruzar
 
-A sessão principal junta os quatro relatórios:
+A sessão principal junta os relatórios:
 
 - **Conflito entre fontes vira item próprio.** Exemplo: o `AGENTS.md` manda rodar `make test`,
   mas o CI roda `pnpm test:ci`; a página do Confluence descreve um fluxo que o código não tem
@@ -213,13 +240,15 @@ que importa (o que muda no trabalho do Claude ou do responsável) e traz a hipó
 o time só confirmar ou corrigir. Sempre inclui: "O time versiona spec no repo? Onde?" e
 "Posso propor um CLAUDE.md ao lado do AGENTS.md?". Campo `Resposta:` vazio embaixo de cada uma.
 
-**`AGENTS.md.patch`.** Diff unificado contra o `AGENTS.md` atual, só com FATO de contagem alta
-ou conflito resolvido a favor do código. Fato só do Claude não entra.
+**`<fonte>.patch`.** Diff unificado contra a fonte atual, só com FATO de contagem alta ou
+conflito resolvido a favor do código. Fato só do Claude não entra. Confira com
+`git apply --check`. Sem fonte, o arquivo traz o `AGENTS.md` proposto inteiro.
 
-**`CLAUDE.local.md`** (rascunho; os blocos ficam marcados como não validados até a consolidação):
+**`CLAUDE.local.md`** (rascunho; os blocos ficam marcados como não validados até a consolidação).
+A primeira linha segue o Passo 0, item 4: `@AGENTS.md` ou nada.
 
 ```
-@AGENTS.md
+@AGENTS.md   (só quando o Passo 0 mandar)
 
 <!-- project-onboarding: rodada 1, <data>, <SHA>. Não validado. -->
 
@@ -241,7 +270,9 @@ ou conflito resolvido a favor do código. Fato só do Claude não entra.
 ```json
 {"fase": "rascunho", "rodada": 1, "data": "<ISO>", "sha": "<origin/integração>",
  "branchIntegracao": "...", "forja": "gitlab|github", "host": "...",
+ "fonte": "AGENTS.md|CLAUDE.md|null", "empresa": true,
  "jira": "<chave ou null>", "confluence": "<espaço ou null>",
+ "excludeAcrescentado": ["CLAUDE.local.md", ".claude/onboarding/"],
  "fontesFalharam": [{"fonte": "...", "erro": "..."}], "graphify": false}
 ```
 
@@ -266,9 +297,10 @@ o próximo passo: marcar o guia, levar as perguntas ao time e rodar a skill de n
      respondida, com a data.
 2. Reescreva o `CLAUDE.local.md` só com itens confirmados e tire o aviso de não validado.
    Mantenha os dois blocos. Teto de 200 linhas: o detalhe fica no guia e o arquivo aponta.
-3. Crie o `.claude/time-de-agentes.json` com `opusCodaDireto` a partir da área sensível
-   confirmada. Mostre a lista ao responsável antes de gravar (é a trava do hook de edição).
-4. Atualize o `AGENTS.md.patch` com o que foi confirmado.
+3. Área sensível confirmada: mostre a lista ao responsável antes de gravar (é a trava do hook
+   de edição). Se o `.claude/time-de-agentes.json` não existe, crie. Se existe e o git o rastreia,
+   não toque nele: grave a proposta em `.claude/onboarding/time-de-agentes.json.patch`.
+4. Atualize o `<fonte>.patch` com o que foi confirmado.
 5. `estado.json`: `"fase": "consolidado"`, nova data e SHA.
 6. Entregue: o que entrou como regra, o que segue aberto e o diff do `CLAUDE.local.md`.
 
@@ -277,22 +309,23 @@ o próximo passo: marcar o guia, levar as perguntas ao time e rodar a skill de n
 Quando o projeto já foi consolidado:
 
 1. `git fetch`. Leia só o que mudou desde `estado.sha` e `estado.data`: commits na branch de
-   integração, MRs mergeados e suas discussões, diff do `AGENTS.md` (e dos aninhados), pipelines,
-   issues e páginas do Jira/Confluence atualizadas no período.
+   integração, MRs mergeados e suas discussões, diff da fonte (e dos arquivos de instrução
+   aninhados), pipelines e, se `estado.empresa`, issues e páginas do Jira/Confluence atualizadas
+   no período. Refaça o item 4 do Passo 0: se a fonte mudou de arquivo, avise antes de seguir.
 2. Volume pequeno (até ~30 commits e ~10 MRs): um explorer só, com o contrato de rigor e o
    escopo do delta. Volume maior: as frentes que tiveram mudança, em paralelo.
-3. Mudança no `AGENTS.md` que contradiz o `CLAUDE.local.md` tem prioridade: o `AGENTS.md` vence
-   e o item local vira hipótese de novo.
+3. Mudança na fonte que contradiz o `CLAUDE.local.md` tem prioridade: a fonte vence e o item
+   local vira hipótese de novo.
 4. Escreva as novidades no guia numa seção `## Rodada N (<data>)`, com IDs novos e caixas `[ ]`,
    e liste o que deixaria de valer no `CLAUDE.local.md`. Não grave regra nova sem a marca:
    `estado.json` volta para `"fase": "rascunho"` e a próxima chamada consolida.
 
 ## Quando o responsável quiser subir para o time
 
-Só quando ele pedir. O bloco "Projeto" do `CLAUDE.local.md` vira `CLAUDE.md` (que importa o
-`AGENTS.md`), o `AGENTS.md.patch` é aplicado, as linhas correspondentes saem do
-`.git/info/exclude` e o MR, só de doc, sai pela skill `review-pr`. O bloco "Meu processo", o
-guia e as perguntas continuam locais.
+Só quando ele pedir. O `<fonte>.patch` é aplicado. Se a fonte é o `AGENTS.md` e o time aceita
+um `CLAUDE.md`, o bloco "Projeto" do `CLAUDE.local.md` vira `CLAUDE.md`, que importa o
+`AGENTS.md`. As linhas correspondentes saem do `.git/info/exclude` e o MR, só de doc, sai pela
+skill `review-pr`. O bloco "Meu processo", o guia e as perguntas continuam locais.
 
 ## O que a skill não faz
 

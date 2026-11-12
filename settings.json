@@ -180,7 +180,10 @@
   "sandbox": {
     "enabled": true,
     "excludedCommands": [
-      "gh *"
+      "gh",
+      "gh *",
+      "glab",
+      "glab *"
     ]
   },
   "effortLevel": "high",
