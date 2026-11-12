@@ -4,7 +4,8 @@
   },
   "permissions": {
     "allow": [
-      "Bash(gh *)"
+      "Bash(gh *)",
+      "Bash(glab *)"
     ],
     "defaultMode": "auto"
   },
@@ -183,8 +184,36 @@
       "gh",
       "gh *",
       "glab",
-      "glab *"
-    ]
+      "glab *",
+      "git fetch",
+      "git fetch *",
+      "git pull",
+      "git pull *",
+      "git push",
+      "git push *",
+      "git clone *",
+      "git ls-remote *",
+      "docker *",
+      "~/pad-teste/bin/pad *",
+      "/home/gomes/pad-teste/bin/pad *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "/home/gomes/dev"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "api.github.com",
+        "raw.githubusercontent.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "gitlab.com",
+        "git.avmb.com.br"
+      ]
+    }
   },
   "effortLevel": "high",
   "modelSettings": {
