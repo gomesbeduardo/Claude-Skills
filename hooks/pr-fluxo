@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Registro de fluxo de PR/MR por repo, lido pelo pr-revisao.py no `git push`.
 
-Só o responsável roda, pelo prompt com `!` (o portão nega o Claude):
-  ! ~/.claude/hooks/pr-fluxo com     # o repo usa PR/MR: o push consulta o rótulo na forja
-  ! ~/.claude/hooks/pr-fluxo sem     # repo sem PR/MR: push direto, sem consultar a forja
-  ! ~/.claude/hooks/pr-fluxo ver     # mostra o registro deste repo e a lista inteira
+O responsável (com `!`) e o Claude podem rodar (liberado em 12/11/2026):
+  ~/.claude/hooks/pr-fluxo com     # o repo usa PR/MR: o push consulta o rótulo na forja
+  ~/.claude/hooks/pr-fluxo sem     # repo sem PR/MR: push direto, sem consultar a forja
+  ~/.claude/hooks/pr-fluxo ver     # mostra o registro deste repo e a lista inteira
 O repo é o da pasta atual (ou o caminho passado como segundo argumento), pelo remoto `origin`.
 """
 import json

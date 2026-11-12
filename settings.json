@@ -7,9 +7,6 @@
       "Bash(gh *)",
       "Bash(glab *)"
     ],
-    "deny": [
-      "Edit(~/.claude/hooks/dados/**)"
-    ],
     "defaultMode": "auto"
   },
   "model": "opus",

@@ -21,8 +21,8 @@ só a main é protegida: push e merge só de mantenedores).
                   cujo PR/MR já tem o rótulo é negado até tirar o rótulo (a revisão ficaria velha).
                   Se a forja não responde, o push é negado (nunca adivinhado). Antes da forja,
                   o registro de fluxo (REGISTRO, por remoto): "sem" libera, "com" segue para a
-                  forja, sem registro nega pedindo `! ~/.claude/hooks/pr-fluxo com|sem`. O
-                  Claude não roda o pr-fluxo (qualquer comando que o cite é negado).
+                  forja, sem registro nega pedindo `~/.claude/hooks/pr-fluxo com|sem`. O Claude
+                  pode registrar (liberado pelo responsável em 12/11/2026).
 
 O comando é separado em comandos simples (operadores, subshell `$( )`, `<( )`, crase, função,
 `bash -c`, shell lendo heredoc, here-string ou pipe, `eval`, `env -S`, `timeout`, `xargs`…;
@@ -64,7 +64,7 @@ BAIXO = ["*.md", "docs/*", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp
 SEMPRE = ["*CLAUDE.md", "*AGENTS.md", "PRD*", "*/PRD*", "plan*", "docs/specs/*", "docs/adr/*",
           "docs/agents/*", ".claude/*", ".github/*", ".gitlab/*", ".gitlab-ci.yml"]
 PROTEGIDAS = ["main", "master", "staging"]
-# Repo usa PR/MR? Uma decisão por remoto, gravada só pelo responsável com `! ~/.claude/hooks/pr-fluxo`.
+# Repo usa PR/MR? Uma decisão por remoto, gravada pelo script ~/.claude/hooks/pr-fluxo.
 REGISTRO = os.path.expanduser("~/.claude/hooks/dados/pr-fluxo.json")
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 PALAVRAS = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "!",
@@ -200,7 +200,7 @@ def chave_remoto(url):
 
 
 def fluxo_registrado(url):
-    """'com', 'sem' ou None, pelo registro que só o responsável grava (`! ~/.claude/hooks/pr-fluxo`)."""
+    """'com', 'sem' ou None, pelo registro de fluxo (REGISTRO)."""
     try:
         with open(REGISTRO) as f:
             reg = json.load(f)
@@ -1071,7 +1071,7 @@ def checa_push(resto, cwd, ctx):
     if fluxo == "sem":
         return
     if fluxo is None:
-        nega(f"O repo `{chave_remoto(url)}` ainda não tem registro de fluxo. Peça ao responsável para rodar, na pasta do repo, `! ~/.claude/hooks/pr-fluxo com` (usa PR/MR) ou `! ~/.claude/hooks/pr-fluxo sem` (push direto). O Claude não grava esse registro.")
+        nega(f"O repo `{chave_remoto(url)}` ainda não tem registro de fluxo. Registre, na pasta do repo, com `~/.claude/hooks/pr-fluxo com` (usa PR/MR: há PR/MR na forja ou branch protegida) ou `~/.claude/hooks/pr-fluxo sem` (push direto, sem PR/MR). Na dúvida, `com`, e avise o responsável do registro feito.")
     env = ctx["env"]
     if forja == "gh":
         out = roda(["gh", "pr", "list", "--state", "open", "-L", "300", "--json", "number,labels,headRefName"], cwd, timeout=10, env=env)
@@ -1146,11 +1146,6 @@ def main():
     cwd = dados.get("cwd") or os.getcwd()
     if not os.path.isdir(cwd):
         cwd = os.getcwd()
-    if re.search(r"pr-fluxo", re.sub(r"[\"'\\]", "", cmd)):
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                 "permissionDecisionReason": "O registro de fluxo de PR/MR é do responsável: o Claude não roda nem edita o pr-fluxo. Passe o comando para ele rodar com `!`."}},
-                         ensure_ascii=False))
-        return
     # Pré-filtro barato: sem aspas e barras (pega `g""h`, `g\\h`); com `$` ou crase sempre confere.
     if not re.search(r"\b(gh|glab|git|curl|wget|http|https|eval|bash|sh|zsh|dash|ksh|xargs|env|alias)\b|[$`]|" + OMZ_RE,
                      re.sub(r"[\"'\\]", "", cmd)):
