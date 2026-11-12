@@ -1,7 +1,52 @@
 {
+  "git.avmb.com.br/eduardo.gomes/dash-mensal": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/asten/dash-excel"
+  },
+  "github.com/gomesbeduardo/arq_sis_micro-servico": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/arq_sis/arq_sis_micro-servico"
+  },
+  "github.com/gomesbeduardo/claude-skills": {
+    "data": "2026-11-12",
+    "fluxo": "sem",
+    "pasta": "/home/gomes/.claude"
+  },
+  "github.com/gomesbeduardo/claude-watch": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/claude-watch"
+  },
   "github.com/gomesbeduardo/gomesbeduardo": {
     "data": "2026-11-12",
     "fluxo": "sem",
     "pasta": "/tmp/claude-1000/-home-gomes-dev-gomesbeduardo-github-io/c3876ca8-6c6a-4e8f-8fae-1db9aa9df9c2/scratchpad/perfil"
+  },
+  "github.com/gomesbeduardo/gomesbeduardo.github.io": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/gomesbeduardo.github.io"
+  },
+  "github.com/gomesbeduardo/leadgate": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/ia_softplan"
+  },
+  "github.com/gomesbeduardo/lp_centraleng": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/lp_centraleng"
+  },
+  "github.com/gomesbeduardo/pop-macos": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/pop-macos"
+  },
+  "github.com/gomesbeduardo/portfolio": {
+    "data": "2026-11-12",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/portfolio"
   }
 }
