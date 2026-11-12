@@ -31,7 +31,8 @@ no texto do comando — script externo, `source`, `python -c` com subprocess, no
 
 Config por projeto em `.claude/pr-review.json` (globs relativos à raiz; `*` atravessa `/`):
   {"baixoRisco": [...], "sempreImportante": [...], "branchesProtegidas": [...],
-   "secoesExtras": [...]}   # seções extras do corpo; "Issues" exige citar #N ou "nenhuma issue"
+   "secoesExtras": [...],   # seções extras do corpo; "Issues" exige citar #N ou "nenhuma issue"
+   "semPR": true}           # repo sem fluxo de PR: o push não consulta a forja (rótulo)
 """
 import fnmatch
 import json
@@ -182,6 +183,18 @@ def secoes_extras(cwd):
     if not isinstance(extras, list) or not all(isinstance(x, str) and x.strip() for x in extras):
         nega("`secoesExtras` em `.claude/pr-review.json` precisa ser uma lista de nomes de seção (texto). Corrija o arquivo; o portão não libera em silêncio.")
     return extras
+
+
+def sem_pr(cwd):
+    """Repo sem fluxo de PR (`semPR: true` em .claude/pr-review.json): o push não consulta a forja."""
+    raiz = (roda(["git", "rev-parse", "--show-toplevel"], cwd) or "").strip()
+    if not raiz:
+        return False
+    try:
+        with open(os.path.join(raiz, ".claude", "pr-review.json")) as f:
+            return json.load(f).get("semPR") is True
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def importante(arquivos, cwd):
@@ -1016,7 +1029,7 @@ def checa_push(resto, cwd, ctx):
     for d in destinos:
         if d in protegidas:
             nega(f"Push direto em `{d}` negado: é branch protegida ({', '.join(protegidas)}). O trabalho vai numa branch própria e entra por PR/MR. Projeto que precisa de outra lista: `branchesProtegidas` em .claude/pr-review.json.")
-    if not destinos or tem(flags, "--dry-run", "-n"):
+    if not destinos or tem(flags, "--dry-run", "-n") or sem_pr(cwd):
         return
     url = roda(["git", "remote", "get-url", remoto], cwd)
     if url is None:

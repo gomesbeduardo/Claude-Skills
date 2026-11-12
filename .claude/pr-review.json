@@ -1,4 +1,5 @@
 {
   "_doc": "Claude-Skills (~/.claude): repositório pessoal de configuração e skills, sem fluxo de PR. O responsável liberou push direto na main em 19/10/2026.",
-  "branchesProtegidas": []
+  "branchesProtegidas": [],
+  "semPR": true
 }
