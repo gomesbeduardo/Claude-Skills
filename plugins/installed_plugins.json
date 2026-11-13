@@ -84,11 +84,11 @@
     "playwright@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/f75f5b25ae94",
-        "version": "f75f5b25ae94",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/099387b7a2ea",
+        "version": "099387b7a2ea",
         "installedAt": "2026-11-04T12:29:54.653Z",
-        "lastUpdated": "2026-11-13T12:23:56.720Z",
-        "gitCommitSha": "f75f5b25ae94f4332be4ff5f18435741d2589bdb"
+        "lastUpdated": "2026-11-13T17:18:34.021Z",
+        "gitCommitSha": "099387b7a2ea02022bb850becca750246ae12562"
       }
     ]
   }
