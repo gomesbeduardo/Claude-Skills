@@ -223,7 +223,7 @@
   },
   "autoCompactWindow": 400000,
   "advisorModel": "fable",
-  "autoUpdatesChannel": "stable",
+  "autoUpdatesChannel": "latest",
   "timeFormat": "auto",
   "theme": "dark",
   "editorMode": "normal",
