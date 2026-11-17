@@ -180,6 +180,23 @@
   "outputStyle": "Concise",
   "sandbox": {
     "enabled": true,
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "api.github.com",
+        "raw.githubusercontent.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "gitlab.com",
+        "git.avmb.com.br"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "/home/gomes/dev"
+      ]
+    },
     "excludedCommands": [
       "gh",
       "gh *",
@@ -196,24 +213,7 @@
       "docker *",
       "~/pad-teste/bin/pad *",
       "/home/gomes/pad-teste/bin/pad *"
-    ],
-    "filesystem": {
-      "allowWrite": [
-        "/home/gomes/dev"
-      ]
-    },
-    "network": {
-      "allowedDomains": [
-        "registry.npmjs.org",
-        "github.com",
-        "api.github.com",
-        "raw.githubusercontent.com",
-        "codeload.github.com",
-        "objects.githubusercontent.com",
-        "gitlab.com",
-        "git.avmb.com.br"
-      ]
-    }
+    ]
   },
   "effortLevel": "high",
   "modelSettings": {
@@ -260,5 +260,6 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
-  }
+  },
+  "advisorModel": "fable"
 }
