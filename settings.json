@@ -222,6 +222,7 @@
     }
   },
   "autoCompactWindow": 400000,
+  "advisorModel": "fable",
   "autoUpdatesChannel": "stable",
   "timeFormat": "auto",
   "theme": "dark",
@@ -260,6 +261,5 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
-  },
-  "advisorModel": "fable"
+  }
 }
