@@ -31,7 +31,7 @@ Arquivos no projeto, todos fora do git (`.git/info/exclude`):
 O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE_ISSUE`, `NOITE_WORKTREE` e `NOITE_HANDOFF`. A sessão roda na worktree da noite, na branch da tarefa.
 
 1. **Orientação, nesta ordem, antes de qualquer mudança:**
-   1. a issue #N (`gh issue view N --comments`, sozinho na linha);
+   1. a issue #N (`gh issue view N --json title,body,comments --jq '.title, .body, (.comments[]|.body)'`, sozinho na linha; o `--comments` sem `--json` falha com erro de GraphQL);
    2. a spec da tarefa;
    3. a entrada da tarefa em `$NOITE_FILA`, principalmente `respostas`, que são decisões do responsável e valem como contrato;
    4. `$NOITE_HANDOFF`, se existir;
