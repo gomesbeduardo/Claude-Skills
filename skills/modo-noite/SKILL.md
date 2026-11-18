@@ -24,7 +24,7 @@ Arquivos no projeto, todos fora do git (`.git/info/exclude`):
    - os tetos, se forem diferentes do padrão (90 min e 150 turnos por sessão, 3 tentativas, 9 h por noite).
 4. Recuse, dizendo o motivo, tarefa sem spec aprovada (exceto doc e rascunho de spec), sem `verificar` ou com pergunta aberta conhecida. Pergunta aberta se resolve agora, não à noite.
 5. Grave `docs/noite-fila.json` no formato da `SPEC.md` § Fila, com `status: "pendente"`, `tentativas: 0`, `respostas: []` e `noite_atual: null` nas tarefas novas. Tarefa que já estava na fila mantém o que tinha.
-6. Mostre a fila em tabela (issue, título, risco, verificar, depende de) e as autorizações, e diga: "rode `noite` no terminal do projeto ao sair". A noite não começa sozinha.
+6. Mostre a fila em tabela (issue, título, risco, verificar, depende de) e as autorizações, e diga: "rode `noite` no terminal do projeto ao sair". A noite não começa sozinha. O `noite` abre sempre uma aba com o `noite ver`, que mostra a sessão em andamento ao vivo; fechada a aba, `noite ver` no repositório abre de novo.
 
 ## `executar #N` (sessão da noite, ninguém olhando)
 
