@@ -39,7 +39,10 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
    6. `git log --oneline -20`.
 
    Depois rode os testes que já passavam, para saber se a base está verde.
-2. **Trabalhe pela skill `time-de-agentes`**, sem os passos que dependem do responsável. Código só pelo `worker`, com TDD; pesquisa ampla pelo `explorer` ou pelo `researcher`. Use o advisor quando estiver em dúvida sobre o caminho, se `advisor_fable` estiver ligado.
+2. **Carregue a skill `time-de-agentes` (ferramenta Skill) antes de qualquer trabalho e siga-a exatamente como de dia.** O fluxo é o mesmo: critérios de aceite primeiro, `explorer` para leitura ampla, `researcher` para doc externa, código só pelo `worker` com TDD e brief completo em inglês, conferência de cada diff do worker, `spec-writer` no Fable quando a tarefa for escrever spec de regra, cálculo ou dado, skills do projeto (design system, TDD, migration) quando a área pedir. Use o advisor quando estiver em dúvida sobre o caminho, se `advisor_fable` estiver ligado. A noite troca só três coisas:
+   - pergunta por modal (`AskUserQuestion`) vira pendência no `$NOITE_MD`;
+   - aprovação do responsável não existe à noite: a spec já chega aprovada pela fila, e o que precisaria de aprovação nova vira pendência;
+   - a revisão final e o PR não são desta sessão: o orquestrador abre `/pr-reviewer` e `publicar` em sessões novas.
 3. **Contexto curto.** Comando com saída longa vai para arquivo e só o fim entra na conversa:
    ```
    comando > "$NOITE_DIR/logs/<nome>.log" 2>&1; tail -20 "$NOITE_DIR/logs/<nome>.log"
@@ -75,8 +78,8 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
 Roda só quando a fila autoriza `push_branch` e `abrir_pr`, depois da sessão `/pr-reviewer <branch>`.
 
 1. Leia o relatório da revisão em `$(git rev-parse --path-format=absolute --git-common-dir)/pr-reviewer/`, o mais recente da branch.
-2. Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; você confere pelo diff e roda o `verificar`. Não há nova rodada de revisão. Achado que exige decisão do responsável vira pendência e o PR não é aberto (termine com `bloqueada`).
-3. Abra o PR pela skill `review-pr`, a partir do passo do corpo: base da fila, corpo no padrão, selo da revisão feita, comentário "Mudanças na forja". Achado baixo entra como recomendação no corpo. Nunca merge, nunca `revisado-por-humano`.
+2. Carregue a skill `time-de-agentes`. Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; você confere pelo diff e roda o `verificar`. Não há nova rodada de revisão. Achado que exige decisão do responsável vira pendência e o PR não é aberto (termine com `bloqueada`).
+3. Carregue a skill `review-pr` (ferramenta Skill) e a skill `forja`, e abra o PR seguindo a `review-pr` a partir do passo do corpo: base da fila, corpo no padrão, selo da revisão feita, comentário "Mudanças na forja". Achado baixo entra como recomendação no corpo. Nunca merge, nunca `revisado-por-humano`.
 4. Termine com `NOITE_STATUS: pronto`, `NOITE_PR: <número>` e `NOITE_RESUMO`.
 
 ## Retomada (o responsável voltou)
