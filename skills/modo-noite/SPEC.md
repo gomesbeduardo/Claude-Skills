@@ -117,6 +117,16 @@ A worktree da noite fica em `../<projeto>-noite`.
    - se o `claude` existe;
    - se a versão do Claude é pelo menos 2.1.319.
 3. Abre o `noite.py` no systemd do usuário e devolve o terminal, com o nome da unidade e como acompanhar (`journalctl --user -u claude-noite-<projeto> -f`).
+4. **Sempre abre o `noite ver`** numa aba nova do terminal (`gnome-terminal --tab`), sem opção para desligar (pedido do Gomes em 18/11: "não gosto de deixar algo rodando sem eu poder ver"). Sem terminal gráfico disponível, diz como abrir à mão.
+
+### `noite ver` (acompanhamento ao vivo)
+
+- Mostra a sessão em andamento de forma legível: hora, tipo de sessão (`executar`, `revisao`, `publicar`) e issue, cada ferramenta chamada com um resumo curto da entrada, o texto do Claude (cortado), as compactações, as recusas de permissão e o resultado final com o `NOITE_STATUS`.
+- Quando o orquestrador abre uma sessão nova, troca para ela sozinho, com um cabeçalho que separa as duas.
+- Pode ser fechado e aberto de novo a qualquer hora (`noite ver` no repositório) sem afetar a noite; ao abrir, mostra o fim da sessão atual e segue ao vivo.
+- Quando a noite termina, mostra o resumo do `docs/noite.md` e para.
+- Só lê arquivos; nunca escreve nada nem mexe nos processos da noite.
+- De manhã, qualquer sessão também abre interativa com `claude --resume <session-id>`; o `noite ver` mostra o id no cabeçalho de cada sessão.
 
 ### `noite.py`
 
@@ -304,7 +314,7 @@ O `cwd` da sessão é a worktree.
 
 **Falhas contidas:** erro de git numa tarefa (por exemplo, branch aberta no repositório principal) vira pendência daquela tarefa e a noite segue. Todo `git` tem tempo limite e `GIT_TERMINAL_PROMPT=0`; o `claude` roda com `timeout -k 60`. Depois de cada sessão, o grupo de processos dela é encerrado, e no fim a noite procura processos que sobraram com o `NOITE_REPO` dela no ambiente. Limite de 5 h com reset em até 6 h: o script dorme até o reset, sem contar tentativa. A unidade usa `--collect`, `StartLimitIntervalSec=1h` e não reinicia nas saídas deliberadas (2, 4, 64). O `systemd-inhibit` roda como filho do `noite.py`; se o polkit negar, a noite segue com um aviso no log. Branch da fila que não começa com `noite/` é ignorada.
 
-**Sessões:** toda sessão recebe `--add-dir <repo>/docs --add-dir <repo>/.noite`, porque roda na worktree e escreve no repositório principal, e recebe `claude_args_extra` da fila (opcional, para teste). A variável `NOITE_SESSAO` vale `executar`, `revisao` ou `publicar`; o hook de saída não cobra status da `revisao`.
+**Sessões:** toda sessão recebe `--add-dir <repo>/docs --add-dir <repo>/.noite`, porque roda na worktree e escreve no repositório principal, e recebe `claude_args_extra` da fila (opcional, para teste). A variável `NOITE_SESSAO` vale `executar`, `revisao` ou `publicar`. A sessão `revisao` fica fora das regras da noite que são da tarefa: o hook de saída não cobra status dela e os hooks de compactação não contam, não pedem handoff nem bloqueiam a compactação dela.
 
 **Trabalho não salvo:** ao fim de cada sessão, se a worktree tem mudança sem commit, o script faz um commit `wip(noite): sessão <n> da #<issue>` na branch da tarefa antes de trocar de branch. Nada se perde.
 
