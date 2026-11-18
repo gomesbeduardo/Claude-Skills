@@ -4,6 +4,12 @@ set -euo pipefail
 
 SELF=$(readlink -f "${BASH_SOURCE[0]}")
 DIR=$(dirname "$SELF")
+
+# `noite ver [repo]`: acompanhamento ao vivo, só leitura (sem preflight, lock nem systemd).
+if [ "${1:-}" = "ver" ]; then
+  exec python3 -I "$DIR/ver.py" "${2:-$PWD}"
+fi
+
 ALVO=${1:-$PWD}
 
 REPO=$(git -C "$ALVO" rev-parse --show-toplevel 2>/dev/null) || {
@@ -30,3 +36,11 @@ systemd-run --user --collect --unit "$UNIDADE" \
 
 echo "Noite aberta na unidade $UNIDADE."
 echo "Acompanhe com: journalctl --user -u $UNIDADE -f"
+
+# Sempre abre o acompanhamento (sem opção para desligar). Falha ao abrir a aba não falha o lançador.
+if command -v gnome-terminal >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] &&
+   gnome-terminal --tab --title "noite $PROJETO" -- "$SELF" ver "$REPO" >/dev/null 2>&1; then
+  echo "Acompanhamento aberto numa aba nova do terminal."
+else
+  echo "abra o acompanhamento com: noite ver $REPO"
+fi
