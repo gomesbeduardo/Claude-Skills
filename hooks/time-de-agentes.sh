@@ -34,7 +34,7 @@ so_aviso() {
   exit 0
 }
 
-printf '%s' "$prompt" | grep -qiE 'implement|desenvolv|cri[ae]r?\b|constru|codar|\bcod[ae]\b|programa|feature|fatia|etapa|corrig|\bfix|\bbug|refator|adicion|continu|\bbuild|teste|\btdd\b|componente|endpoint|p[aá]gina' || so_aviso
+[ "$CLAUDE_NOITE" = "1" ] || printf '%s' "$prompt" | grep -qiE 'implement|desenvolv|cri[ae]r?\b|constru|codar|\bcod[ae]\b|programa|feature|fatia|etapa|corrig|\bfix|\bbug|refator|adicion|continu|\bbuild|teste|\btdd\b|componente|endpoint|p[aá]gina' || so_aviso
 
 dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-lembrete"
 mkdir -p "$dir" 2>/dev/null

@@ -205,6 +205,17 @@ class TestSaida(Base):
         r = rodar_py("saida.py", self.ent("terminei"), self.env, noite=False)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
+    def test_sessao_revisao_inerte(self):
+        r = rodar_py("saida.py", self.ent("revisão sem status"), dict(self.env, NOITE_SESSAO="revisao"))
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.assertEqual(self.saidas(), 0)
+
+    def test_outras_sessoes_mantem_comportamento(self):
+        for v in ("executar", "publicar", "outra"):
+            r = rodar_py("saida.py", self.ent("sem status", sid="q" + v),
+                         dict(self.env, NOITE_SESSAO=v))
+            self.assertEqual(json.loads(r.stdout)["decision"], "block", v)
+
     def test_inerte_sem_noite_dir(self):
         r = rodar_py("saida.py", self.ent("terminei"), {})
         self.assertEqual((r.returncode, r.stdout), (0, ""))
@@ -297,11 +308,16 @@ class TestHooksGlobais(unittest.TestCase):
         self.assertIn("NOITE_STATUS", c)
         self.assertNotIn("Dev request", c)
 
-    def test_noite_prompt_que_nao_e_dev_nao_avisa_350k(self):
+    def test_noite_lembrete_em_todo_prompt_mesmo_sem_cara_de_dev(self):
         env = dict(self.cache(), CLAUDE_NOITE="1")
-        r = rodar_sh("time-de-agentes.sh", {"prompt": "oi", "session_id": "s1",
-                                            "transcript_path": str(self.tr)}, env)
-        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        for prompt in ("oi", "/modo-noite executar #11"):
+            r = rodar_sh("time-de-agentes.sh", {"prompt": prompt, "session_id": "s1",
+                                                "transcript_path": str(self.tr)}, env)
+            out = json.loads(r.stdout)
+            c = out["hookSpecificOutput"]["additionalContext"]
+            self.assertIn("NIGHT MODE (skill modo-noite)", c)
+            self.assertNotIn("350k", c)
+            self.assertNotIn("systemMessage", out)
 
 
 if __name__ == "__main__":

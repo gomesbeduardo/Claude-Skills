@@ -23,6 +23,8 @@ def handoff_ok(caminho):
 def main():
     if os.environ.get("CLAUDE_NOITE") != "1" or not os.environ.get("NOITE_DIR"):
         return 0
+    if os.environ.get("NOITE_SESSAO") == "revisao":  # sessão /pr-reviewer: nunca imprime NOITE_STATUS
+        return 0
     try:
         dados = json.loads(sys.stdin.read())
         sid = dados["session_id"]
