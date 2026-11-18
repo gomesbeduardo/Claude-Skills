@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+
+log = os.environ.get("FAKE_LOG")
+if log:
+    with open(log, "a") as f:
+        f.write(json.dumps({"tool": "systemctl", "argv": sys.argv[1:]}) + "\n")
+if "is-active" in sys.argv[1:]:
+    ativo = os.environ.get("FAKE_UNIT_ACTIVE") == "active"
+    print("active" if ativo else "inactive")
+    sys.exit(0 if ativo else 3)
+sys.exit(0)

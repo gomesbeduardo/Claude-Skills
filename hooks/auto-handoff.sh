@@ -4,6 +4,7 @@
 # skill time-de-agentes § Sessões), manda a sessão gravar o handoff agora e pedir o /clear —
 # uma vez por sessão (marcador em ~/.cache/claude-lembrete/handoff-<sessão>). Daí em diante o
 # time-de-agentes.sh (UserPromptSubmit) repete o aviso a cada mensagem.
+[ "$CLAUDE_NOITE" = "1" ] && exit 0  # modo noite: a regra das 2 compactações substitui o handoff aos 350 mil
 teto=350000
 input=$(cat)
 sessao=$(printf '%s' "$input" | jq -r '.session_id // ""' 2>/dev/null | tr -cd 'A-Za-z0-9_-')

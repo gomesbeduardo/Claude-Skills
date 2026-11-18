@@ -21,7 +21,8 @@ if [ -n "$transcript" ] && [ -f "$transcript" ]; then
   case "$ctx" in ''|*[!0-9]*) ctx=0 ;; esac
 fi
 aviso=""
-if [ "$ctx" -gt "$teto" ]; then
+# Modo noite (skill modo-noite): sem aviso dos 350 mil; a regra das 2 compactações vale no lugar.
+if [ "$CLAUDE_NOITE" != "1" ] && [ "$ctx" -gt "$teto" ]; then
   mil=$(( ctx / 1000 ))
   aviso="SESSION CONTEXT ${mil}k > 350k ceiling (skill time-de-agentes § Sessões): finish only the current step, write the handoff, and ask the user for /clear before starting anything new. "
 fi
@@ -41,7 +42,9 @@ n=$(( $(cat "$dir/$sessao" 2>/dev/null || echo 0) + 1 ))
 printf '%s' "$n" > "$dir/$sessao" 2>/dev/null
 find "$dir" -type f -mtime +7 -delete 2>/dev/null
 
-if [ $(( (n - 1) % 8 )) -ne 0 ]; then
+if [ "$CLAUDE_NOITE" = "1" ]; then
+  lembrete="NIGHT MODE (skill modo-noite): nobody is watching this session. Never use AskUserQuestion or wait for the user; write every decision you need as a pendência in ${NOITE_MD:-docs/noite.md} as the skill says, then continue with what does not depend on it. Code only through the worker subagent (TDD). Business rules are never presumed. End the session with the NOITE_STATUS block."
+elif [ $(( (n - 1) % 8 )) -ne 0 ]; then
   lembrete="Dev request: follow skills time-de-agentes and review-pr (Fable only for high risk, only the worker codes, max two reviews, final answer per CLAUDE.md § Respostas)."
 else
   lembrete="Dev request: follow skill \`time-de-agentes\` (load it if not in context) and \`review-pr\` at the end. Acceptance criteria first. Volume to Sonnet subagents: explorer (wide reads), worker (the only one who writes code; TDD, ~40 tool calls max), researcher (external docs). You grill by modal (one decision per question, recommendation first), plan, check each worker diff, and code sensitive areas only with the user's ok. Fable only for high risk (business rule, calculation, data, sensitive area). Specs: spec-writer (Fable) for rule/calculation/data model, you for screen/UI/process; no reviewer agent, the user approves before code. Lean pipeline (19/10), at most two reviews per delivery: common PR/MR with code gets one final review by code-reviewer (Opus); high-risk PR/MR gets the final review by pr-reviewer (code-reviewer on Fable), preceded by one code-reviewer (Opus) pass on the whole diff only when there are 2+ slices. No spec/doc/slice/fix-round reviews; findings are fixed by the implementer with a test and checked by you via diff. PR/MR without code: no reviewer agent. No advisor unless the task is very long and multi-stage. Briefs in English, complete the first time, quoting the spec/plan excerpt. Sessions: ~350k context ceiling, then handoff and /clear."

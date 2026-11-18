@@ -1,0 +1,14 @@
+{
+  "permissions": {"denyInsteadOfPrompting": true},
+  "hooks": {
+    "PreCompact": [
+      {"hooks": [{"type": "command", "command": "python3 -I /home/gomes/.claude/skills/modo-noite/hooks/compactacao.py", "timeout": 10}]}
+    ],
+    "SessionStart": [
+      {"matcher": "compact", "hooks": [{"type": "command", "command": "python3 -I /home/gomes/.claude/skills/modo-noite/hooks/retoma.py", "timeout": 10}]}
+    ],
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "python3 -I /home/gomes/.claude/skills/modo-noite/hooks/saida.py", "timeout": 10}]}
+    ]
+  }
+}
