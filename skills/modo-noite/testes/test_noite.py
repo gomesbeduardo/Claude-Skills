@@ -279,6 +279,9 @@ class TestOrquestrador(Base):
         self.assertEqual(a.tar(11)["pr"], 31)
         for r in a.registros("gh"):
             self.assertNotIn("merge", r["argv"])
+        self.assertEqual(a.sessoes(EXEC % 11)[0]["env"]["NOITE_SESSAO"], "executar")
+        self.assertEqual(a.sessoes("/pr-reviewer noite/11-tarefa-11")[0]["env"]["NOITE_SESSAO"], "revisao")
+        self.assertEqual(a.sessoes("/modo-noite publicar #11")[0]["env"]["NOITE_SESSAO"], "publicar")
         pub = a.sessoes("/modo-noite publicar #11")[0]
         self.assertEqual(os.path.realpath(pub["cwd"]), os.path.realpath(a.wt))
         self.assertEqual(pub["env"]["CLAUDE_NOITE"], "1")

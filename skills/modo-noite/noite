@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Lançador do modo noite: confere as travas e abre o noite.py no systemd do usuário.
+set -euo pipefail
+
+SELF=$(readlink -f "${BASH_SOURCE[0]}")
+DIR=$(dirname "$SELF")
+ALVO=${1:-$PWD}
+
+REPO=$(git -C "$ALVO" rev-parse --show-toplevel 2>/dev/null) || {
+  echo "noite: $ALVO não é um repositório git" >&2
+  exit 1
+}
+
+# Trava de pendência, lock, fila, versão do claude e .git/info/exclude (nessa ordem).
+# Só chega ao systemd-run se tudo passou; mensagens vão para o stderr.
+SAIDA=$(python3 -I "$DIR/noite.py" --preflight "$REPO") || exit $?
+PROJETO=$(printf '%s\n' "$SAIDA" | sed -n 1p)
+RUNTIME=$(printf '%s\n' "$SAIDA" | sed -n 2p)
+UNIDADE="claude-noite-$PROJETO"
+
+systemd-run --user --unit "$UNIDADE" \
+  -p Restart=on-failure -p RestartSec=60 -p StartLimitBurst=3 \
+  -p "RuntimeMaxSec=$RUNTIME" -p "WorkingDirectory=$REPO" \
+  "--setenv=PATH=$PATH" "--setenv=HOME=$HOME" \
+  systemd-inhibit --what=sleep:idle "--why=Claude modo noite" \
+  python3 -I "$DIR/noite.py" "$REPO"
+
+echo "Noite aberta na unidade $UNIDADE."
+echo "Acompanhe com: journalctl --user -u $UNIDADE -f"
