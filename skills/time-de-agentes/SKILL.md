@@ -61,8 +61,10 @@ e dos critérios de aceite, antes do primeiro brief ao `worker`, para conferir a
 corte das fatias. Entrega de uma fatia só, de tela ou ajuste pequeno, dispensa. Fora desse ponto
 não se chama: nem para se orientar, nem em pergunta, spec, doc ou processo, nem no "pronto",
 porque a revisão final já é o portão. Uma chamada a mais só se o plano mudar de rumo no meio da
-entrega ou se o responsável pedir. O `spec-writer` e o `code-reviewer` não têm a ferramenta; no
-modo noite vale a autorização `advisor_fable` da fila.
+entrega ou se o responsável pedir. Não dá para tirar a ferramenta de um agente só (o
+`disallowedTools` não a reconhece; teste de 18/11): o `spec-writer` e o `code-reviewer` a
+recebem, mas o prompt deles proíbe a chamada. No modo noite vale a autorização `advisor_fable`
+da fila.
 
 O agente `advisor-opus` (outro, no Opus, só leitura) só entra em tarefa muito longa, de várias etapas, que não termina em
 PR/MR (a revisão final já é o portão), ou quando o responsável pedir.
