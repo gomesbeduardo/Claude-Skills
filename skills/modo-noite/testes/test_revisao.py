@@ -351,7 +351,8 @@ class TestExtras(Base):
         a.rodar_py()
         regs = a.registros("systemd-inhibit")
         self.assertEqual(len(regs), 1)
-        self.assertEqual(regs[0]["argv"][:3], ["--what=sleep:idle", "--why=Claude modo noite", "sleep"])
+        self.assertEqual(regs[0]["argv"][:3], ["--what=sleep:idle:handle-lid-switch",
+                                                "--why=Claude modo noite", "sleep"])
 
     def test_lock_corrompido_sem_pid_e_tratado_como_velho(self):
         self.a = a = Ambiente()

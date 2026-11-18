@@ -230,6 +230,15 @@ def preflight(repo):
             if atual and not atual.endswith("\n"):
                 f.write("\n")
             f.write("\n".join(faltam) + "\n")
+    raiz = os.path.join(os.environ.get("NOITE_SYSFS") or "/sys", "class", "power_supply")
+    try:
+        for ps in os.listdir(raiz):
+            if ler(os.path.join(raiz, ps, "type")).strip() == "Mains" and \
+                    ler(os.path.join(raiz, ps, "online")).strip() == "0":
+                err("AVISO: noite na bateria: ligue o carregador")
+                break
+    except OSError:
+        pass
     gravar(os.path.join(repo, ".noite", "nova"), "")
     print(nome_unidade(fila["projeto"])[len("claude-noite-"):])
     print(int(cfg(fila, "teto_noite_horas") * 3600) + 1800)
@@ -748,13 +757,21 @@ class Noite:
 
     # ---- ciclo
     def inibir(self):
-        try:
-            p = subprocess.Popen(["systemd-inhibit", "--what=sleep:idle", "--why=Claude modo noite",
-                                  "sleep", "infinity"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
-            self.filhos.append(p)
-        except OSError as e:
-            print("aviso: não consegui inibir o sono da máquina: %s" % e)
+        for what, aviso in (("sleep:idle:handle-lid-switch", None),
+                            ("sleep:idle", "aviso: sem o inibidor da tampa; fechar a tampa vai suspender a máquina")):
+            try:
+                p = subprocess.Popen(["systemd-inhibit", "--what=" + what, "--why=Claude modo noite",
+                                      "sleep", "infinity"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                continue
+            time.sleep(0.5)
+            if p.poll() is None:
+                self.filhos.append(p)
+                if aviso:
+                    print(aviso)
+                return
+        print("aviso: não consegui inibir o sono da máquina; ela pode suspender durante a noite")
 
     def executar(self):
         self.inibir()
