@@ -8,4 +8,8 @@ log = os.environ.get("FAKE_LOG")
 if log:
     with open(log, "a") as f:
         f.write(json.dumps({"tool": "systemd-inhibit", "argv": sys.argv[1:]}) + "\n")
+if os.environ.get("FAKE_INHIBIT_FALHA_TUDO"):
+    sys.exit(1)
+if os.environ.get("FAKE_INHIBIT_FALHA_LID") and any("handle-lid-switch" in a for a in sys.argv[1:]):
+    sys.exit(1)
 time.sleep(600)

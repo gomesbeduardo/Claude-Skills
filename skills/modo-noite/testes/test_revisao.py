@@ -253,6 +253,60 @@ class TestR8Travas(Base):
         self.assertTrue(cmd.startswith("timeout -k 60 45m claude -p"), cmd)
 
 
+class TestInibidorTampa(Base):
+    def _noite(self, **env):
+        self.a = a = Ambiente([tarefa(11)])
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})]})
+        r = a.rodar_py(**env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return a, r
+
+    def test_inibidor_inclui_handle_lid_switch(self):
+        a, _ = self._noite()
+        regs = a.registros("systemd-inhibit")
+        self.assertEqual(len(regs), 1)
+        self.assertEqual(regs[0]["argv"][:3], ["--what=sleep:idle:handle-lid-switch",
+                                                "--why=Claude modo noite", "sleep"])
+
+    def test_inibidor_cai_para_sleep_idle_com_aviso(self):
+        a, r = self._noite(FAKE_INHIBIT_FALHA_LID="1")
+        regs = a.registros("systemd-inhibit")
+        self.assertEqual([x["argv"][0] for x in regs],
+                         ["--what=sleep:idle:handle-lid-switch", "--what=sleep:idle"])
+        self.assertIn("tampa", r.stdout + r.stderr)
+
+    def test_inibidor_falha_total_segue_com_aviso(self):
+        a, r = self._noite(FAKE_INHIBIT_FALHA_TUDO="1")
+        self.assertEqual(len(a.registros("systemd-inhibit")), 2)
+        self.assertEqual(a.tar(11)["status"], "feita")
+        self.assertIn("aviso", r.stdout + r.stderr)
+
+
+class TestBateria(Base):
+    def _sysfs(self, a, online):
+        raiz = os.path.join(a.tmp, "sys")
+        for nome, tipo, on in (("BAT0", "Battery", None), ("AC", "Mains", online)):
+            d = os.path.join(raiz, "class", "power_supply", nome)
+            os.makedirs(d)
+            open(os.path.join(d, "type"), "w").write(tipo + "\n")
+            if on is not None:
+                open(os.path.join(d, "online"), "w").write(on + "\n")
+        return raiz
+
+    def test_na_bateria_avisa_mas_nao_recusa(self):
+        self.a = a = Ambiente()
+        r = a.rodar_launcher(NOITE_SYSFS=self._sysfs(a, "0"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("noite na bateria: ligue o carregador", r.stderr)
+        self.assertEqual(len(a.registros("systemd-run")), 1)
+
+    def test_na_tomada_nao_avisa(self):
+        self.a = a = Ambiente()
+        r = a.rodar_launcher(NOITE_SYSFS=self._sysfs(a, "1"))
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn("bateria", r.stderr)
+
+
 class TestR9Limpeza(Base):
     def test_R9_nao_sobra_processo_da_sessao(self):
         self.a = a = Ambiente([tarefa(11)])
