@@ -26,6 +26,22 @@ Não verificados:
 - Fidelidade ao fluxo: só uma sessão carregou a `time-de-agentes`. A SKILL agora obriga.
 - Cada sessão começa com cerca de 54 mil tokens só de instruções, skills e ferramentas.
 
+## Próxima rodada: independente do projeto (pedido do Gomes, 18/11, decidido por modal)
+
+Pedido literal: "sobe essa skill para o repo e atualiza tudo para que ela funcione independente do projeto, e que ela chame as skills necessárias sempre. E cada projeto tem sua forma de trabalho, então ela deve entender cada um. Tenho uma skill pra isso."
+
+Decisões:
+- A forma de trabalho de cada projeto vem da skill `project-onboarding`. O `/modo-noite preparar` lê o `CLAUDE.local.md` e o AGENTS.md ou CLAUDE.md do projeto. Se o onboarding não existir ou estiver velho, roda a `project-onboarding` antes.
+  - Desse material saem: a branch base, os comandos de verificação, as áreas sensíveis, o fluxo de PR/MR, o rastreador de issues, o arquivo de estado e as skills do projeto.
+  - Isso fica gravado na fila (por exemplo, um bloco `projeto` com o que o `executar` e o `publicar` precisam saber), para as sessões da noite não dependerem de nada do PathWise.
+- Incluir GitLab agora: a noite escolhe `gh` ou `glab` pela skill `forja` e pelo remoto. A fila aponta para issue do GitHub ou do GitLab, e "PR" vira "MR". Isso mexe no `noite.py` (push, publicar e verificação de issue), no SKILL.md e nos testes (`glab` falso).
+- Carregar sempre as skills necessárias:
+  - `preparar`: `forja`, `project-onboarding` (quando for preciso) e `to-issues`;
+  - `executar`: `time-de-agentes` e as skills do projeto que o onboarding listar;
+  - `publicar`: `review-pr` e `forja`.
+- Quando: depois das 13h30. A rodada começa por atualizar a SPEC.md (com nova aprovação do Gomes), depois os workers com TDD e por fim uma noite de teste no `teste-noite`.
+- A skill já está no repo `gomesbeduardo/Claude-Skills`: o `~/.claude` é esse repo, e o `versiona-claude.sh` faz o push.
+
 ## Próximo passo
 1. Rodar mais uma noite curta no `teste-noite` para ver a #3 terminar com a compactação normal, a #2 abrir o PR e as sessões carregarem as skills.
 2. Fechar a tampa por 2 a 3 minutos durante essa noite e conferir o `journalctl`.
