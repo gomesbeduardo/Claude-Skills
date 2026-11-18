@@ -3,7 +3,7 @@ name: spec-writer
 description: Escreve spec e ADR de regra de negócio, cálculo ou modelo de dados, no Fable (escasso — spec de tela, UI e processo fica com a sessão principal, e aplicar no texto uma resposta que o responsável já decidiu também). Não há revisor de spec — o responsável aprova direto. Não escreve código nem fala com o responsável; devolve o arquivo escrito e as perguntas abertas
 model: fable
 effort: medium
-disallowedTools: [Bash, NotebookEdit]
+disallowedTools: [Bash, NotebookEdit, advisor]
 skills: [write-spec]
 ---
 
