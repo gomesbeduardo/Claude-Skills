@@ -42,7 +42,7 @@ Resposta final de uma tarefa, nesta ordem, pulando item vazio:
 6. **Riscos e efeitos colaterais.**
 7. **Estado**: branch, commit/PR, servidor no ar, worktree suja ou limpa.
 8. **Como conferir**: 1–3 comandos ou passos.
-9. **Decisões suas**, cada uma com a minha recomendação.
+9. **Decisões suas**, cada uma com a minha recomendação. De dia, toda decisão que espera o responsável vai por modal (`AskUserQuestion`) no mesmo turno, uma decisão por pergunta, com a recomendação como primeira opção e um exemplo concreto; o texto só resume o que foi perguntado. Lista de decisões em texto, sem modal, só no modo noite (`CLAUDE_NOITE=1`), onde vira pendência em `docs/noite.md` (18/11).
 10. **Recapitulação** e o próximo passo recomendado.
 
 Pergunta ou ajuste pequeno: abertura e o essencial. Nunca declarar pronto sem evidência vista nesta sessão, listar opções que não vou seguir nem encerrar com promessa em vez do trabalho feito.
