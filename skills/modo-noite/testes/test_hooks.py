@@ -185,11 +185,23 @@ class TestSaida(Base):
         self.assertEqual(out["decision"], "block")
         self.assertIn(str(self.handoff), out["reason"])
 
-    def test_continuar_com_handoff_vazio_bloqueia_e_sem_teto(self):
+    def test_continuar_com_handoff_vazio_bloqueia_ate_3_vezes_depois_libera(self):
         self.handoff.write_text("  \n")
-        for _ in range(5):
+        for i in range(1, 4):
             r = rodar_py("saida.py", self.ent("x\nNOITE_STATUS: continuar"), self.env)
             self.assertEqual(json.loads(r.stdout)["decision"], "block")
+            self.assertEqual(self.saidas(), i)
+        r = rodar_py("saida.py", self.ent("x\nNOITE_STATUS: continuar"), self.env)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_contador_compartilhado_entre_as_duas_causas(self):
+        rodar_py("saida.py", self.ent("sem status"), self.env)
+        rodar_py("saida.py", self.ent("sem status"), self.env)
+        r = rodar_py("saida.py", self.ent("x\nNOITE_STATUS: continuar"), self.env)
+        self.assertEqual(json.loads(r.stdout)["decision"], "block")
+        self.assertEqual(self.saidas(), 3)
+        r = rodar_py("saida.py", self.ent("x\nNOITE_STATUS: continuar"), self.env)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
 
     def test_continuar_com_handoff_libera(self):
         self.handoff.write_text("estado: ...")
