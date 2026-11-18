@@ -8,6 +8,8 @@ import sys
 def main():
     if os.environ.get("CLAUDE_NOITE") != "1" or not os.environ.get("NOITE_DIR"):
         return 0
+    if os.environ.get("NOITE_SESSAO") == "revisao":  # sessão /pr-reviewer: sem reinjeção nem handoff
+        return 0
     try:
         try:
             dados = json.loads(sys.stdin.read())

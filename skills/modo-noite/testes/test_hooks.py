@@ -86,6 +86,19 @@ class TestCompactacao(Base):
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
         self.assertIsNone(self.contador())
 
+    def test_sessao_revisao_inerte_mesmo_na_terceira(self):
+        env = dict(self.env, NOITE_SESSAO="revisao")
+        for _ in range(4):
+            r = rodar_py("compactacao.py", {"session_id": "s1"}, env)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+        self.assertIsNone(self.contador())
+
+    def test_outras_sessoes_mantem_contagem(self):
+        for v in ("executar", "publicar"):
+            r = rodar_py("compactacao.py", {"session_id": "k" + v}, dict(self.env, NOITE_SESSAO=v))
+            self.assertEqual(r.returncode, 0)
+            self.assertEqual(self.contador("k" + v), 1)
+
     def test_inerte_sem_noite_dir(self):
         r = rodar_py("compactacao.py", {"session_id": "s1"}, {})
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
@@ -136,6 +149,18 @@ class TestRetoma(Base):
         self.assertIn("This is the 2nd compaction: stop new work now", c)
         self.assertIn(f"write the handoff to {self.handoff}", c)
         self.assertIn("NOITE_STATUS: continuar", c)
+
+    def test_sessao_revisao_inerte_mesmo_com_contador_2(self):
+        d = self.noite / "compactacoes"
+        d.mkdir()
+        (d / "s1").write_text("2")
+        r = rodar_py("retoma.py", self.ENT, dict(self.env, NOITE_SESSAO="revisao"))
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+
+    def test_outras_sessoes_mantem_texto(self):
+        for v in ("executar", "publicar"):
+            c = self.ctx(rodar_py("retoma.py", self.ENT, dict(self.env, NOITE_SESSAO=v)))
+            self.assertIn("NIGHT MODE", c)
 
     def test_inerte_sem_claude_noite(self):
         r = rodar_py("retoma.py", self.ENT, self.env, noite=False)
