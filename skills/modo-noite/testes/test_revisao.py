@@ -201,7 +201,7 @@ class TestR6Retomada(Base):
         self.assertEqual(t["status"], "feita")
         self.assertTrue(t["publicar_pendente"])
         self.assertIn("· #11 ·", a.md())
-        a.escrever_md(a.md().replace("Resposta:\n", "Resposta: staging\n", 1))
+        a.escrever_md(a.md().replace("**Resposta:** \n", "**Resposta:** staging\n", 1))
         a.cenario({EXEC % 11: [ok()], "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
                    "/modo-noite publicar #11": [{"texto": "aberto", "pr": 31}]})
         r = a.rodar_py()
@@ -251,6 +251,79 @@ class TestR8Travas(Base):
         r = a.rodar_py(NOITE_TESTE_ECOA_CMD="1")
         cmd = open(os.path.join(a.repo, ".noite", "ultimo-comando")).read()
         self.assertTrue(cmd.startswith("timeout -k 60 45m claude -p"), cmd)
+
+
+TEMPLATE = r"Parado: [^\n]*\n\n\*\*Resposta:\*\* \n\n---\n\n"
+
+
+class TestFormatoResposta(Base):
+    def _launcher(self, corpo):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(CAB + "### P1 · #12 · Saldo\nPergunta: x\nExemplo: y\nRecomendação: z\nParado: w\n\n"
+                      + corpo + DET)
+        return a, a.rodar_launcher()
+
+    def test_formato_novo_aberto_recusa(self):
+        a, r = self._launcher("**Resposta:** \n\n---\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("P1", r.stdout + r.stderr)
+
+    def test_formato_novo_respondido_na_mesma_linha(self):
+        a, r = self._launcher("**Resposta:** para cima\n\n---\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_formato_novo_respondido_na_linha_seguinte(self):
+        a, r = self._launcher("**Resposta:**\n\npara cima\n\n---\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_formato_novo_com_dois_pontos_fora_dos_asteriscos(self):
+        a, r = self._launcher("**Resposta**: para cima\n\n---\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_separador_logo_depois_do_marcador_nao_e_resposta(self):
+        a, r = self._launcher("**Resposta:**\n---\ntexto solto depois do separador\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("P1", r.stdout + r.stderr)
+
+    def test_asteriscos_sozinhos_nao_sao_resposta(self):
+        a, r = self._launcher("**Resposta:** **\n\n---\n")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_marcador_novo_fora_de_bloco_recusa(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(CAB + DET + "**Resposta:** sim\n")
+        r = a.rodar_launcher()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("linha", r.stdout + r.stderr)
+
+    def test_pendencia_bloqueada_gerada_segue_o_template(self):
+        self.a = a = Ambiente([tarefa(12, titulo="Saldo")])
+        a.cenario({EXEC % 12: [{"status": "bloqueada", "resumo": "sem decisao"}]})
+        a.rodar_py()
+        self.assertRegex(a.md(), TEMPLATE)
+        r = a.rodar_launcher()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("P1", r.stdout + r.stderr)
+
+    def test_pendencia_desistida_gerada_segue_o_template(self):
+        self.a = a = Ambiente([tarefa(11)], tentativas_max=10)
+        a.cenario({EXEC % 11: [{"status": "continuar", "resumo": "nada"}]})
+        a.rodar_py()
+        self.assertRegex(a.md(), TEMPLATE)
+
+    def test_pendencia_de_erro_de_git_gerada_segue_o_template(self):
+        self.a = a = Ambiente([tarefa(11)])
+        a.git("checkout", "-q", "-b", "noite/11-tarefa-11")
+        a.rodar_py()
+        self.assertRegex(a.md(), TEMPLATE)
+
+    def test_pendencia_de_publicar_gerada_segue_o_template(self):
+        self.a = a = Ambiente([tarefa(11)], autorizacoes={"push_branch": True, "abrir_pr": True})
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})],
+                   "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
+                   "/modo-noite publicar #11": [{"status": "bloqueada", "resumo": "qual base?"}]})
+        a.rodar_py()
+        self.assertRegex(a.md(), TEMPLATE)
 
 
 class TestInibidorTampa(Base):

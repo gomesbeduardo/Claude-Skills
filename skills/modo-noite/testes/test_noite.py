@@ -151,7 +151,7 @@ class TestOrquestrador(Base):
         a.rodar_py()
         md = a.md()
         self.assertIn("· #12 ·", md)
-        self.assertRegex(md, r"(?m)^Resposta:\s*$")
+        self.assertRegex(md, r"(?m)^\*\*Resposta:\*\*\s*$")
 
     def test_C4_continuar_abre_segunda_sessao_da_mesma_tarefa(self):
         self.a = a = Ambiente([tarefa(11)])

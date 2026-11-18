@@ -33,6 +33,7 @@ RE_PEND = re.compile(r"^###\s+P(\d+)\s+·\s+#(\d+)\s+·\s*(.*?)\s*$")
 RE_LOOSE = re.compile(r"^#{2,4}\s*P\d+")
 RE_TITULO = re.compile(r"^#{2,3}\s")
 RE_CAMPO = re.compile(r"^(Pergunta|Exemplo|Recomenda[cç][aã]o|Parado|Obs|Observa[cç][aã]o):")
+RE_RESP = re.compile(r"^\*{0,2}Resposta\*{0,2}:\*{0,2}")
 RE_HTML = re.compile(r"<!--.*?-->", re.S)
 RE_ID = re.compile(r"<!--\s*noite-id:\s*(\S+)\s*-->")
 RE_STATUS = re.compile(r"NOITE_STATUS:\s*(pronto|continuar|bloqueada)")
@@ -87,7 +88,7 @@ def analisar_md(texto):
             atual = None
         elif RE_TITULO.match(linha):
             atual = None
-        elif linha.startswith("Resposta:") and atual is None:
+        elif RE_RESP.match(linha) and atual is None:
             problemas.append("linha %d: 'Resposta:' fora de uma pendência no formato válido" % i)
         elif atual is not None:
             atual["linhas"].append(linha)
@@ -96,14 +97,15 @@ def analisar_md(texto):
         b["pergunta"] = next((l.split(":", 1)[1].strip() for l in linhas if l.startswith("Pergunta:")), "")
         resp = []
         for i, l in enumerate(linhas):
-            if l.startswith("Resposta:"):
-                resp = [l.split(":", 1)[1]]
+            m = RE_RESP.match(l)
+            if m:
+                resp = [l[m.end():]]
                 for outra in linhas[i + 1:]:
-                    if RE_CAMPO.match(outra):
+                    if RE_CAMPO.match(outra) or outra.strip() == "---":
                         break
                     resp.append(outra)
                 break
-        b["resposta"] = "\n".join(resp).strip()
+        b["resposta"] = "\n".join(resp).strip(" \t\r\n*")
     return blocos, problemas
 
 
@@ -373,7 +375,7 @@ class Noite:
     def inserir_pendencia(self, issue, titulo, pergunta, exemplo, recomendacao, parado):
         md = ler(self.md_path)
         n = max([p["n"] for p in parse_pendencias(md)] + [0]) + 1
-        bloco = ("### P%d · #%d · %s\nPergunta: %s\nExemplo: %s\nRecomendação: %s\nParado: %s\nResposta:\n\n"
+        bloco = ("### P%d · #%d · %s\nPergunta: %s\nExemplo: %s\nRecomendação: %s\nParado: %s\n\n**Resposta:** \n\n---\n\n"
                  % (n, issue, titulo, pergunta, exemplo, recomendacao, parado))
         marca = "## Detalhe por tarefa"
         if marca in md:
