@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""git falso: trava no subcomando de FAKE_GIT_HANG; senao repassa ao git real."""
+import os
+import sys
+import time
+
+aqui = os.path.dirname(os.path.abspath(__file__))
+if os.environ.get("FAKE_GIT_HANG") and os.environ["FAKE_GIT_HANG"] in sys.argv[1:]:
+    time.sleep(60)
+for d in os.environ["PATH"].split(os.pathsep):
+    c = os.path.join(d, "git")
+    if os.path.abspath(d) != aqui and os.access(c, os.X_OK):
+        os.execv(c, [c] + sys.argv[1:])
+sys.exit(127)

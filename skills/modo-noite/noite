@@ -11,18 +11,21 @@ REPO=$(git -C "$ALVO" rev-parse --show-toplevel 2>/dev/null) || {
   exit 1
 }
 
-# Trava de pendência, lock, fila, versão do claude e .git/info/exclude (nessa ordem).
-# Só chega ao systemd-run se tudo passou; mensagens vão para o stderr.
+# Trava de pendência, lock, fila, versão do claude, .git/info/exclude e marcador de noite nova
+# (nessa ordem). Só chega ao systemd-run se tudo passou; mensagens vão para o stderr.
+# Saída: nome do projeto já saneado para unidade e RuntimeMaxSec em segundos.
 SAIDA=$(python3 -I "$DIR/noite.py" --preflight "$REPO") || exit $?
 PROJETO=$(printf '%s\n' "$SAIDA" | sed -n 1p)
 RUNTIME=$(printf '%s\n' "$SAIDA" | sed -n 2p)
 UNIDADE="claude-noite-$PROJETO"
 
-systemd-run --user --unit "$UNIDADE" \
-  -p Restart=on-failure -p RestartSec=60 -p StartLimitBurst=3 \
+# O systemd-inhibit é filho do noite.py (ele o inicia e encerra), não do comando da unidade.
+systemd-run --user --collect --unit "$UNIDADE" \
+  -p Restart=on-failure -p RestartSec=60 \
+  -p StartLimitIntervalSec=1h -p StartLimitBurst=3 \
+  -p "RestartPreventExitStatus=2 4 64" \
   -p "RuntimeMaxSec=$RUNTIME" -p "WorkingDirectory=$REPO" \
   "--setenv=PATH=$PATH" "--setenv=HOME=$HOME" \
-  systemd-inhibit --what=sleep:idle "--why=Claude modo noite" \
   python3 -I "$DIR/noite.py" "$REPO"
 
 echo "Noite aberta na unidade $UNIDADE."

@@ -2,7 +2,11 @@
 """Orquestrador do modo noite. Python 3.10, so biblioteca padrao.
 
 Uso: python3 -I noite.py <repo>          roda a noite
-     python3 -I noite.py --preflight <repo>   travas do lancador (sem alterar nada)
+     python3 -I noite.py --preflight <repo>   travas do lancador
+
+Codigos de saida deliberados (o systemd nao reinicia com 2, 4 e 64):
+2 = pendencia em aberto ou noite.md ilegivel; 3 = noite em curso; 4 = fila invalida;
+5 = claude ausente ou antigo; 64 = uso errado.
 """
 import datetime
 import json
@@ -26,7 +30,10 @@ EXCLUDES = ["docs/noite.md", "docs/noite-fila.json", ".noite/"]
 TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
 
 RE_PEND = re.compile(r"^###\s+P(\d+)\s+·\s+#(\d+)\s+·\s*(.*?)\s*$")
+RE_LOOSE = re.compile(r"^#{2,4}\s*P\d+")
 RE_TITULO = re.compile(r"^#{2,3}\s")
+RE_CAMPO = re.compile(r"^(Pergunta|Exemplo|Recomenda[cç][aã]o|Parado|Obs|Observa[cç][aã]o):")
+RE_HTML = re.compile(r"<!--.*?-->", re.S)
 RE_ID = re.compile(r"<!--\s*noite-id:\s*(\S+)\s*-->")
 RE_STATUS = re.compile(r"NOITE_STATUS:\s*(pronto|continuar|bloqueada)")
 RE_RESUMO = re.compile(r"NOITE_RESUMO:\s*(.*)")
@@ -56,33 +63,52 @@ def slug(titulo):
     return t[:40].strip("-")
 
 
+def nome_unidade(projeto):
+    return "claude-noite-" + re.sub(r"[^A-Za-z0-9_-]", "-", projeto or "projeto")
+
+
 def cfg(fila, chave):
     padrao = {"teto_noite_horas": 9, "teto_sessao_min": 90, "teto_turnos": 150, "tentativas_max": 3}
     return fila.get(chave, padrao[chave])
 
 
-def parse_pendencias(texto):
-    """Lista de dicts n, issue, titulo, pergunta, resposta (vazia = em aberto)."""
-    blocos, atual = [], None
-    for linha in texto.splitlines():
+def analisar_md(texto):
+    """Devolve (pendencias, problemas). Falha fechado: formato duvidoso vira problema."""
+    limpo = RE_HTML.sub(lambda m: "\n" * m.group(0).count("\n"), texto)
+    blocos, problemas, atual = [], [], None
+    for i, linha in enumerate(limpo.splitlines(), 1):
         m = RE_PEND.match(linha)
         if m:
             atual = {"n": int(m.group(1)), "issue": int(m.group(2)), "titulo": m.group(3), "linhas": []}
             blocos.append(atual)
+        elif RE_LOOSE.match(linha):
+            problemas.append("linha %d: cabeçalho de pendência fora do formato "
+                             "'### P<n> · #<issue> · <título>': %s" % (i, linha.strip()))
+            atual = None
         elif RE_TITULO.match(linha):
             atual = None
+        elif linha.startswith("Resposta:") and atual is None:
+            problemas.append("linha %d: 'Resposta:' fora de uma pendência no formato válido" % i)
         elif atual is not None:
             atual["linhas"].append(linha)
     for b in blocos:
         linhas = b.pop("linhas")
         b["pergunta"] = next((l.split(":", 1)[1].strip() for l in linhas if l.startswith("Pergunta:")), "")
-        resp = ""
+        resp = []
         for i, l in enumerate(linhas):
             if l.startswith("Resposta:"):
-                resp = "\n".join([l.split(":", 1)[1]] + linhas[i + 1:]).strip()
+                resp = [l.split(":", 1)[1]]
+                for outra in linhas[i + 1:]:
+                    if RE_CAMPO.match(outra):
+                        break
+                    resp.append(outra)
                 break
-        b["resposta"] = resp
-    return blocos
+        b["resposta"] = "\n".join(resp).strip()
+    return blocos, problemas
+
+
+def parse_pendencias(texto):
+    return analisar_md(texto)[0]
 
 
 def validar_fila(fila):
@@ -110,11 +136,15 @@ def carregar_fila(path):
 
 def pid_vivo(pid):
     try:
-        os.kill(int(pid), 0)
+        pid = int(pid)
+    except (ValueError, TypeError):
+        return False
+    try:
+        os.kill(pid, 0)
         return True
     except ProcessLookupError:
         return False
-    except (PermissionError, ValueError, TypeError):
+    except PermissionError:
         return True
 
 
@@ -140,17 +170,27 @@ def err(*a):
 # ----------------------------------------------------------------- preflight
 def preflight(repo):
     md = ler(os.path.join(repo, "docs", "noite.md"))
-    abertas = [p for p in parse_pendencias(md) if not p["resposta"]]
+    pend, problemas = analisar_md(md)
+    abertas = [p for p in pend if not p["resposta"]]
+    if problemas:
+        err("O docs/noite.md tem trechos que não consigo ler com segurança:")
+        for p in problemas:
+            err("  " + p)
     if abertas:
         err("Há pendências da noite anterior sem resposta:")
         for p in abertas:
             err("  P%d · #%d · %s — %s" % (p["n"], p["issue"], p["titulo"], p["pergunta"]))
         err("responda no docs/noite.md e rode de novo")
+    if problemas and not abertas:
+        err("corrija o formato no docs/noite.md e rode de novo")
+    if problemas or abertas:
         return 2
     lock_path = os.path.join(repo, ".noite", "lock")
     if os.path.exists(lock_path):
         try:
             lock = json.loads(ler(lock_path))
+            if not isinstance(lock, dict):
+                lock = {}
         except ValueError:
             lock = {}
         unidade = lock.get("unidade", "")
@@ -178,7 +218,7 @@ def preflight(repo):
     if v is None or v < CLAUDE_MIN:
         err("claude %s é antigo; preciso de pelo menos 2.1.319" % (".".join(map(str, v)) if v else "?"))
         return 5
-    # tudo passou: agora pode mexer no exclude
+    # tudo passou: agora pode mexer no exclude e deixar o marcador de noite nova
     comum = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"],
                            capture_output=True, text=True, check=True).stdout.strip()
     excl = os.path.join(comum, "info", "exclude")
@@ -190,7 +230,8 @@ def preflight(repo):
             if atual and not atual.endswith("\n"):
                 f.write("\n")
             f.write("\n".join(faltam) + "\n")
-    print(fila["projeto"])
+    gravar(os.path.join(repo, ".noite", "nova"), "")
+    print(nome_unidade(fila["projeto"])[len("claude-noite-"):])
     print(int(cfg(fila, "teto_noite_horas") * 3600) + 1800)
     return 0
 
@@ -224,18 +265,33 @@ def parse_log(path):
     return res
 
 
+def _reset_epoch(info):
+    r = info.get("resetsAt")
+    if not isinstance(r, (int, float)):
+        return None
+    return r / 1000.0 if r > 1e12 else float(r)
+
+
 def limite_semanal(res, agora=None):
     agora = agora or time.time()
     if res.get("ev") and res["is_error"] and "weekly limit" in (res["result"] or "").lower():
         return "limite semanal atingido"
     for ev in res["rate"]:
         info = ev.get("rate_limit_info", ev)
-        if info.get("status") == "rejected" and isinstance(info.get("resetsAt"), (int, float)):
-            r = info["resetsAt"]
-            if r > 1e12:
-                r = r / 1000.0
-            if r - agora > SEIS_HORAS:
-                return "limite semanal atingido (reset em %s)" % datetime.datetime.fromtimestamp(r).strftime("%d/%m %H:%M")
+        r = _reset_epoch(info)
+        if info.get("status") == "rejected" and r is not None and r - agora > SEIS_HORAS:
+            return "limite semanal atingido (reset em %s)" % datetime.datetime.fromtimestamp(r).strftime("%d/%m %H:%M")
+    return None
+
+
+def espera_limite(res, agora=None):
+    """Segundos ate o reset de um limite de 5 h (<= 6 h), ou None."""
+    agora = agora or time.time()
+    for ev in res["rate"]:
+        info = ev.get("rate_limit_info", ev)
+        r = _reset_epoch(info)
+        if info.get("status") == "rejected" and r is not None and agora < r <= agora + SEIS_HORAS:
+            return r - agora + 120
     return None
 
 
@@ -249,18 +305,29 @@ class Noite:
         self.fila = carregar_fila(self.fila_path)
         self.projeto = self.fila.get("projeto") or os.path.basename(self.repo)
         self.wt = os.path.join(os.path.dirname(self.repo), self.projeto + "-noite")
-        self.unidade = os.environ.get("NOITE_UNIDADE") or "claude-noite-" + self.projeto
+        self.unidade = os.environ.get("NOITE_UNIDADE") or nome_unidade(self.projeto)
         self.filhos = []
         self.parou = None
         self.provas = {}
         self.cb = {}
+        self.tentou_pub = set()
         self.noite_id = None
         self.inicio_epoch = time.time()
+        self.deslocamento = 0.0
         self.aut = self.fila.get("autorizacoes") or {}
 
     # ---- util
     def git(self, *args, cwd=None, check=True):
-        r = subprocess.run(["git", *args], cwd=cwd or self.wt, capture_output=True, text=True)
+        longo = args[0] in ("fetch", "push")
+        tempo = int(os.environ.get("NOITE_GIT_TIMEOUT") or (600 if longo else 300))
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+        try:
+            r = subprocess.run(["git", *args], cwd=cwd or self.wt, capture_output=True, text=True,
+                               stdin=subprocess.DEVNULL, env=env, timeout=tempo)
+        except subprocess.TimeoutExpired:
+            if check:
+                raise RuntimeError("git %s travou por mais de %ds" % (" ".join(args), tempo))
+            return subprocess.CompletedProcess(args, 124, "", "timeout")
         if check and r.returncode != 0:
             raise RuntimeError("git %s falhou: %s" % (" ".join(args), r.stderr.strip()))
         return r
@@ -272,10 +339,10 @@ class Noite:
         return next((t for t in self.fila["tarefas"] if t["issue"] == issue), None)
 
     def elapsed(self):
-        return time.time() - self.inicio_epoch
+        return time.time() - self.inicio_epoch + self.deslocamento
 
-    def estourou(self):
-        if self.elapsed() >= cfg(self.fila, "teto_noite_horas") * 3600:
+    def estourou(self, extra=0):
+        if self.elapsed() + extra >= cfg(self.fila, "teto_noite_horas") * 3600:
             self.parou = "teto da noite (%s h) estourado" % cfg(self.fila, "teto_noite_horas")
             return True
         return False
@@ -283,6 +350,15 @@ class Noite:
     def anotar(self, texto):
         md = ler(self.md_path)
         gravar(self.md_path, md.rstrip("\n") + "\n\n" + texto.rstrip("\n") + "\n")
+
+    def dormir(self, seg):
+        if os.environ.get("NOITE_TESTE_SEM_SLEEP"):
+            self.deslocamento += seg
+            gravar(os.path.join(self.dir, "dormiu"), "%d\n" % seg)
+            return
+        fim = time.time() + seg
+        while time.time() < fim:
+            time.sleep(min(60, max(0.1, fim - time.time())))
 
     # ---- pendencias
     def inserir_pendencia(self, issue, titulo, pergunta, exemplo, recomendacao, parado):
@@ -318,8 +394,7 @@ class Noite:
             "ver o log em .noite/logs e orientar", "a tarefa #%d" % t["issue"])
 
     # ---- retomada e cabecalho
-    def retomada(self):
-        texto = ler(self.md_path)
+    def retomada(self, texto):
         if not texto:
             return
         for p in parse_pendencias(texto):
@@ -333,12 +408,10 @@ class Noite:
                 continue
             t.setdefault("respostas", []).append(
                 {"pendencia": "P%d" % p["n"], "pergunta": p["pergunta"], "resposta": resp})
-            if t["status"] in ("bloqueada", "desistida"):
-                if t["status"] == "desistida":
-                    t["tentativas"] = 0
-                t["status"] = "pendente"
-            if norm == "tentar de novo":
+            if t["status"] == "desistida" or norm == "tentar de novo":
                 t["tentativas"] = 0
+            if not t.get("publicar_pendente"):
+                t["status"] = "pendente"
         self.salvar()
 
     def cabecalho(self, fim=None):
@@ -356,10 +429,22 @@ class Noite:
                 t["issue"], t["status"], t.get("branch") or "", pr, self.provas.get(t["issue"], "")))
         return "\n".join(linhas) + "\n\n"
 
+    @staticmethod
+    def corpo_sem_cabecalho(md):
+        linhas = md.splitlines(keepends=True)
+        if not linhas or not linhas[0].startswith("# Noite"):
+            return md
+        i = next((k for k, l in enumerate(linhas) if l.startswith("## Resumo")), None)
+        inicio = (i + 1) if i is not None else 1
+        j = next((k for k in range(inicio, len(linhas)) if linhas[k].startswith("## ")), None)
+        return "".join(linhas[j:]) if j is not None else ""
+
     def escrever_cabecalho(self, fim=None):
         md = ler(self.md_path)
         i = md.find("## Pendências")
-        resto = md[i:] if i >= 0 else "## Pendências (responda no campo Resposta)\n\n"
+        resto = md[i:] if i >= 0 else self.corpo_sem_cabecalho(md)
+        if not resto.strip():
+            resto = "## Pendências (responda no campo Resposta)\n\n"
         if "## Detalhe por tarefa" not in resto:
             resto = resto.rstrip("\n") + "\n\n## Detalhe por tarefa\n"
         gravar(self.md_path, self.cabecalho(fim) + resto)
@@ -407,6 +492,7 @@ class Noite:
     def correr(self, argv, env, saida, erro=None, timeout=None):
         with open(saida, "w") as so:
             se = open(erro, "w") if erro else subprocess.DEVNULL
+            p = None
             try:
                 p = subprocess.Popen(argv, cwd=self.wt, env=env, stdin=subprocess.DEVNULL,
                                      stdout=so, stderr=se, start_new_session=True)
@@ -417,8 +503,17 @@ class Noite:
                     self.matar(p)
                     return 124
             finally:
+                if p is not None:
+                    self.matar_grupo(p)
                 if erro:
                     se.close()
+
+    @staticmethod
+    def matar_grupo(p):
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
 
     def matar(self, p):
         if p.poll() is None:
@@ -426,22 +521,41 @@ class Noite:
                 os.killpg(p.pid, signal.SIGTERM)
                 p.wait(timeout=10)
             except (ProcessLookupError, subprocess.TimeoutExpired):
+                pass
+        self.matar_grupo(p)
+
+    def varrer(self):
+        alvo = b"NOITE_REPO=" + self.repo.encode() + b"\0"
+        for d in os.listdir("/proc"):
+            if not d.isdigit() or int(d) == os.getpid():
+                continue
+            try:
+                with open("/proc/%s/environ" % d, "rb") as f:
+                    env = f.read()
+            except OSError:
+                continue
+            if alvo in env:
                 try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
+                    os.kill(int(d), signal.SIGKILL)
+                except OSError:
                     pass
 
     def sessao(self, prompt, issue, base_log, tipo):
         logs = os.path.join(self.dir, "logs")
         os.makedirs(logs, exist_ok=True)
         log = os.path.join(logs, base_log + ".jsonl")
-        argv = ["timeout", "%dm" % cfg(self.fila, "teto_sessao_min"), "claude", "-p", prompt,
+        teto = cfg(self.fila, "teto_sessao_min")
+        argv = ["timeout", "-k", "60", "%gm" % teto, "claude", "-p", prompt,
                 "--session-id", str(uuid.uuid4()), "-n", "noite-%s" % issue,
-                "--permission-mode", "auto", "--permission-prompts", "none", "--settings", SETTINGS]
+                "--permission-mode", "auto", "--permission-prompts", "none", "--settings", SETTINGS,
+                "--add-dir", os.path.join(self.repo, "docs"), "--add-dir", self.dir]
         if self.aut.get("advisor_fable"):
             argv += ["--advisor", "fable"]
         argv += ["--output-format", "stream-json", "--verbose", "--max-turns", str(cfg(self.fila, "teto_turnos"))]
-        rc = self.correr(argv, self.env_sessao(issue, tipo), log, log[:-6] + ".err")
+        argv += [str(x) for x in (self.fila.get("claude_args_extra") or [])]
+        if os.environ.get("NOITE_TESTE_ECOA_CMD"):
+            gravar(os.path.join(self.dir, "ultimo-comando"), " ".join(argv))
+        rc = self.correr(argv, self.env_sessao(issue, tipo), log, log[:-6] + ".err", timeout=teto * 60 + 300)
         res = parse_log(log)
         res["rc"] = rc
         res["log"] = log
@@ -466,6 +580,8 @@ class Noite:
     # ---- tarefas
     def proxima(self):
         for t in self.fila["tarefas"]:
+            if t["status"] == "feita" and t.get("publicar_pendente") and t["issue"] not in self.tentou_pub:
+                return t
             if t["status"] != "pendente":
                 continue
             deps = [self.tarefa(d) for d in t.get("depende_de") or []]
@@ -473,20 +589,42 @@ class Noite:
                 return t
         return None
 
+    def processar_seguro(self, t):
+        try:
+            self.processar(t)
+        except Exception as e:  # noqa: BLE001 - erro numa tarefa nao derruba a noite
+            msg = str(e)
+            causa = ""
+            if "already checked out" in msg or "already used by worktree" in msg:
+                causa = (" A branch já está em uso ('already checked out') em outra worktree, "
+                         "provavelmente no repositório principal; troque a branch lá.")
+            t["status"] = "bloqueada"
+            self.tentou_pub.add(t["issue"])
+            self.salvar()
+            self.inserir_pendencia(
+                t["issue"], t.get("titulo", ""),
+                "Erro ao preparar ou publicar a tarefa: %s.%s Como seguir?" % (msg[:300], causa),
+                msg[:300], "corrigir a causa e responder 'tentar de novo', ou 'tirar da fila'",
+                "a tarefa #%d" % t["issue"])
+
     def processar(self, t):
         issue = t["issue"]
-        branch = t.get("branch") or "noite/%s-%s" % (issue, slug(t.get("titulo", "")))
+        branch = t.get("branch")
+        if not (isinstance(branch, str) and branch.startswith("noite/")):
+            branch = "noite/%s-%s" % (issue, slug(t.get("titulo", "")))
         base_ref = "origin/" + self.fila["base"]
-        for d in t.get("depende_de") or []:
-            dep = self.tarefa(d)
-            if dep and dep.get("feita_em") == self.noite_id and dep.get("branch"):
-                base_ref = dep["branch"]
-                self.anotar("A tarefa #%s parte da branch %s (dependência #%s feita nesta noite)." % (
-                    issue, base_ref, d))
-                break
+        if t["status"] == "pendente":
+            for d in t.get("depende_de") or []:
+                dep = self.tarefa(d)
+                if dep and dep.get("feita_em") == self.noite_id and dep.get("branch"):
+                    base_ref = dep["branch"]
+                    self.anotar("A tarefa #%s parte da branch %s (dependência #%s feita nesta noite)." % (
+                        issue, base_ref, d))
+                    break
         t["branch"] = branch
         self.salvar()
         self.checkout(branch, base_ref)
+        esperas = 0
         while t["status"] == "pendente" and not self.parou:
             if self.estourou():
                 break
@@ -497,6 +635,14 @@ class Noite:
             self.wip(issue, n)
             if self.checar_parada(res, issue):
                 break
+            if res["is_error"] or res["rc"] == 124 or res["status"] is None:
+                espera = espera_limite(res)
+                if espera is not None and esperas < 5:
+                    esperas += 1
+                    if self.estourou(espera):
+                        break
+                    self.dormir(espera)
+                    continue
             self.tratar(t, res, mudou, n)
         if t["status"] == "feita" and not self.parou:
             self.publicar(t)
@@ -555,6 +701,8 @@ class Noite:
             except subprocess.TimeoutExpired:
                 self.matar(p)
                 rc = 124
+            finally:
+                self.matar_grupo(p)
         if rc == 0:
             return True, ""
         linhas = [l for l in ler(log).splitlines() if l.strip()]
@@ -563,32 +711,53 @@ class Noite:
     # ---- publicacao
     def publicar(self, t):
         issue, branch = t["issue"], t["branch"]
+        self.tentou_pub.add(issue)
         if self.aut.get("push_branch") and self.aut.get("abrir_pr"):
             rev = self.sessao("/pr-reviewer %s" % branch, issue, "revisao-%s" % issue, "revisao")
             self.wip(issue, "rev")
             if self.checar_parada(rev, issue):
                 return
             if rev["is_error"] or rev["rc"] != 0:
+                t["publicar_pendente"] = True
+                self.salvar()
                 self.anotar("A revisão (/pr-reviewer) da #%s falhou; o PR não foi aberto." % issue)
                 return
             pub = self.sessao("/modo-noite publicar #%s" % issue, issue, "publicar-%s" % issue, "publicar")
             self.wip(issue, "pub")
             if self.checar_parada(pub, issue):
                 return
+            if pub["status"] == "bloqueada":
+                t["publicar_pendente"] = True
+                self.salvar()
+                self.garantir_pendencia_bloqueada(t, pub["log"], pub["resumo"])
+                return
             if pub["is_error"] or pub["rc"] != 0:
+                t["publicar_pendente"] = True
+                self.salvar()
                 self.anotar("A sessão de publicar da #%s falhou; confira o log." % issue)
                 return
+            t["publicar_pendente"] = False
             m = RE_PR.findall(pub["result"] or "")
             if m:
                 t["pr"] = int(m[-1])
-                self.salvar()
+            self.salvar()
         elif self.aut.get("push_branch"):
             r = self.git("push", "-u", "origin", branch, check=False)
             if r.returncode != 0:
                 self.anotar("O push da branch %s falhou: %s" % (branch, r.stderr.strip()[-300:]))
 
     # ---- ciclo
+    def inibir(self):
+        try:
+            p = subprocess.Popen(["systemd-inhibit", "--what=sleep:idle", "--why=Claude modo noite",
+                                  "sleep", "infinity"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+            self.filhos.append(p)
+        except OSError as e:
+            print("aviso: não consegui inibir o sono da máquina: %s" % e)
+
     def executar(self):
+        self.inibir()
         self.preparar_worktree()
         while not self.parou:
             if self.estourou():
@@ -599,11 +768,15 @@ class Noite:
                 self.parou = "fila concluída" + (
                     " (restam tarefas pendentes sem dependências prontas)" if restam else "")
                 break
-            self.processar(t)
+            self.processar_seguro(t)
 
     def finalizar(self, concluida):
         for p in self.filhos:
             self.matar(p)
+        try:
+            self.varrer()
+        except OSError:
+            pass
         try:
             self.escrever_cabecalho(datetime.datetime.now())
             if concluida:
@@ -644,23 +817,28 @@ class Noite:
         md = ler(self.md_path)
         m = RE_ID.search(md)
         md_id = m.group(1) if m else None
-        mesma = bool(self.fila.get("noite_atual")) and md_id == self.fila["noite_atual"]
-        if not mesma:
-            abertas = [p for p in parse_pendencias(md) if not p["resposta"]]
-            if abertas:
-                err("Pendências sem resposta; nada foi rodado:")
-                for p in abertas:
-                    err("  P%d · #%d · %s" % (p["n"], p["issue"], p["titulo"]))
-                return 2
-            self.noite_id = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-        else:
-            self.noite_id = md_id
-        os.makedirs(os.path.join(self.dir, "logs"), exist_ok=True)
         marca = os.path.join(self.dir, "noite-inicio.json")
         try:
             ini = json.loads(ler(marca))
         except ValueError:
             ini = {}
+        nova = os.path.exists(os.path.join(self.dir, "nova"))
+        atual = self.fila.get("noite_atual")
+        mesma = (not nova) and bool(atual) and (md_id == atual or (md_id is None and ini.get("noite_id") == atual))
+        if not mesma:
+            pend, problemas = analisar_md(md)
+            abertas = [p for p in pend if not p["resposta"]]
+            if abertas or problemas:
+                err("noite.md com pendência sem resposta ou formato ilegível; nada foi rodado:")
+                for p in abertas:
+                    err("  P%d · #%d · %s" % (p["n"], p["issue"], p["titulo"]))
+                for p in problemas:
+                    err("  " + p)
+                return 2
+            self.noite_id = datetime.datetime.now().strftime("%Y%m%d-%H%M")
+        else:
+            self.noite_id = atual
+        os.makedirs(os.path.join(self.dir, "logs"), exist_ok=True)
         if mesma and ini.get("noite_id") == self.noite_id:
             self.inicio_epoch = ini["epoch"]
         else:
@@ -668,25 +846,39 @@ class Noite:
         gravar(os.path.join(self.dir, "lock"), json.dumps({
             "pid": os.getpid(), "unidade": self.unidade, "noite_id": self.noite_id,
             "inicio": datetime.datetime.fromtimestamp(self.inicio_epoch).isoformat(timespec="seconds")}))
+        try:
+            os.remove(os.path.join(self.dir, "nova"))
+        except FileNotFoundError:
+            pass
         falha = None
         try:
             if not mesma:
-                self.retomada()
-                if os.path.exists(self.md_path):
-                    os.remove(self.md_path)
+                self.retomada(md)
+                if md.strip():
+                    destino = os.path.join(self.dir, "noite-%s.md" % (md_id or "sem-id"))
+                    if os.path.exists(destino):
+                        destino = destino[:-3] + "-%d.md" % int(time.time())
+                    shutil.copy2(self.md_path, destino)
                 gravar(self.md_path, "## Pendências (responda no campo Resposta)\n\n## Detalhe por tarefa\n")
                 self.escrever_cabecalho()
                 self.fila["noite_atual"] = self.noite_id
                 self.salvar()
             self.executar()
-        except Exception as e:  # noqa: BLE001 - qualquer falha precisa limpar o lock
+        except BaseException as e:  # noqa: BLE001 - qualquer saida precisa limpar o lock
             falha = e
-            self.parou = "erro inesperado: %r" % (e,)
+            if isinstance(e, (SystemExit, KeyboardInterrupt)):
+                self.parou = "interrompida (SIGTERM)"
+            else:
+                self.parou = "erro inesperado: %r" % (e,)
         finally:
             self.finalizar(falha is None)
         if falha:
             raise falha
         return 0
+
+
+def _sigterm(signum, frame):
+    raise SystemExit(143)
 
 
 def main(argv):
@@ -695,6 +887,7 @@ def main(argv):
     if len(argv) != 2:
         err("uso: noite.py <repo>")
         return 64
+    signal.signal(signal.SIGTERM, _sigterm)
     return Noite(argv[1]).rodar()
 
 

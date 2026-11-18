@@ -123,9 +123,11 @@ A worktree da noite fica em `../<projeto>-noite`.
 1. **Retomada.** Por causa da trava do `noite`, toda pendência chega aqui respondida. O script:
    - copia cada resposta para `respostas` da tarefa;
    - devolve a tarefa a `pendente`. Se a resposta for "tirar da fila", a tarefa sai da fila; se for "tentar de novo", uma tarefa `desistida` tem as tentativas zeradas;
-   - apaga o `noite.md` anterior.
+   - guarda o `noite.md` anterior em `.noite/noite-<id>.md` e começa um `docs/noite.md` novo. Nada é apagado.
 
-   Se ainda achar pendência sem resposta, o script para sem rodar nada, como reserva da trava.
+   Se ainda achar pendência sem resposta, ou título de pendência fora do formato, ou `Resposta:` fora de uma pendência, o script para sem rodar nada, como reserva da trava. A leitura falha fechada: na dúvida, recusa e diz a linha.
+
+   Toda pendência respondida devolve a tarefa a `pendente`, mesmo que ela estivesse `feita`. Se a pendência veio da sessão `publicar`, a tarefa fica `feita` com `publicar_pendente: true` e, na noite seguinte, só a revisão e a publicação rodam de novo.
 2. `git fetch` e criação ou atualização da worktree da noite.
 3. Para cada tarefa `pendente` cujas dependências estão `feita`, em ordem:
    1. Cria a branch `noite/<issue>-<slug>` a partir de `origin/<base>`. Se a tarefa depende de outra feita nesta noite, sai da branch dela, e isso é anotado.
@@ -298,7 +300,11 @@ O `cwd` da sessão é a worktree.
 - `saidas/<session_id>`: um inteiro (quantas vezes o Stop bloqueou por falta de status).
 - `handoff-<issue>.md`: escrito pela sessão.
 
-**Identidade da noite:** o `noite.py` grava `noite_atual` na fila e `<!-- noite-id: ... -->` no `noite.md`. Se o systemd reiniciar o script no meio da noite, os dois ids batem e o script continua a mesma noite, sem apagar o `noite.md` nem refazer a retomada.
+**Identidade da noite:** o `noite.py` grava `noite_atual` na fila e `<!-- noite-id: ... -->` no `noite.md`. O lançador deixa o marcador `.noite/nova`; com ele, o `noite.py` começa uma noite nova (e apaga o marcador). Sem ele, é um reinício do systemd no meio da noite: o script continua a mesma noite, sem trocar o `noite.md` nem refazer a retomada. Um SIGTERM (parada da unidade, `RuntimeMaxSec`) roda o fechamento e remove o lock.
+
+**Falhas contidas:** erro de git numa tarefa (por exemplo, branch aberta no repositório principal) vira pendência daquela tarefa e a noite segue. Todo `git` tem tempo limite e `GIT_TERMINAL_PROMPT=0`; o `claude` roda com `timeout -k 60`. Depois de cada sessão, o grupo de processos dela é encerrado, e no fim a noite procura processos que sobraram com o `NOITE_REPO` dela no ambiente. Limite de 5 h com reset em até 6 h: o script dorme até o reset, sem contar tentativa. A unidade usa `--collect`, `StartLimitIntervalSec=1h` e não reinicia nas saídas deliberadas (2, 4, 64). O `systemd-inhibit` roda como filho do `noite.py`; se o polkit negar, a noite segue com um aviso no log. Branch da fila que não começa com `noite/` é ignorada.
+
+**Sessões:** toda sessão recebe `--add-dir <repo>/docs --add-dir <repo>/.noite`, porque roda na worktree e escreve no repositório principal, e recebe `claude_args_extra` da fila (opcional, para teste). A variável `NOITE_SESSAO` vale `executar`, `revisao` ou `publicar`; o hook de saída não cobra status da `revisao`.
 
 **Trabalho não salvo:** ao fim de cada sessão, se a worktree tem mudança sem commit, o script faz um commit `wip(noite): sessão <n> da #<issue>` na branch da tarefa antes de trocar de branch. Nada se perde.
 
@@ -307,7 +313,7 @@ O `cwd` da sessão é a worktree.
 systemd-run --user --unit claude-noite-<projeto> \
   -p Restart=on-failure -p RestartSec=60 -p StartLimitBurst=3 \
   -p RuntimeMaxSec=<teto_noite + 30 min> -p WorkingDirectory=<repo> \
+  --collect -p StartLimitIntervalSec=1h -p "RestartPreventExitStatus=2 4 64" \
   --setenv=PATH=... --setenv=HOME=... \
-  systemd-inhibit --what=sleep:idle --why="Claude modo noite" \
   python3 -I ~/.claude/skills/modo-noite/noite.py <repo>
 ```

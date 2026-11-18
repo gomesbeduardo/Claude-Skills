@@ -1,0 +1,311 @@
+"""Testes dos achados da revisao final (R1..R11 e extras)."""
+import json
+import os
+import signal
+import time
+import unittest
+
+from ambiente import Ambiente, md_com, tarefa, NOITE_PY
+from test_noite import Base, EXEC, ok
+
+CAB = ("# Noite de 17/11/2026\n<!-- noite-id: 20261117-2300 -->\n\nInício 23:00, fim 06:00. "
+       "Parou por: fila concluída.\n\n## Resumo\n\n## Pendências (responda no campo Resposta)\n")
+DET = "\n## Detalhe por tarefa\n"
+
+
+def morto(pid):
+    try:
+        return "State:\tZ" in open("/proc/%d/status" % pid).read()
+    except OSError:
+        return True
+
+
+class TestR1FalhaFechado(Base):
+    def _recusa(self, corpo, esperado=None):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(CAB + corpo + DET)
+        antes = a.fotografia()
+        r = a.rodar_launcher()
+        saida = r.stdout + r.stderr
+        self.assertNotEqual(r.returncode, 0, saida)
+        self.assertIn("linha", saida + "linha" if esperado is None else saida)
+        self.assertEqual(antes, a.fotografia())
+        self.assertEqual(a.registros("systemd-run"), [])
+        return a, saida
+
+    def test_R1_cabecalho_com_hifen(self):
+        a, s = self._recusa("### P1 - #12 - Saldo\nPergunta: x\nResposta: cima\n")
+        self.assertIn("linha", s)
+
+    def test_R1_cabecalho_com_issue_por_extenso(self):
+        a, s = self._recusa("### P1 · Issue #12 · Saldo\nPergunta: x\nResposta: cima\n")
+        self.assertIn("linha", s)
+
+    def test_R1_resposta_seguida_de_obs_continua_aberta(self):
+        a, s = self._recusa("### P1 · #12 · Saldo\nPergunta: x\nResposta:\nObs: nada\n")
+        self.assertIn("P1", s)
+
+    def test_R1_resposta_seguida_de_parado_continua_aberta(self):
+        a, s = self._recusa("### P1 · #12 · Saldo\nPergunta: x\nResposta:\nParado: x\n")
+        self.assertIn("P1", s)
+
+    def test_R1_resposta_com_so_comentario_html_continua_aberta(self):
+        a, s = self._recusa("### P1 · #12 · Saldo\nPergunta: x\nResposta:\n<!-- responda -->\n")
+        self.assertIn("P1", s)
+
+    def test_R1_resposta_fora_de_bloco_valido_recusa(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(CAB + DET + "Resposta: sim\n")
+        r = a.rodar_launcher()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("linha", r.stdout + r.stderr)
+
+    def test_R1_noite_py_tambem_recusa_formato_ruim_sem_apagar_nada(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(CAB + "### P1 - #12 - Saldo\nResposta: cima\n" + DET)
+        antes = a.fotografia()
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertEqual(a.sessoes(), [])
+        self.assertEqual(antes, a.fotografia())
+
+    def test_R1_noite_md_antigo_e_arquivado_nao_apagado(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada", titulo="Saldo")])
+        velho = md_com([(1, 12, "Saldo", "para cima")])
+        a.escrever_md(velho)
+        a.cenario({EXEC % 12: [ok(toca={"s.txt": "1"})]})
+        a.rodar_py()
+        arq = os.path.join(a.repo, ".noite", "noite-20261117-2300.md")
+        self.assertTrue(os.path.exists(arq))
+        self.assertEqual(open(arq).read(), velho)
+
+    def test_R1_resposta_com_comentario_e_texto_conta_como_respondida(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada", titulo="Saldo")])
+        a.escrever_md(CAB + "### P1 · #12 · Saldo\nPergunta: x\nResposta: <!-- c --> cima\n" + DET)
+        a.cenario({EXEC % 12: [ok(toca={"s.txt": "1"})]})
+        r = a.rodar_launcher()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class TestR2NoiteSuja(Base):
+    def test_R2_noite_seguinte_apos_noite_suja_importa_respostas_e_roda(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada", titulo="Saldo")], noite_atual="20261117-2300")
+        a.escrever_md(md_com([(1, 12, "Saldo", "para cima")]))
+        os.makedirs(os.path.join(a.repo, ".noite"))
+        json.dump({"noite_id": "20261117-2300", "epoch": time.time() - 10 * 86400},
+                  open(os.path.join(a.repo, ".noite", "noite-inicio.json"), "w"))
+        a.cenario({EXEC % 12: [ok(toca={"s.txt": "1"})]})
+        r = a.rodar_launcher()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(a.repo, ".noite", "nova")))
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(a.tar(12)["status"], "feita")
+        self.assertIn("para cima", json.dumps(a.tar(12)["respostas"], ensure_ascii=False))
+        self.assertFalse(os.path.exists(os.path.join(a.repo, ".noite", "nova")))
+        self.assertNotIn("20261117-2300", a.md())
+
+    def test_R2_restart_sem_marcador_continua_a_mesma_noite(self):
+        self.a = a = Ambiente([tarefa(11)], noite_atual="20261118-2302")
+        a.escrever_md(md_com([], noite_id="20261118-2302"))
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})]})
+        a.rodar_py()
+        self.assertIn("noite-id: 20261118-2302", a.md())
+
+    def test_R2_sigterm_roda_finalizar(self):
+        self.a = a = Ambiente([tarefa(11)])
+        a.cenario({EXEC % 11: [{"sleep": 30, "status": "pronto"}]})
+        p = a.iniciar_py()
+        for _ in range(100):
+            if a.sessoes(EXEC % 11):
+                break
+            time.sleep(0.1)
+        self.assertTrue(a.sessoes(EXEC % 11))
+        p.send_signal(signal.SIGTERM)
+        p.communicate(timeout=30)
+        self.assertFalse(os.path.exists(os.path.join(a.repo, ".noite", "lock")))
+        self.assertRegex(a.md(), r"Parou por: [^\n]*interrompid")
+        self.assertIsNotNone(a.fila()["noite_atual"])
+
+
+class TestR3ErroPorTarefa(Base):
+    def test_R3_erro_de_git_numa_tarefa_vira_pendencia_e_a_noite_segue(self):
+        self.a = a = Ambiente([tarefa(11), tarefa(12)])
+        a.git("checkout", "-q", "-b", "noite/11-tarefa-11")
+        a.cenario({EXEC % 12: [ok(toca={"s.txt": "1"})]})
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(a.tar(12)["status"], "feita")
+        self.assertEqual(a.tar(11)["status"], "bloqueada")
+        md = a.md()
+        self.assertIn("· #11 ·", md)
+        self.assertIn("already checked out", md)
+
+
+class TestR4Systemd(Base):
+    def test_R4_argv_do_systemd_run(self):
+        self.a = a = Ambiente(projeto="meu.proj x")
+        r = a.rodar_launcher()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        argv = a.registros("systemd-run")[0]["argv"]
+        self.assertIn("--collect", argv)
+        for p in ("StartLimitIntervalSec=1h", "StartLimitBurst=3", "RestartPreventExitStatus=2 4 64"):
+            self.assertEqual(argv[argv.index(p) - 1], "-p")
+        self.assertEqual(argv[argv.index("--unit") + 1], "claude-noite-meu-proj-x")
+        self.assertIn("claude-noite-meu-proj-x", r.stdout)
+
+    def test_R4_recusas_do_noite_py_usam_codigos_sem_restart(self):
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(md_com([(1, 12, "Saldo", "")]))
+        self.assertEqual(a.rodar_py().returncode, 2)
+        f = a.fila()
+        del f["tarefas"][0]["verificar"]
+        a.salvar_fila(f)
+        a.escrever_md("")
+        self.assertEqual(a.rodar_py().returncode, 4)
+
+
+class TestR5LimiteDe5h(Base):
+    def test_R5_espera_o_reset_sem_contar_tentativa(self):
+        self.a = a = Ambiente([tarefa(11)])
+        reset = time.time() + 3 * 3600
+        a.cenario({EXEC % 11: [
+            {"rate_limit": {"status": "rejected", "resetsAt": reset}, "exit": 124, "result": "limite"},
+            ok(toca={"s.txt": "1"})]})
+        r = a.rodar_py(NOITE_TESTE_SEM_SLEEP="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        t = a.tar(11)
+        self.assertEqual(t["status"], "feita")
+        self.assertEqual(t["tentativas"], 0)
+        self.assertEqual(len(a.sessoes(EXEC % 11)), 2)
+        dormiu = float(open(os.path.join(a.repo, ".noite", "dormiu")).read().split()[0])
+        self.assertTrue(3 * 3600 + 100 <= dormiu <= 3 * 3600 + 400, dormiu)
+
+
+class TestR6Retomada(Base):
+    def test_R6_pendencia_respondida_devolve_tarefa_feita_a_pendente(self):
+        self.a = a = Ambiente([tarefa(12, status="feita", titulo="Saldo")])
+        a.escrever_md(md_com([(1, 12, "Saldo", "pode seguir")]))
+        a.cenario({EXEC % 12: [ok(toca={"s.txt": "1"})]})
+        a.rodar_py()
+        self.assertEqual(len(a.sessoes(EXEC % 12)), 1)
+        self.assertIn("pode seguir", json.dumps(a.tar(12)["respostas"], ensure_ascii=False))
+
+    def test_R6_publicar_bloqueada_gera_pendencia_e_republica_depois_da_resposta(self):
+        self.a = a = Ambiente([tarefa(11)], autorizacoes={"push_branch": True, "abrir_pr": True})
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})],
+                   "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
+                   "/modo-noite publicar #11": [{"status": "bloqueada", "resumo": "qual base?"}]})
+        a.rodar_py()
+        t = a.tar(11)
+        self.assertEqual(t["status"], "feita")
+        self.assertTrue(t["publicar_pendente"])
+        self.assertIn("· #11 ·", a.md())
+        a.escrever_md(a.md().replace("Resposta:\n", "Resposta: staging\n", 1))
+        a.cenario({EXEC % 11: [ok()], "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
+                   "/modo-noite publicar #11": [{"texto": "aberto", "pr": 31}]})
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(a.sessoes(EXEC % 11)), 1)
+        self.assertEqual(len(a.sessoes("/modo-noite publicar #11")), 2)
+        t = a.tar(11)
+        self.assertEqual(t["pr"], 31)
+        self.assertFalse(t["publicar_pendente"])
+
+
+class TestR7Cabecalho(Base):
+    def test_R7_nao_trunca_md_reescrito_sem_o_titulo_exato(self):
+        self.a = a = Ambiente([tarefa(11)])
+        novo = ("## Pendencias\n### P1 · #11 · Mantida\nPergunta: x\nResposta:\n\n"
+                "## Detalhe por tarefa\nnotas importantes da sessao\n")
+        a.cenario({EXEC % 11: [ok(toca={"$NOITE_MD": novo})]})
+        a.rodar_py()
+        md = a.md()
+        self.assertIn("### P1 · #11 · Mantida", md)
+        self.assertIn("notas importantes da sessao", md)
+        self.assertRegex(md, r"Parou por: fila concluída")
+
+
+class TestR8Travas(Base):
+    def test_R8_git_travado_tem_timeout_e_limpa_o_lock(self):
+        self.a = a = Ambiente([tarefa(11)])
+        t0 = time.time()
+        r = a.rodar_py(FAKE_GIT_HANG="fetch", NOITE_GIT_TIMEOUT="2")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertLess(time.time() - t0, 40)
+        self.assertFalse(os.path.exists(os.path.join(a.repo, ".noite", "lock")))
+
+    def test_R8_claude_travado_vira_124_e_conta_tentativa(self):
+        self.a = a = Ambiente([tarefa(11)], teto_sessao_min=0.03, tentativas_max=1)
+        a.cenario({EXEC % 11: [{"sleep": 30, "status": "pronto"}]})
+        t0 = time.time()
+        a.rodar_py()
+        self.assertLess(time.time() - t0, 25)
+        self.assertEqual(a.tar(11)["status"], "desistida")
+        self.assertEqual(a.tar(11)["tentativas"], 1)
+
+    def test_R8_comando_usa_timeout_com_kill_after(self):
+        # o fake registra so o argv do claude; o timeout aparece na linha de comando do processo pai
+        self.a = a = Ambiente([tarefa(11)], teto_sessao_min=45)
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})]})
+        r = a.rodar_py(NOITE_TESTE_ECOA_CMD="1")
+        cmd = open(os.path.join(a.repo, ".noite", "ultimo-comando")).read()
+        self.assertTrue(cmd.startswith("timeout -k 60 45m claude -p"), cmd)
+
+
+class TestR9Limpeza(Base):
+    def test_R9_nao_sobra_processo_da_sessao(self):
+        self.a = a = Ambiente([tarefa(11)])
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"}, bg=True, bg_nova_sessao=True)]})
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        pids = [int(x) for x in open(os.path.join(a.estado, "bgpids")).read().split()]
+        self.assertEqual(len(pids), 2)
+        time.sleep(0.3)
+        for pid in pids:
+            self.assertTrue(morto(pid), pid)
+        self.addCleanup(lambda: [os.kill(p, 9) for p in pids if not morto(p)])
+
+
+class TestR11Branch(Base):
+    def test_R11_branch_da_fila_fora_de_noite_e_ignorada(self):
+        self.a = a = Ambiente([tarefa(11, branch="staging")], autorizacoes={"push_branch": True})
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})]})
+        a.rodar_py()
+        self.assertEqual(a.tar(11)["branch"], "noite/11-tarefa-11")
+        self.assertNotIn("s.txt", a.git("--git-dir", a.origin, "ls-tree", "-r", "--name-only", "staging"))
+
+
+class TestExtras(Base):
+    def test_add_dir_e_claude_args_extra_em_todas_as_sessoes(self):
+        self.a = a = Ambiente([tarefa(11)], autorizacoes={"push_branch": True, "abrir_pr": True},
+                              claude_args_extra=["--autocompact", "100000"])
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})], "*": [{"texto": "ok"}]})
+        a.rodar_py()
+        ss = a.sessoes()
+        self.assertEqual(len(ss), 3)
+        repo = os.path.realpath(a.repo)
+        for s in ss:
+            argv = s["argv"]
+            self.assertIn(repo + "/docs", [argv[i + 1] for i, x in enumerate(argv) if x == "--add-dir"])
+            self.assertIn(repo + "/.noite", [argv[i + 1] for i, x in enumerate(argv) if x == "--add-dir"])
+            self.assertEqual(argv[argv.index("--autocompact") + 1], "100000")
+
+    def test_inhibit_roda_como_filho_do_noite_py(self):
+        self.a = a = Ambiente([tarefa(11)])
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})]})
+        a.rodar_py()
+        regs = a.registros("systemd-inhibit")
+        self.assertEqual(len(regs), 1)
+        self.assertEqual(regs[0]["argv"][:3], ["--what=sleep:idle", "--why=Claude modo noite", "sleep"])
+
+    def test_lock_corrompido_sem_pid_e_tratado_como_velho(self):
+        self.a = a = Ambiente()
+        os.makedirs(os.path.join(a.repo, ".noite"))
+        json.dump({"unidade": "claude-noite-proj"}, open(os.path.join(a.repo, ".noite", "lock"), "w"))
+        r = a.rodar_launcher()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

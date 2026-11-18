@@ -46,6 +46,17 @@ idx = int(open(arq).read()) if os.path.exists(arq) else 0
 open(arq, "w").write(str(idx + 1))
 p = passos[min(idx, len(passos) - 1)]
 
+if p.get("sleep"):
+    import time
+    time.sleep(float(p["sleep"]))
+if p.get("bg") or p.get("bg_nova_sessao"):
+    pids = []
+    if p.get("bg"):
+        pids.append(subprocess.Popen(["sleep", "300"], stdout=subprocess.DEVNULL).pid)
+    if p.get("bg_nova_sessao"):
+        pids.append(subprocess.Popen(["sleep", "300"], stdout=subprocess.DEVNULL, start_new_session=True).pid)
+    with open(os.path.join(estado, "bgpids"), "a") as f:
+        f.write("\n".join(map(str, pids)) + "\n")
 for caminho, texto in (p.get("toca") or {}).items():
     caminho = os.path.expandvars(caminho)
     os.makedirs(os.path.dirname(os.path.abspath(caminho)), exist_ok=True)

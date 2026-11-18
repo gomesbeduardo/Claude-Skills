@@ -130,6 +130,10 @@ class Ambiente:
         return subprocess.run(["python3", "-I", NOITE_PY, self.repo], cwd=self.repo,
                               env=self.env(**extra), capture_output=True, text=True, timeout=120)
 
+    def iniciar_py(self, **extra):
+        return subprocess.Popen(["python3", "-I", NOITE_PY, self.repo], cwd=self.repo,
+                                env=self.env(**extra), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
     def rodar_launcher(self, **extra):
         return subprocess.run(["bash", LAUNCHER, self.repo], cwd=self.repo,
                               env=self.env(**extra), capture_output=True, text=True, timeout=60)
