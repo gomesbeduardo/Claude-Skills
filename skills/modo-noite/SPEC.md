@@ -229,13 +229,16 @@ Pergunta: ...
 Exemplo: ...
 Recomendação: ...
 Parado: ...
-Resposta:
+
+**Resposta:** 
+
+---
 
 ## Detalhe por tarefa
 ...
 ```
 
-Formato que o script lê: cada pendência começa em `### P<n> · #<issue> · <título>`. A resposta é o texto depois de `Resposta:` até o próximo título (`##` ou `###`). Se só houver espaço em branco, a pendência está em aberto.
+Formato que o script lê: cada pendência começa em `### P<n> · #<issue> · <título>`. O campo de resposta fica destacado (pedido do Gomes em 18/11): linha em branco antes, `**Resposta:**`, linha em branco depois e `---` fechando a pendência. A resposta é o texto depois de `**Resposta:**` (ou do antigo `Resposta:`) até a linha `---`, um campo ou um título. Se só houver espaço em branco, a pendência está em aberto.
 
 ## Critérios de aceite
 

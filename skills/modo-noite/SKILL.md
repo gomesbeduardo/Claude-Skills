@@ -52,9 +52,12 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
    Exemplo: <caso concreto com valores>
    Recomendação: <o que você faria e por quê>
    Parado: <o que fica sem fazer até a resposta>
-   Resposta:
+
+   **Resposta:** 
+
+   ---
    ```
-   O formato é lido por script e falha fechado: o título precisa ser exatamente `### P<n> · #<issue> · <título>`, com o ponto médio `·`. Escreva `Resposta:` só como último campo de uma pendência, nunca em outro lugar do arquivo. Fora desse formato, o `noite` recusa a próxima noite até alguém corrigir o arquivo. Não apague nem reescreva pendência que já existe e mantenha o título `## Pendências (responda no campo Resposta)`.
+   O formato é lido por script e falha fechado: o título precisa ser exatamente `### P<n> · #<issue> · <título>`, com o ponto médio `·`. Deixe uma linha em branco antes e depois de `**Resposta:**`, com o campo vazio, e feche a pendência com `---`, para o responsável achar o campo de olho. Escreva `Resposta` só como último campo de uma pendência, nunca em outro lugar do arquivo. Fora desse formato, o `noite` recusa a próxima noite até alguém corrigir o arquivo. Não apague nem reescreva pendência que já existe e mantenha o título `## Pendências (responda no campo Resposta)`.
 
    Não tente a mesma ação recusada de outro jeito. Se o resto da tarefa não depende da resposta, siga com ele; se depende, termine com `bloqueada`.
 5. **Nunca, à noite:** presumir regra de negócio; fazer merge; pôr o rótulo `revisado-por-humano`; aprovar PR; mexer em área sensível fora de `areas_sensiveis`; instalar dependência fora de `dependencias`; editar `$NOITE_FILA`; usar `AskUserQuestion`; esperar resposta.
