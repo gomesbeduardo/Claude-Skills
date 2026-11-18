@@ -55,8 +55,16 @@ O `worker` para e devolve se a fatia tocar uma delas.
 
 Se o projeto tem `.claude/agents/` com os mesmos nomes, os dele vencem os globais.
 
-**Advisor:** o `advisor` (Fable) relê a conversa inteira a cada chamada (~400 mil tokens) e não
-é usado. O `advisor-opus` só entra em tarefa muito longa, de várias etapas, que não termina em
+**Advisor:** a ferramenta `advisor` roda no Fable e relê a conversa inteira a cada chamada (até
+~400 mil tokens). Na sessão principal ela entra uma vez por entrega com `worker`: depois do plano
+e dos critérios de aceite, antes do primeiro brief ao `worker`, para conferir a abordagem e o
+corte das fatias. Entrega de uma fatia só, de tela ou ajuste pequeno, dispensa. Fora desse ponto
+não se chama: nem para se orientar, nem em pergunta, spec, doc ou processo, nem no "pronto",
+porque a revisão final já é o portão. Uma chamada a mais só se o plano mudar de rumo no meio da
+entrega ou se o responsável pedir. O `spec-writer` e o `code-reviewer` não têm a ferramenta; no
+modo noite vale a autorização `advisor_fable` da fila.
+
+O agente `advisor-opus` (outro, no Opus, só leitura) só entra em tarefa muito longa, de várias etapas, que não termina em
 PR/MR (a revisão final já é o portão), ou quando o responsável pedir.
 
 ## Spec
@@ -263,7 +271,9 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
   revisão final basta.
 - Vai rodar a skill `pr-reviewer` duas vezes no mesmo PR/MR, com o Fable num PR/MR comum, num
   PR/MR sem código, ou passando ao revisor o seu resumo do que foi feito.
-- Vai chamar o `advisor` (Fable), ou o `advisor-opus` numa tarefa que não é muito longa.
+- Vai chamar o `advisor` (Fable) fora do ponto antes do primeiro brief ao `worker` (para se
+  orientar, numa pergunta, spec ou doc, ou no "pronto"), ou o `advisor-opus` numa tarefa que não
+  é muito longa.
 - Escreveu você mesmo spec de regra, cálculo ou dado → era do `spec-writer`; ou chamou o
   `spec-writer` para spec de tela ou processo → é sua.
 - Fez o grilling em texto solto ou várias decisões numa pergunta só.
