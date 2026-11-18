@@ -34,19 +34,26 @@ def main():
         if not isinstance(msg, str):
             msg = ""
         m = PADRAO.search(msg)
-        if not m:
-            pasta = os.path.join(os.environ["NOITE_DIR"], "saidas")
-            arq = os.path.join(pasta, sid)
+        pasta = os.path.join(os.environ["NOITE_DIR"], "saidas")
+        arq = os.path.join(pasta, sid)
+
+        def pode_bloquear():
+            """Teto de 3 bloqueios por sessão, somando as duas causas (sem status / handoff)."""
             try:
                 with open(arq) as f:
                     n = int(f.read().strip())
             except (OSError, ValueError):
                 n = 0
             if n >= 3:
-                return 0
+                return False
             os.makedirs(pasta, exist_ok=True)
             with open(arq, "w") as f:
                 f.write(str(n + 1))
+            return True
+
+        if not m:
+            if not pode_bloquear():
+                return 0
             bloquear(
                 "Night mode: finish with the status block as the last lines of your message, "
                 "each on its own line starting at column 0:\n"
@@ -57,7 +64,7 @@ def main():
             return 0
         if m.group(1) == "continuar":
             handoff = os.environ.get("NOITE_HANDOFF", "")
-            if not (handoff and handoff_ok(handoff)):
+            if not (handoff and handoff_ok(handoff)) and pode_bloquear():
                 bloquear(
                     f"Night mode: you ended with `NOITE_STATUS: continuar` but the handoff "
                     f"file {handoff} is missing or empty. Write it (state, files touched, "
