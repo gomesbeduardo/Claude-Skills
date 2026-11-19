@@ -1,5 +1,13 @@
 # Estado da construção do modo noite
 
+## 19/11/2026: spec 002 (trem com pulo), depois da primeira noite real do PathWise
+
+A primeira noite real (19/11, 00:02 a 03:29) fez só 3 de 12 fatias. Diagnóstico em `/home/gomes/dev/plataforma_financeiro/.noite/diagnostico-fila-20261119.md`: fila em cadeia linear (contorno de uma base mal escolhida pelo `noite.py`), pacotes em texto livre sem o `@better-auth/passkey`, fatias com regra em rascunho na fila e validador que não conferia nada disso.
+
+A spec `SPEC-002-trem-com-pulo.md` (aprovada por modal em 19/11) vale por cima da `SPEC.md` nos pontos que toca: R-01 a R-12, critérios C1 a C18. Implementada pelo `worker` em 5 fatias e uma leva de correções da revisão final (`code-reviewer`, Opus). Testes novos em `testes/test_validador.py`, `test_trem.py`, `test_ajuste.py`, `test_pilha.py`, `test_divida.py` e `test_achados.py`.
+
+Falhas antigas e fora deste trabalho: `test_hooks.TestHooksGlobais.test_claude_noite_diferente_de_1_e_dia` e `test_dia_time_de_agentes_inalterado` comparam o hash da saída do hook global `time-de-agentes`, que mudou depois de 18/11. Atualizar o hash esperado depende de conferir se a mudança do hook foi intencional.
+
 Atualizado em 18/11/2026, 11h50. Sessão encerrada a pedido do Gomes (uso em 80%).
 
 ## Pronto e verificado

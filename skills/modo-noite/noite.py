@@ -490,6 +490,8 @@ class Noite:
         self.cb = {}
         self.tentou_pub = set()
         self.tentou_aj = set()
+        self.removidas = set()
+        self.conflitos_trem = set()
         self.noite_id = None
         self.inicio_epoch = time.time()
         self.deslocamento = 0.0
@@ -553,6 +555,15 @@ class Noite:
         gravar(self.md_path, md)
 
     def desistir(self, t, motivo, exemplo=""):
+        if t["status"] == "feita":  # R-08: continua feita, com o ajuste ou a publicação pendente
+            self.salvar()
+            self.inserir_pendencia(
+                t["issue"], t.get("titulo", ""),
+                "Parei o ajuste da tarefa (já feita) depois de %d tentativa(s): %s. Como seguir? Responda "
+                "'tentar de novo', 'tirar da fila' ou dê uma orientação." % (t["tentativas"], motivo),
+                exemplo or motivo, "tentar de novo se foi falha passageira; 'tirar da fila' se o ajuste está mal definido",
+                "o ajuste da tarefa #%d" % t["issue"])
+            return
         t["status"] = "desistida"
         self.salvar()
         self.inserir_pendencia(
@@ -584,6 +595,7 @@ class Noite:
             norm = re.sub(r"[\s.,;!\"']+$|^[\s\"']+", "", resp.lower())
             if norm == "tirar da fila":
                 self.fila["tarefas"].remove(t)
+                self.removidas.add(t["issue"])
                 continue
             t.setdefault("respostas", []).append(
                 {"pendencia": "P%d" % p["n"], "pergunta": p["pergunta"], "resposta": resp})
@@ -791,8 +803,10 @@ class Noite:
             if "already checked out" in msg or "already used by worktree" in msg:
                 causa = (" A branch já está em uso ('already checked out') em outra worktree, "
                          "provavelmente no repositório principal; troque a branch lá.")
-            t["status"] = "bloqueada"
+            if t["status"] != "feita":  # R-08: tarefa feita nunca é rebaixada por falha de ajuste ou publicação
+                t["status"] = "bloqueada"
             self.tentou_pub.add(t["issue"])
+            self.tentou_aj.add(t["issue"])
             self.salvar()
             self.inserir_pendencia(
                 t["issue"], t.get("titulo", ""),
@@ -829,9 +843,53 @@ class Noite:
             if x is t:
                 break
             b = x.get("branch")
-            if (self.nao_mergeada(x) and b != t.get("branch") and self.contido(b, t["branch"])):
+            if self.nao_mergeada(x) and b != t.get("branch") and self.empilhada(b, t["branch"]):
                 pai = x
         return pai
+
+    def empilhada(self, pai, filha):
+        """A branch filha saiu da pai (ou a contém): o ponto de encontro não está em origin/<base>.
+        Vale também depois de um ajuste na pai, quando ela deixou de ser ancestral da filha."""
+        r = self.git("merge-base", pai, filha, check=False)
+        mb = r.stdout.strip()
+        return r.returncode == 0 and bool(mb) and not self.contido(mb, "origin/" + self.fila["base"])
+
+    def propagar_trem(self):
+        """Atualiza o trem na ordem da fila: cada branch existente e não mergeada recebe a ponta do pai
+        (só o pai direto, nunca um avô). Conflito: aborta; tarefa feita continua feita, com pendência."""
+        for x in self.fila["tarefas"]:
+            b = x.get("branch")
+            if x["status"] not in ("feita", "pendente") or not isinstance(b, str) or not b or not self.existe(b):
+                continue
+            if self.contido(b, "origin/" + self.fila["base"]):
+                continue
+            pai = self.ponta_trem(x)
+            if not pai or pai["branch"] == b or self.contido(pai["branch"], b) or not self.empilhada(pai["branch"], b):
+                continue
+            try:
+                self.checkout(b, None)
+                r = self.git("merge", "--no-edit", pai["branch"], check=False)
+                if r.returncode == 0:
+                    continue
+                self.git("merge", "--abort", check=False)
+            except RuntimeError as e:
+                if x["status"] == "feita" and (x["issue"], pai["issue"]) not in self.conflitos_trem:
+                    self.conflitos_trem.add((x["issue"], pai["issue"]))
+                    self.inserir_pendencia(
+                        x["issue"], x.get("titulo", ""),
+                        "Não consegui atualizar a branch da tarefa com a #%d: %s. Como seguir?" % (
+                            pai["issue"], str(e)[:200]),
+                        str(e)[:200], "atualizar a branch à mão e responder 'tentar de novo'",
+                        "a atualização do trem a partir da #%d" % x["issue"])
+                continue
+            if x["status"] == "feita" and (x["issue"], pai["issue"]) not in self.conflitos_trem:
+                self.conflitos_trem.add((x["issue"], pai["issue"]))
+                self.inserir_pendencia(
+                    x["issue"], x.get("titulo", ""),
+                    "A branch da tarefa não recebeu a #%d (conflito no merge, abortado). Como seguir?" % pai["issue"],
+                    "git merge %s em %s deu conflito" % (pai["branch"], b),
+                    "resolver o conflito à mão e responder 'tentar de novo'",
+                    "a atualização do trem a partir da #%d" % x["issue"])
 
     def contexto_pr(self, t):
         pai = self.pai_pr(t)
@@ -924,11 +982,29 @@ class Noite:
             "a tarefa #%d" % t["issue"])
         return False
 
+    def dependencia_sumida(self, t):
+        """Número da primeira dependência, direta ou indireta, que não está mais na fila (tirada da fila)."""
+        vistos, pend = set(), list(t.get("depende_de") or [])
+        while pend:
+            n = pend.pop(0)
+            if n in vistos:
+                continue
+            vistos.add(n)
+            d = self.tarefa(n)
+            if d is None:
+                return n
+            pend.extend(d.get("depende_de") or [])
+        return None
+
     def puladas(self):
         """Pendentes que não rodam porque uma dependência, direta ou indireta, está bloqueada ou desistida."""
         out = []
         for t in self.fila["tarefas"]:
             if t["status"] != "pendente":
+                continue
+            sumida = self.dependencia_sumida(t)
+            if sumida is not None:
+                out.append("- #%d pulada: dependência #%d tirada da fila." % (t["issue"], sumida))
                 continue
             causa = next((d for d in self.dependencias_total(t) if d["status"] in ("bloqueada", "desistida")), None)
             if causa:
@@ -941,6 +1017,7 @@ class Noite:
         if not (isinstance(branch, str) and branch.startswith("noite/")):
             branch = "noite/%s-%s" % (issue, slug(t.get("titulo", "")))
         base_ref = "origin/" + self.fila["base"]
+        self.propagar_trem()
         existia = self.existe(branch)
         if t["status"] == "pendente" and not existia:
             ponta = self.ponta_trem(t)
@@ -1024,7 +1101,7 @@ class Noite:
                     self.publicar(t, revisar=False)
                     return
                 self.falha(t, sig, "o verificar falhou (%s)" % sig)
-            if t["status"] != "feita":
+            if t["status"] != "feita" or cb.get("parou"):
                 return
             cb["sem"] = 0 if mudou else cb["sem"] + 1
             if cb["sem"] >= 3:
@@ -1037,8 +1114,10 @@ class Noite:
         cb["sig"][sig] = cb["sig"].get(sig, 0) + 1
         self.salvar()
         if t["tentativas"] >= cfg(self.fila, "tentativas_max"):
+            cb["parou"] = True
             self.desistir(t, motivo, sig)
         elif cb["sig"][sig] >= 5:
+            cb["parou"] = True
             self.desistir(t, "o mesmo erro 5 vezes (%s)" % motivo, sig)
 
     def tratar(self, t, res, mudou, n):
