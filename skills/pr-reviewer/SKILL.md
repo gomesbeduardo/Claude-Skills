@@ -59,6 +59,10 @@ Forja pela skill `forja` (`git remote get-url origin`); comandos em `forjas.md`.
   `git fetch origin <base>`; `base_sha = git merge-base origin/<base> <branch>`,
   `head_sha = git rev-parse <branch>`. Worktree suja: revise os commits e diga que o que não
   foi commitado ficou fora. Diff vazio (branch já integrada ou nome errado): pare e diga.
+- **Branch empilhada** (argumento `base=<branch>` ou variável `NOITE_PR_BASE`, usada pelo modo
+  noite quando a fatia saiu da branch de outra ainda não mergeada): a base é essa branch, não a
+  de integração. `base_sha = git merge-base <branch-base> <branch>`, e a revisão cobre só o diff
+  da fatia. Diga no relatório que o PR é empilhado e sobre qual branch.
 - **PR/MR aberto:** SHAs da API (`diff_refs` no GitLab, `baseRefOid`/`headRefOid` no GitHub),
   estado, branches, arquivos com paginação e as discussões existentes.
 - Registre plataforma, projeto, alvo, branches e os dois SHAs. Diff truncado, arquivo

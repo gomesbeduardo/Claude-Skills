@@ -331,7 +331,8 @@ class TestOrquestrador(Base):
         log = a.git("log", "--format=%s", "noite/11-tarefa-11")
         self.assertIn("wip(noite): sessão 1 da #11", log)
         self.assertIn("nao_commitado.txt", a.git("ls-tree", "-r", "--name-only", "noite/11-tarefa-11"))
-        self.assertNotIn("nao_commitado.txt", a.git("ls-tree", "-r", "--name-only", "noite/12-tarefa-12"))
+        # spec 002 (R-05): a #12 sai da ponta do trem (a #11 feita), então herda o wip commit da #11
+        self.assertIn("nao_commitado.txt", a.git("ls-tree", "-r", "--name-only", "noite/12-tarefa-12"))
         self.assertEqual(a.git("status", "--porcelain", cwd=a.wt), "")
 
     def test_dependencia_feita_na_noite_sai_da_branch_dela(self):
