@@ -556,6 +556,10 @@ class Noite:
             resto = "## Pendências (responda no campo Resposta)\n\n"
         if "## Detalhe por tarefa" not in resto:
             resto = resto.rstrip("\n") + "\n\n## Detalhe por tarefa\n"
+        resto = re.sub(r"\n*### Tarefas puladas.*?(?=\n### |\Z)", "", resto, flags=re.S)
+        pul = self.puladas() if fim is not None else []
+        if pul:
+            resto = resto.rstrip("\n") + "\n\n### Tarefas puladas\n" + "\n".join(pul) + "\n"
         gravar(self.md_path, self.cabecalho(fim) + resto)
 
     # ---- git
@@ -716,23 +720,94 @@ class Noite:
                 msg[:300], "corrigir a causa e responder 'tentar de novo', ou 'tirar da fila'",
                 "a tarefa #%d" % t["issue"])
 
+    # ---- trem (spec 002: R-05, R-06, R-07)
+    def existe(self, branch):
+        return self.git("rev-parse", "--verify", "-q", "refs/heads/" + branch, check=False).returncode == 0
+
+    def contido(self, ref, alvo):
+        return self.git("merge-base", "--is-ancestor", ref, alvo, check=False).returncode == 0
+
+    def nao_mergeada(self, x):
+        """Tarefa feita com branch local que ainda não está em origin/<base>."""
+        b = x.get("branch")
+        return (x["status"] == "feita" and isinstance(b, str) and bool(b) and self.existe(b)
+                and not self.contido(b, "origin/" + self.fila["base"]))
+
+    def ponta_trem(self, t):
+        ponta = None
+        for x in self.fila["tarefas"]:
+            if x is t:
+                break
+            if self.nao_mergeada(x):
+                ponta = x
+        return ponta
+
+    def dependencias_total(self, t):
+        vistas, fila = [], list(t.get("depende_de") or [])
+        while fila:
+            n = fila.pop(0)
+            d = self.tarefa(n)
+            if d is None or d in vistas:
+                continue
+            vistas.append(d)
+            fila.extend(d.get("depende_de") or [])
+        return vistas
+
+    def conferir_base(self, t, existia):
+        faltam = []
+        for d in self.dependencias_total(t):
+            if not self.nao_mergeada(d) or self.contido(d["branch"], "HEAD"):
+                continue
+            if existia:
+                r = self.git("merge", "--no-edit", d["branch"], check=False)
+                if r.returncode != 0:
+                    self.git("merge", "--abort", check=False)
+                elif self.contido(d["branch"], "HEAD"):
+                    continue
+            faltam.append(d["issue"])
+        if not faltam:
+            return True
+        lista = ", ".join("#%d" % n for n in faltam)
+        t["status"] = "bloqueada"
+        self.salvar()
+        self.inserir_pendencia(
+            t["issue"], t.get("titulo", ""),
+            "Tarefa parada antes da sessão: a base não contém a %s (dependência da fila ainda não mergeada). "
+            "Como seguir?" % lista,
+            "a branch %s não contém a branch da %s" % (t["branch"], lista),
+            "conferir a ordem da fila e a branch da dependência, e responder 'tentar de novo'",
+            "a tarefa #%d" % t["issue"])
+        return False
+
+    def puladas(self):
+        """Pendentes que não rodam porque uma dependência, direta ou indireta, está bloqueada ou desistida."""
+        out = []
+        for t in self.fila["tarefas"]:
+            if t["status"] != "pendente":
+                continue
+            causa = next((d for d in self.dependencias_total(t) if d["status"] in ("bloqueada", "desistida")), None)
+            if causa:
+                out.append("- #%d pulada: depende da #%d, %s." % (t["issue"], causa["issue"], causa["status"]))
+        return out
+
     def processar(self, t):
         issue = t["issue"]
         branch = t.get("branch")
         if not (isinstance(branch, str) and branch.startswith("noite/")):
             branch = "noite/%s-%s" % (issue, slug(t.get("titulo", "")))
         base_ref = "origin/" + self.fila["base"]
-        if t["status"] == "pendente":
-            for d in t.get("depende_de") or []:
-                dep = self.tarefa(d)
-                if dep and dep.get("feita_em") == self.noite_id and dep.get("branch"):
-                    base_ref = dep["branch"]
-                    self.anotar("A tarefa #%s parte da branch %s (dependência #%s feita nesta noite)." % (
-                        issue, base_ref, d))
-                    break
+        existia = self.existe(branch)
+        if t["status"] == "pendente" and not existia:
+            ponta = self.ponta_trem(t)
+            if ponta:
+                base_ref = ponta["branch"]
+                self.anotar("A tarefa #%s parte da branch %s (ponta do trem: tarefa #%s feita)." % (
+                    issue, base_ref, ponta["issue"]))
         t["branch"] = branch
         self.salvar()
         self.checkout(branch, base_ref)
+        if t["status"] == "pendente" and not self.conferir_base(t, existia):
+            return
         esperas = 0
         while t["status"] == "pendente" and not self.parou:
             if self.estourou():
