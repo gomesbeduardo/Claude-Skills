@@ -381,7 +381,7 @@ class TestOrquestrador(Base):
         self.assertRegex(md, r"(?m)^# Noite de \d\d/\d\d/\d{4}$")
         self.assertRegex(md, r"<!-- noite-id: \d{8}-\d{4} -->")
         self.assertRegex(md, r"Início \d\d:\d\d, fim \d\d:\d\d\. Parou por: fila concluída")
-        self.assertIn("| Issue | Status | Branch | PR | Prova |", md)
+        self.assertIn("| Issue | Status | Branch | PR | Base do PR | Prova |", md)
         self.assertRegex(md, r"\| #11 \| feita \| noite/11-tarefa-11 \|")
         self.assertIsNone(a.fila()["noite_atual"])
 

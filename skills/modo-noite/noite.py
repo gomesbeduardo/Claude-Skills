@@ -537,11 +537,12 @@ class Noite:
             situacao = "fim %s. Parou por: %s." % (fim.strftime("%H:%M"), self.parou)
         linhas = ["# Noite de %s" % ini.strftime("%d/%m/%Y"), "<!-- noite-id: %s -->" % self.noite_id, "",
                   "Início %s, %s" % (ini.strftime("%H:%M"), situacao), "", "## Resumo",
-                  "| Issue | Status | Branch | PR | Prova |", "|---|---|---|---|---|"]
+                  "| Issue | Status | Branch | PR | Base do PR | Prova |", "|---|---|---|---|---|---|"]
         for t in self.fila["tarefas"]:
             pr = "#%s" % t["pr"] if t.get("pr") else ""
-            linhas.append("| #%s | %s | %s | %s | %s |" % (
-                t["issue"], t["status"], t.get("branch") or "", pr, self.provas.get(t["issue"], "")))
+            base_pr = (t.get("pr_base") or self.fila["base"]) if t.get("pr") else ""
+            linhas.append("| #%s | %s | %s | %s | %s | %s |" % (
+                t["issue"], t["status"], t.get("branch") or "", pr, base_pr, self.provas.get(t["issue"], "")))
         return "\n".join(linhas) + "\n\n"
 
     @staticmethod
@@ -596,8 +597,9 @@ class Noite:
             self.git("checkout", "-q", "--no-track", "-b", branch, base_ref)
 
     # ---- sessao do claude
-    def env_sessao(self, issue, tipo):
+    def env_sessao(self, issue, tipo, extra=None):
         e = dict(os.environ)
+        e.update(extra or {})
         e.update({
             "CLAUDE_NOITE": "1", "NOITE_SESSAO": tipo, "NOITE_REPO": self.repo, "NOITE_DIR": self.dir,
             "NOITE_MD": self.md_path, "NOITE_FILA": self.fila_path, "NOITE_ISSUE": str(issue),
@@ -659,7 +661,7 @@ class Noite:
                 except OSError:
                     pass
 
-    def sessao(self, prompt, issue, base_log, tipo):
+    def sessao(self, prompt, issue, base_log, tipo, extra_env=None):
         logs = os.path.join(self.dir, "logs")
         os.makedirs(logs, exist_ok=True)
         log = os.path.join(logs, base_log + ".jsonl")
@@ -674,7 +676,7 @@ class Noite:
         argv += [str(x) for x in (self.fila.get("claude_args_extra") or [])]
         if os.environ.get("NOITE_TESTE_ECOA_CMD"):
             gravar(os.path.join(self.dir, "ultimo-comando"), " ".join(argv))
-        rc = self.correr(argv, self.env_sessao(issue, tipo), log, log[:-6] + ".err", timeout=teto * 60 + 300)
+        rc = self.correr(argv, self.env_sessao(issue, tipo, extra_env), log, log[:-6] + ".err", timeout=teto * 60 + 300)
         res = parse_log(log)
         res["rc"] = rc
         res["log"] = log
@@ -750,6 +752,56 @@ class Noite:
             if self.nao_mergeada(x):
                 ponta = x
         return ponta
+
+    def pai_pr(self, t):
+        """R-11: última tarefa anterior, feita, cuja branch está dentro da desta e fora de origin/<base>."""
+        pai = None
+        for x in self.fila["tarefas"]:
+            if x is t:
+                break
+            b = x.get("branch")
+            if (self.nao_mergeada(x) and b != t.get("branch") and self.contido(b, t["branch"])):
+                pai = x
+        return pai
+
+    def contexto_pr(self, t):
+        pai = self.pai_pr(t)
+        if pai:
+            return pai["branch"], {"NOITE_PR_BASE": pai["branch"], "NOITE_PR_PAI": str(pai.get("pr") or "")}
+        return self.fila["base"], {"NOITE_PR_BASE": self.fila["base"], "NOITE_PR_PAI": ""}
+
+    def gh(self, *args):
+        try:
+            return subprocess.run(["gh", *args], cwd=self.repo, capture_output=True, text=True,
+                                  stdin=subprocess.DEVNULL, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return subprocess.CompletedProcess(args, 1, "", str(e))
+
+    def religar_prs(self):
+        """R-11: PR da fila com base já mergeada em origin/<base> passa a apontar para <base>."""
+        base = self.fila["base"]
+        for t in self.fila["tarefas"]:
+            if not t.get("pr"):
+                continue
+            atual = t.get("pr_base")
+            if not atual:
+                r = self.gh("pr", "view", str(t["pr"]), "--json", "baseRefName", "--jq", ".baseRefName")
+                atual = r.stdout.strip() if r.returncode == 0 else ""
+            if not atual or atual == base:
+                continue
+            remoto = "origin/" + atual
+            existe = self.git("rev-parse", "--verify", "-q", "refs/remotes/" + remoto, check=False).returncode == 0
+            if existe and not self.contido(remoto, "origin/" + base):
+                continue
+            r = self.gh("pr", "edit", str(t["pr"]), "--base", base)
+            if r.returncode != 0:
+                self.anotar("Não consegui trocar a base do PR #%s para %s: %s" % (
+                    t["pr"], base, (r.stderr or "").strip()[-200:]))
+                continue
+            t["pr_base"] = base
+            self.salvar()
+            self.anotar("A base do PR #%s mudou de %s para %s (gh pr edit %s --base %s); %s já foi mergeada." % (
+                t["pr"], atual, base, t["pr"], base, atual))
 
     def dependencias_total(self, t):
         vistas, fila = [], list(t.get("depende_de") or [])
@@ -961,8 +1013,11 @@ class Noite:
         issue, branch = t["issue"], t["branch"]
         self.tentou_pub.add(issue)
         if self.aut.get("push_branch") and self.aut.get("abrir_pr"):
-            if revisar:  # R-08: depois de ajuste não há nova rodada de /pr-reviewer
-                rev = self.sessao("/pr-reviewer %s" % branch, issue, "revisao-%s" % issue, "revisao")
+            base_pr, ctx = self.contexto_pr(t)
+            if revisar and not t.get("revisao_feita"):  # R-08: sem nova rodada depois de ajuste ou de revisão ok
+                prompt = ("/pr-reviewer base=%s %s" % (base_pr, branch)
+                          if base_pr != self.fila["base"] else "/pr-reviewer %s" % branch)
+                rev = self.sessao(prompt, issue, "revisao-%s" % issue, "revisao", ctx)
                 self.wip(issue, "rev")
                 if self.checar_parada(rev, issue):
                     return
@@ -971,7 +1026,9 @@ class Noite:
                     self.salvar()
                     self.anotar("A revisão (/pr-reviewer) da #%s falhou; o PR não foi aberto." % issue)
                     return
-            pub = self.sessao("/modo-noite publicar #%s" % issue, issue, "publicar-%s" % issue, "publicar")
+                t["revisao_feita"] = True
+                self.salvar()
+            pub = self.sessao("/modo-noite publicar #%s" % issue, issue, "publicar-%s" % issue, "publicar", ctx)
             self.wip(issue, "pub")
             if self.checar_parada(pub, issue):
                 return
@@ -989,6 +1046,7 @@ class Noite:
             m = RE_PR.findall(pub["result"] or "")
             if m:
                 t["pr"] = int(m[-1])
+                t["pr_base"] = base_pr
             self.salvar()
         elif self.aut.get("push_branch"):
             r = self.git("push", "-u", "origin", branch, check=False)
@@ -1016,6 +1074,7 @@ class Noite:
     def executar(self):
         self.inibir()
         self.preparar_worktree()
+        self.religar_prs()
         while not self.parou:
             if self.estourou():
                 break
