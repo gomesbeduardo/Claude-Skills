@@ -1,11 +1,14 @@
 """Achados da revisao da spec 002: pai do PR depois de ajuste (1), trem atualizado em ordem (7),
 tarefa feita nunca rebaixada (4) e dependente de tarefa tirada da fila (6)."""
+import os
+import re
 import subprocess
 import unittest
 
 from ambiente import Ambiente, md_com, tarefa
 from test_ajuste import AJUSTAR, PUBLICAR, AUT, prompts
 from test_noite import Base, EXEC, ok
+from test_validador import Base as ValBase, issue
 from test_trem import branch_de, commit_em, contem, criar_branch
 
 B11, B12, B13 = branch_de(11), branch_de(12), branch_de(13)
@@ -92,6 +95,82 @@ class TestAchados(Base):
         self.assertEqual(a.tar(29)["status"], "pendente")
         self.assertEqual(a.sessoes(EXEC % 29), [])
         self.assertIn("#29 pulada: dependência #13 tirada da fila", a.md())
+
+
+REV11 = "/pr-reviewer " + B11
+
+
+class TestAchados2358(ValBase):
+    def test_achado2_resposta_em_feita_com_publicar_pendente_ajusta_antes_de_publicar(self):
+        self.a = a = Ambiente([tarefa(12, status="feita", branch=B12, publicar_pendente=True,
+                                      revisao_feita=True)], autorizacoes=AUT)
+        criar_branch(a, B12, arquivo="f12.txt")
+        a.escrever_md(md_com([(20, 12, "Tarefa 12", "Segurar o PR até ligar o banco real")]))
+        a.cenario({AJUSTAR % 12: [ok(toca={"aj12.txt": "1"})], PUBLICAR % 12: [{"texto": "ok", "pr": 40}]})
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(prompts(a), [AJUSTAR % 12, PUBLICAR % 12])
+        self.assertEqual(a.sessoes("/pr-reviewer " + B12), [])
+        t = a.tar(12)
+        self.assertEqual(t["status"], "feita")
+        self.assertFalse(t["ajuste_pendente"])
+        self.assertFalse(t["publicar_pendente"])
+
+    def _legado(self, com_relatorio):
+        a = Ambiente([tarefa(11, status="feita", branch=B11, publicar_pendente=True)], autorizacoes=AUT)
+        criar_branch(a, B11, arquivo="f11.txt")
+        if com_relatorio:
+            pasta = os.path.join(a.repo, ".git", "pr-reviewer")
+            os.makedirs(pasta)
+            with open(os.path.join(pasta, "noite-11-tarefa-11-abc1234.md"), "w") as f:
+                f.write("relatório\n")
+        a.cenario({REV11: [{"texto": "revisado"}], PUBLICAR % 11: [{"texto": "ok", "pr": 38}]})
+        return a
+
+    def test_achado3_tarefa_legada_com_relatorio_da_pr_reviewer_nao_revisa_de_novo(self):
+        self.a = a = self._legado(True)
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(prompts(a), [PUBLICAR % 11])
+
+    def test_achado3_tarefa_legada_sem_relatorio_revisa(self):
+        self.a = a = self._legado(False)
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(prompts(a), [REV11, PUBLICAR % 11])
+
+    def test_achado5_divida_paga_na_ponta_do_trem_nao_recusa(self):
+        self.a = a = Ambiente([tarefa(12, status="feita", branch=B12),
+                               tarefa(13, status="feita", branch=B13, depende_de=[12])])
+        criar_branch(a, B12, arquivo="e2e.test.ts", texto="// noite-divida: #13 e2e\n")
+        criar_branch(a, B13, base=B12, arquivo="e2e.test.ts", texto="it('x')\n")
+        r = self.launcher(a, [issue(12), issue(13, "CLOSED")])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_achado5_divida_na_ponta_do_trem_com_issue_fechada_recusa(self):
+        self.a = a = Ambiente([tarefa(12, status="feita", branch=B12),
+                               tarefa(13, status="feita", branch=B13, depende_de=[12])])
+        criar_branch(a, B12, arquivo="e2e.test.ts", texto="it('x')\n")
+        criar_branch(a, B13, base=B12, arquivo="e2e.test.ts", texto="// noite-divida: #13 e2e\n")
+        r = self.launcher(a, [issue(12), issue(13, "CLOSED")])
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("dívida esquecida: e2e.test.ts:1 aponta para a #13, fechada", r.stderr)
+
+    def test_achado8_notas_depois_da_secao_de_puladas_sobrevivem_a_outro_finalizar(self):
+        self.a = a = Ambiente([tarefa(11, status="bloqueada"), tarefa(12, depende_de=[11])])
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("#12 pulada: depende da #11", a.md())
+        with open(a.md_path, "a") as f:
+            f.write("\nA revisão (/pr-reviewer) da #11 falhou; o PR não foi aberto.\n")
+        fila = a.fila()  # noite retomada: o orquestrador caiu antes de concluir
+        fila["noite_atual"] = re.search(r"noite-id: (\S+) -->", a.md()).group(1)
+        a.salvar_fila(fila)
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        md = a.md()
+        self.assertIn("A revisão (/pr-reviewer) da #11 falhou", md)
+        self.assertEqual(md.count("#12 pulada"), 1)
 
 
 if __name__ == "__main__":

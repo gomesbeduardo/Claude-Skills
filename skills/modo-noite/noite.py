@@ -150,6 +150,7 @@ def buscar_issues(repo):
         return None, "resposta do gh sem JSON válido; não consigo conferir a fila"
 
 
+PUL_INI, PUL_FIM = "<!-- puladas -->", "<!-- /puladas -->"
 RE_DIVIDA = re.compile(r"noite-divida:\s*#(\d+)")
 PULAR_DIRS = {".git", "node_modules", ".next", "dist"}
 
@@ -194,17 +195,29 @@ def marcas_divida(cwd, ref=None):
 
 
 def dividas_esquecidas(fila, issues, repo):
-    """R-12: marcas que apontam para issue fechada ou inexistente, no checkout e nas branches da fila."""
-    vistas, erros = set(), []
-    marcas = marcas_divida(repo)
+    """R-12: marcas que apontam para issue fechada ou inexistente, nas pontas do trem (branches da fila que
+    nenhuma branch posterior da fila nem origin/<base> contém) e em origin/<base>. Branch mergeada ou
+    absorvida por outra mais adiante não conta: a marca pode ter sido paga na ponta. A árvore de trabalho
+    do checkout principal não entra."""
+    def git_ok(*args):
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True).returncode == 0
+
+    vistas, erros, marcas = set(), [], []
+    base = "origin/" + str(fila.get("base"))
+    tem_base = git_ok("rev-parse", "--verify", "-q", base)
+    if tem_base:
+        marcas += marcas_divida(repo, base)
+    branches = []
     for t in fila.get("tarefas") or []:
         b = t.get("branch") if isinstance(t, dict) else None
-        if not (isinstance(b, str) and b):
+        if isinstance(b, str) and b and git_ok("rev-parse", "--verify", "-q", "refs/heads/" + b):
+            branches.append(b)
+    for i, b in enumerate(branches):
+        if tem_base and git_ok("merge-base", "--is-ancestor", b, base):
             continue
-        ok = subprocess.run(["git", "rev-parse", "--verify", "-q", "refs/heads/" + b], cwd=repo,
-                            capture_output=True, text=True).returncode == 0
-        if ok:
-            marcas += marcas_divida(repo, b)
+        if any(o != b and git_ok("merge-base", "--is-ancestor", b, o) for o in branches[i + 1:]):
+            continue
+        marcas += marcas_divida(repo, b)
     for arq, lin, n in marcas:
         if (arq, lin, n) in vistas:
             continue
@@ -603,8 +616,7 @@ class Noite:
                 t["tentativas"] = 0
             if t["status"] == "feita":
                 # R-08: tarefa feita continua feita; a resposta vira um ajuste na branch existente.
-                if not t.get("publicar_pendente"):
-                    t["ajuste_pendente"] = True
+                t["ajuste_pendente"] = True  # também com publicar_pendente: o ajuste roda antes da publicação
             else:
                 t["status"] = "pendente"
                 t["ajuste_pendente"] = False
@@ -644,10 +656,13 @@ class Noite:
             resto = "## Pendências (responda no campo Resposta)\n\n"
         if "## Detalhe por tarefa" not in resto:
             resto = resto.rstrip("\n") + "\n\n## Detalhe por tarefa\n"
-        resto = re.sub(r"\n*### Tarefas puladas.*?(?=\n### |\Z)", "", resto, flags=re.S)
+        resto = re.sub(r"\n*" + re.escape(PUL_INI) + r".*?" + re.escape(PUL_FIM) + r"\n?", "\n", resto, flags=re.S)
+        # seção antiga, sem marcas: só o título e as linhas "- #N pulada: ..." que o orquestrador escreveu
+        resto = re.sub(r"\n*### Tarefas puladas\n(?:- #\d+ pulada:[^\n]*\n?)*", "\n", resto)
         pul = self.puladas() if fim is not None else []
         if pul:
-            resto = resto.rstrip("\n") + "\n\n### Tarefas puladas\n" + "\n".join(pul) + "\n"
+            resto = (resto.rstrip("\n") + "\n\n" + PUL_INI + "\n### Tarefas puladas\n" + "\n".join(pul)
+                     + "\n" + PUL_FIM + "\n")
         gravar(self.md_path, self.cabecalho(fim) + resto)
 
     # ---- git
@@ -1175,12 +1190,30 @@ class Noite:
         return False, "verificar: " + (linhas[-1][:120] if linhas else "exit %s" % rc)
 
     # ---- publicacao
+    def revisada(self, t):
+        """R-08: a tarefa já teve a revisão final: flag `revisao_feita` ou relatório da pr-reviewer da branch."""
+        if t.get("revisao_feita"):
+            return True
+        b = t.get("branch")
+        if not (isinstance(b, str) and b):
+            return False
+        r = self.git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=self.repo, check=False)
+        if r.returncode != 0 or not r.stdout.strip():
+            return False
+        pasta = os.path.join(r.stdout.strip(), "pr-reviewer")
+        pref = b.replace("/", "-") + "-"
+        try:
+            return any(n.startswith(pref) and re.fullmatch(r"[0-9a-f]{7,40}\.md", n[len(pref):])
+                       for n in os.listdir(pasta))
+        except OSError:
+            return False
+
     def publicar(self, t, revisar=True):
         issue, branch = t["issue"], t["branch"]
         self.tentou_pub.add(issue)
         if self.aut.get("push_branch") and self.aut.get("abrir_pr"):
             base_pr, ctx = self.contexto_pr(t)
-            if revisar and not t.get("revisao_feita"):  # R-08: sem nova rodada depois de ajuste ou de revisão ok
+            if revisar and not self.revisada(t):  # R-08: sem nova rodada depois de ajuste ou de revisão ok
                 prompt = ("/pr-reviewer base=%s %s" % (base_pr, branch)
                           if base_pr != self.fila["base"] else "/pr-reviewer %s" % branch)
                 rev = self.sessao(prompt, issue, "revisao-%s" % issue, "revisao", ctx)

@@ -109,8 +109,18 @@ class TestC7Ajuste(Base):
         self.assertEqual(prompts(a), [AJUSTAR % 11, PUBLICAR % 11])
         self.assertEqual(a.tar(11)["status"], "feita")
 
-    def test_c7_feita_com_publicar_pendente_segue_como_hoje(self):
+    def test_c7_feita_com_publicar_pendente_e_resposta_ajusta_e_publica_sem_revisao(self):
+        # achado 2 (19/11): a resposta liga o ajuste também com publicar_pendente; antes ia direto para a publicação
         self.a = a = self._amb(publicar_pendente=True)
+        a.cenario({AJUSTAR % 11: [ok(toca={"aj.txt": "1"})], REV: [{"texto": "revisado"}],
+                   PUBLICAR % 11: [{"pr": 38}]})
+        a.rodar_py()
+        self.assertEqual(prompts(a), [AJUSTAR % 11, PUBLICAR % 11])
+        self.assertFalse(a.tar(11).get("ajuste_pendente"))
+
+    def test_c7_feita_com_publicar_pendente_sem_resposta_segue_como_hoje(self):
+        self.a = a = Ambiente([feita_com_pr(publicar_pendente=True)], autorizacoes=AUT)
+        criar_branch(a, "noite/11-tarefa-11", arquivo="f11.txt")
         a.cenario({REV: [{"texto": "revisado"}], PUBLICAR % 11: [{"pr": 38}]})
         a.rodar_py()
         self.assertEqual(prompts(a), ["/pr-reviewer noite/11-tarefa-11", PUBLICAR % 11])
