@@ -6,6 +6,16 @@ A primeira noite real (19/11, 00:02 a 03:29) fez só 3 de 12 fatias. Diagnóstic
 
 A spec `SPEC-002-trem-com-pulo.md` (aprovada por modal em 19/11) vale por cima da `SPEC.md` nos pontos que toca: R-01 a R-12, critérios C1 a C18. Implementada pelo `worker` em 5 fatias e uma leva de correções da revisão final (`code-reviewer`, Opus). Testes novos em `testes/test_validador.py`, `test_trem.py`, `test_ajuste.py`, `test_pilha.py`, `test_divida.py` e `test_achados.py`.
 
+### Handoff da sessão gomes-e2 (19/11, fim por teto de contexto)
+
+**Feito:** spec 002 implementada e revisada. Suíte com 195 testes, só as 2 falhas antigas de `test_hooks`. `noite.py --validar ~/dev/plataforma_financeiro` respondeu "fila válida" com a fila montada pela sessão PathWise 1ae: #11 feita, #40, #29, #12, #13, #14, #15, #16, #17, #18. Sobras da noite de 19/11 em `.noite/arquivo/20261119-0002/`. Issues #29 e #12 reescritas, por decisão do Gomes: a #29 cria as tabelas de login, e a #12 apaga a migração antiga dela. Comentários nas #29, #12 e #13. Os PRs de doc #45, #46 e #47 foram mergeados na `staging` pela sessão `plataforma-financeiro-58`. `delete_branch_on_merge` ligado no repo.
+
+**Aberto:**
+1. **Conflito na spec:** a B63 da 002-8 põe `CONVITE_CHAVE` na #12, mas a T88, que a issue #29 lista, confere `CONVITE_CHAVE` no `env`. O comentário que deixei na #29 diz para pôr `CONVITE_CHAVE` na #29, para a T88 passar. O Gomes precisa decidir: (a) a T88 fica inteira na #29 e a B63 é corrigida (recomendado); ou (b) os casos (iii) e (iv) da T88 vão para a #12. Sem decisão, a noite pode virar pendência na #29.
+2. **Validador:** rodar de novo depois de qualquer mudança na fila: `python3 ~/.claude/skills/modo-noite/noite.py --validar ~/dev/plataforma_financeiro`, fora do sandbox.
+3. **Checkout principal desatualizado:** o checkout principal do PathWise está em `a0bc9c8`, atrás da `origin/staging`, com uma cópia não rastreada de `.claude/skills/pathwise-design-system/` que o #46 trouxe para o repo. Para dar `pull`, a cópia solta precisa sair antes. É o mesmo conteúdo.
+4. **Falhas antigas de `test_hooks`:** atualizar o hash esperado depois de confirmar que a mudança no hook `time-de-agentes` foi intencional.
+
 Falhas antigas e fora deste trabalho: `test_hooks.TestHooksGlobais.test_claude_noite_diferente_de_1_e_dia` e `test_dia_time_de_agentes_inalterado` comparam o hash da saída do hook global `time-de-agentes`, que mudou depois de 18/11. Atualizar o hash esperado depende de conferir se a mudança do hook foi intencional.
 
 Atualizado em 18/11/2026, 11h50. Sessão encerrada a pedido do Gomes (uso em 80%).
