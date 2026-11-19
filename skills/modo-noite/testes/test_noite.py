@@ -257,7 +257,7 @@ class TestOrquestrador(Base):
         a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})]})
         a.rodar_py()
         self.assertEqual(len(a.sessoes()), 1)
-        self.assertEqual(a.registros("gh"), [])
+        self.assertEqual([r for r in a.registros("gh") if r["argv"][:2] != ["issue", "list"]], [])
         self.assertIn("noite/11-tarefa-11", a.git("branch", "-a", "--list", "origin/*", cwd=a.origin) if False
                       else a.git("--git-dir", a.origin, "branch"))
 

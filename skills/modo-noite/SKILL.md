@@ -91,7 +91,7 @@ Roda só quando a fila autoriza `push_branch` e `abrir_pr`, depois da sessão `/
 
 1. Leia o relatório da revisão em `$(git rev-parse --path-format=absolute --git-common-dir)/pr-reviewer/`, o mais recente da branch.
 2. Carregue a skill `time-de-agentes`. Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; você confere pelo diff e roda o `verificar`. Não há nova rodada de revisão. Achado que exige decisão do responsável vira pendência e o PR não é aberto (termine com `bloqueada`).
-3. Carregue a skill `review-pr` (ferramenta Skill) e a skill `forja`, e abra o PR seguindo a `review-pr` a partir do passo do corpo: base da fila, corpo no padrão, selo da revisão feita, comentário "Mudanças na forja". Achado baixo entra como recomendação no corpo. Nunca merge, nunca `revisado-por-humano`.
+3. Carregue a skill `review-pr` (ferramenta Skill) e a skill `forja`, e abra o PR seguindo a `review-pr` a partir do passo do corpo. Um PR por fatia, sempre. A base do PR é `$NOITE_PR_BASE`: a base da fila, ou a branch da fatia de baixo quando esta saiu dela e ela ainda não foi mergeada (PR empilhado, para o diff mostrar só esta fatia). No PR empilhado, a primeira linha do corpo é "Empilhado sobre #<PR da fatia de baixo>: faça o merge daquele antes." Corpo no padrão, selo da revisão feita, comentário "Mudanças na forja". Achado baixo entra como recomendação no corpo. Nunca merge, nunca `revisado-por-humano`.
 4. Termine com `NOITE_STATUS: pronto`, `NOITE_PR: <número>` e `NOITE_RESUMO`.
 
 ## Retomada (o responsável voltou)

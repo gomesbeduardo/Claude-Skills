@@ -113,7 +113,45 @@ def parse_pendencias(texto):
     return analisar_md(texto)[0]
 
 
-def validar_fila(fila):
+RE_DEP = re.compile(r"^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*"
+                    r"@\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$", re.I)
+RE_BLOQ = re.compile(r"^\s*#{2,3}\s+Bloqueada por\s*$", re.I)
+RE_BLOQ_ITEM = re.compile(r"^\s*[-*]\s*#(\d+)\b")
+
+
+def bloqueada_por(corpo):
+    """Issues citadas em '## Bloqueada por'; None se a issue não tem a seção."""
+    achou, refs = False, []
+    for linha in (corpo or "").splitlines():
+        if not achou:
+            achou = bool(RE_BLOQ.match(linha))
+        elif re.match(r"^\s*#{1,6}\s", linha):
+            break
+        elif "~~" not in linha:
+            m = RE_BLOQ_ITEM.match(linha)
+            if m:
+                refs.append(int(m.group(1)))
+    return refs if achou else None
+
+
+def buscar_issues(repo):
+    """(dict número -> {state, body}, erro). Falha fechado."""
+    try:
+        r = subprocess.run(["gh", "issue", "list", "--repo", repo, "--state", "all", "--limit", "500",
+                            "--json", "number,state,body"], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, "não consegui consultar as issues (gh): %s" % e
+    if r.returncode != 0:
+        return None, "não consegui consultar as issues (gh saiu com %d): %s" % (r.returncode, r.stderr.strip())
+    try:
+        return {int(i["number"]): {"state": str(i.get("state", "")).upper(), "body": i.get("body") or ""}
+                for i in json.loads(r.stdout)}, None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None, "resposta do gh sem JSON válido; não consigo conferir a fila"
+
+
+def validar_fila(fila, issues=None):
+    """Puro. Com issues (número -> {state, body}) confere também issue fora da fila, R-02 e R-03."""
     erros = []
     for k in ("projeto", "base", "tarefas"):
         if not fila.get(k):
@@ -129,7 +167,67 @@ def validar_fila(fila):
             erros.append("%s: status inválido '%s'" % (nome, t["status"]))
         if t.get("risco") and t["risco"] not in RISCOS:
             erros.append("%s: risco inválido '%s'" % (nome, t["risco"]))
+    aut = fila.get("autorizacoes")
+    deps = aut.get("dependencias") if isinstance(aut, dict) else None
+    for item in deps or []:
+        if not isinstance(item, str) or not RE_DEP.match(item.strip()):
+            erros.append("dependencias: '%s' sem versão exata (use nome@x.y.z)" % (item,))
+    tarefas = [t for t in fila["tarefas"] if isinstance(t, dict)]
+    pos = {t.get("issue"): i for i, t in enumerate(tarefas)}
+    for i, t in enumerate(tarefas):
+        n = t.get("issue")
+        dd = t.get("depende_de") or []
+        for d in dd:
+            if d in pos and pos[d] > i:
+                erros.append("tarefa #%s está antes da #%s, de quem depende" % (n, d))
+        if issues is None or t.get("status") == "feita":
+            continue
+        cit = bloqueada_por(issues.get(n, {}).get("body"))
+        for d in dd:
+            if d not in pos and d not in (cit or []) and issues.get(d, {}).get("state") != "CLOSED":
+                if d not in issues:
+                    erros.append("tarefa #%s: depende da #%s, que não existe nas issues" % (n, d))
+                else:
+                    erros.append("tarefa #%s: depende da #%s, aberta e fora da fila" % (n, d))
+        if cit is None:
+            continue
+        for c in cit:
+            if c not in pos and issues.get(c, {}).get("state") == "OPEN":
+                erros.append("tarefa #%s: bloqueada pela #%s, aberta e fora da fila" % (n, c))
+        contam = [c for c in cit if c in pos or issues.get(c, {}).get("state") == "OPEN"]
+        for d in dd:
+            if d not in contam and not t.get("motivo_dependencia"):
+                erros.append("tarefa #%s: #%s não está em Bloqueada por da issue; "
+                             "tire ou explique em motivo_dependencia" % (n, d))
+        for c in contam:
+            if c in pos and c not in dd:
+                erros.append("tarefa #%s: #%s está em Bloqueada por da issue e falta em depende_de" % (n, c))
     return erros
+
+
+def validar_completo(fila):
+    """Validador único do lançador, do orquestrador e do --validar: busca as issues e valida."""
+    erros = validar_fila(fila)
+    if not isinstance(fila.get("tarefas"), list) or not fila.get("repo"):
+        return erros + ([] if fila.get("repo") else ["fila: falta o campo 'repo'"])
+    issues, falha = buscar_issues(fila["repo"])
+    if falha:
+        return erros + [falha]
+    return validar_fila(fila, issues)
+
+
+def validar_cli(repo):
+    try:
+        fila = carregar_fila(os.path.join(repo, "docs", "noite-fila.json"))
+    except (ValueError, OSError) as e:
+        print("fila ilegível (docs/noite-fila.json): %s" % e)
+        return 1
+    erros = validar_completo(fila)
+    if erros:
+        print("\n".join(erros))
+        return 1
+    print("fila válida")
+    return 0
 
 
 def carregar_fila(path):
@@ -207,7 +305,7 @@ def preflight(repo):
     except (ValueError, OSError) as e:
         err("fila ilegível (docs/noite-fila.json): %s" % e)
         return 4
-    erros = validar_fila(fila)
+    erros = validar_completo(fila)
     if erros:
         for e in erros:
             err(e)
@@ -828,7 +926,7 @@ class Noite:
             print("notificação falhou: " + msg)
 
     def rodar(self):
-        erros = validar_fila(self.fila)
+        erros = validar_completo(self.fila)
         if erros:
             for e in erros:
                 err(e)
@@ -901,6 +999,8 @@ def _sigterm(signum, frame):
 
 
 def main(argv):
+    if len(argv) == 3 and argv[1] == "--validar":
+        return validar_cli(os.path.realpath(argv[2]))
     if len(argv) == 3 and argv[1] == "--preflight":
         return preflight(os.path.realpath(argv[2]))
     if len(argv) != 2:

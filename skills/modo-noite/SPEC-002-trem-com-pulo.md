@@ -42,6 +42,8 @@ Diagnóstico completo em `/home/gomes/dev/plataforma_financeiro/.noite/diagnosti
 
 **R-10. Pacotes por fatia no `preparar`.** Para cada tarefa, a sessão lista os pacotes que a fatia vai instalar, tirados da spec e da stack do projeto, e um `researcher` confere no registro os pacotes separados (plugin, adapter, SDK) e a versão exata. A lista vai ao Gomes por modal antes de entrar em `dependencias`. O `verificar` de cada tarefa precisa poder passar só com o que foi liberado.
 
+**R-11. Um PR por fatia, com o diff só da fatia.** Pedido do Gomes em 19/11: "a noite deve se atentar de abrir um PR por feature, exemplo: Login tem PR diferente de Cartões. Evita confusão e eu sei exatamente o que foi feito em cada parte da noite." Cada tarefa abre o seu PR. Quando a branch da tarefa saiu da branch de outra fatia ainda não mergeada (R-05), o PR é aberto com base nessa branch (PR empilhado), e não na `<base>` da fila; assim o diff mostra só a fatia. A revisão final (`/pr-reviewer`) recebe a mesma base e revisa só o diff da fatia. O corpo do PR diz, na primeira linha, "Empilhado sobre #<PR da fatia de baixo>: faça o merge daquele antes". O `noite.md` mostra, na tabela de resumo, a base de cada PR. No começo de cada noite, o `noite.py` confere os PRs abertos da fila cuja base já foi mergeada na `<base>` e troca a base deles para a `<base>` (`gh pr edit <n> --base <base>`), anotando no `noite.md`.
+
 ## Critérios de aceite
 
 - **C1 (R-05, R-07).** Dado a fila de 19/11 do PathWise com o grafo das issues (11; 12←11; 13←12; 29←12; 14←11,12; 15←14; 16←15; 17←15; 18←15,17; 20←15,17; 22←12; 30←12,14) e a #13 terminando `bloqueada`, quando a noite roda, então as outras 11 rodam, cada uma com base na ponta do trem (29 sai da 12, 14 da 29, 15 da 14, ..., 30 da 22) e o `noite.md` não lista nenhuma pulada.
@@ -55,6 +57,9 @@ Diagnóstico completo em `/home/gomes/dev/plataforma_financeiro/.noite/diagnosti
 - **C9 (R-02).** Dado a #29 com `depende_de: [13, 12]` e a issue dizendo só #12, quando o `noite` valida, então recusa com "tarefa #29: #13 não está em Bloqueada por da issue; tire ou explique em motivo_dependencia".
 - **C10 (R-03).** Dado a #14 com a #34 aberta em `Bloqueada por` e a #34 fora da fila, quando o `noite` valida, então recusa com "tarefa #14: bloqueada pela #34, aberta e fora da fila".
 - **C11 (R-04).** Dado `dependencias` com "zod 4", quando o `noite` valida, então recusa com "dependencias: 'zod 4' sem versão exata (use nome@x.y.z)"; com `@better-auth/passkey@1.7.21` e `zod@4.1.12`, aceita.
+- **C13 (R-11).** Dado a #12 com branch saída da #11 (PR #38 aberto, sem merge), quando a #12 é publicada, então a revisão roda com base `noite/11-...`, o PR da #12 é criado com `--base noite/11-...`, o corpo começa com "Empilhado sobre #38" e o resumo do `noite.md` mostra essa base.
+- **C14 (R-11).** Dado o PR da #12 com base `noite/11-...` e a branch da #11 já contida em `origin/staging`, quando a noite começa, então o `noite.py` chama `gh pr edit <PR da #12> --base staging` e anota a troca.
+- **C15 (R-11).** Dado a #11 com branch saída de `origin/staging`, quando é publicada, então o PR tem base `staging` e o corpo não fala em empilhamento.
 - **C12.** A suíte atual da skill (125 testes) continua verde.
 
 ## Testes de aceite
@@ -68,7 +73,6 @@ Em `testes/test_noite.py`, com o `claude` e o `gh` falsos de `testes/falsos/` e 
 ## Fora do escopo
 
 - Branches irmãs e execução em paralelo.
-- Abrir o PR de cada fatia com base na branch da anterior (PR empilhado). Fica como recomendação para depois.
 - Atualizar o git da máquina (2.34.1) para ter `rebase --update-refs`.
 - Mexer na fila do PathWise: isso é o `/modo-noite preparar` da próxima noite, com as pendências respondidas.
 
