@@ -18,13 +18,16 @@ Arquivos no projeto, todos fora do git (`.git/info/exclude`):
 1. Leia `docs/noite.md`, se existir. Pendência com `Resposta:` vazio trava a próxima noite: resolva cada uma com o responsável, uma por modal (`AskUserQuestion`), com a sua recomendação primeiro, e escreva a resposta no campo. Só depois siga.
 2. Leia as issues abertas (`gh issue list --state open --limit 50 --json number,title,labels`, sozinho na linha) e o arquivo de estado do projeto. Plano ou spec aprovada que ainda não virou issue passa pela skill `to-issues`.
 3. Monte a fila com o responsável, por modal, uma decisão por pergunta:
-   - quais issues entram, em que ordem, e o `depende_de` de cada uma;
+   - quais issues entram e em que ordem. A ordem é o trem: cada tarefa vem depois de todas as dependências dela que estão na fila;
+   - o `depende_de` de cada uma, copiado da seção `## Bloqueada por` da issue, só com as issues abertas ou na fila. Não acrescente a tarefa anterior da fila: o `noite.py` já empilha cada fatia na última feita e pula só quem depende de verdade de uma bloqueada. Aresta a mais só com o campo `motivo_dependencia`, e com o ok do responsável;
+   - os pacotes de cada tarefa: leia a spec e a stack do projeto e liste o que a fatia vai instalar (plugin, adapter, SDK, correção de segurança). Um `researcher` confere no registro os pacotes separados e a versão exata. A lista vai ao responsável e entra em `dependencias` só como `nome@x.y.z`, nunca em texto livre ("better-auth 1.7.x" não cobre o `@better-auth/passkey`);
    - para cada tarefa: a spec aprovada, o `risco` (`alto` para regra de negócio, cálculo, dado ou área sensível; `comum` no resto) e o comando `verificar`, que precisa sair com 0 só quando a tarefa estiver pronta;
    - as autorizações da noite: `push_branch`, `abrir_pr`, `dependencias` liberadas, `areas_sensiveis` liberadas, `advisor_fable`;
    - os tetos, se forem diferentes do padrão (90 min e 150 turnos por sessão, 3 tentativas, 9 h por noite).
-4. Recuse, dizendo o motivo, tarefa sem spec aprovada (exceto doc e rascunho de spec), sem `verificar` ou com pergunta aberta conhecida. Pergunta aberta se resolve agora, não à noite.
+4. Recuse, dizendo o motivo, tarefa sem spec aprovada (exceto doc e rascunho de spec), sem `verificar`, com pergunta aberta conhecida ou com issue aberta em `## Bloqueada por` que não está na fila (uma regra ainda em rascunho, por exemplo). Pergunta aberta se resolve agora, não à noite. Confira também que o `verificar` de cada tarefa pode passar só com os pacotes e as áreas liberados.
 5. Grave `docs/noite-fila.json` no formato da `SPEC.md` § Fila, com `status: "pendente"`, `tentativas: 0`, `respostas: []` e `noite_atual: null` nas tarefas novas. Tarefa que já estava na fila mantém o que tinha.
-6. Mostre a fila em tabela (issue, título, risco, verificar, depende de) e as autorizações, e diga: "rode `noite` no terminal do projeto ao sair". A noite não começa sozinha. O `noite` abre sempre uma aba com o `noite ver`, que mostra a sessão em andamento ao vivo; fechada a aba, `noite ver` no repositório abre de novo.
+6. **Verificação final da ordem**, sempre, antes de mandar rodar: mostre a tabela de conferência (posição, issue, `depende_de`, `Bloqueada por` da issue, bloqueador aberto) e rode o validador (`python3 ~/.claude/skills/modo-noite/noite.py --validar <repo>`, ou o que o `noite` usar). Erro do validador se corrige agora; o `noite` recusa a noite inteira com o mesmo erro.
+7. Mostre a fila em tabela (issue, título, risco, verificar, depende de) e as autorizações, e diga: "rode `noite` no terminal do projeto ao sair". A noite não começa sozinha. O `noite` abre sempre uma aba com o `noite ver`, que mostra a sessão em andamento ao vivo; fechada a aba, `noite ver` no repositório abre de novo.
 
 ## `executar #N` (sessão da noite, ninguém olhando)
 
@@ -73,6 +76,15 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
    ```
    O `noite.py` só marca a tarefa como feita se o `verificar` dele também passar.
 
+## `ajustar #N` (sessão da noite, tarefa já feita com pendência respondida)
+
+O `noite.py` abre esta sessão quando a tarefa está `feita` e tem `ajuste_pendente: true`: o responsável respondeu uma pendência dela. A tarefa não volta a `pendente` e não refaz a execução nem a revisão.
+
+1. Oriente-se como no `executar` (issue, spec, `respostas` da tarefa em `$NOITE_FILA`, seção da tarefa em `$NOITE_MD`, `git log --oneline -20`), na branch existente da tarefa.
+2. Carregue a skill `time-de-agentes`. Aplique **só** as respostas novas: o que a resposta muda no código vai ao `worker`, com um teste quando muda comportamento; resposta que só confirma a recomendação e não muda código não gera commit. Mudança de doc ou de spec pedida pela resposta vira nota para o corpo do PR, não PR novo.
+3. Resposta que abre decisão nova vira pendência, como no `executar`, e a sessão termina `bloqueada`.
+4. Rode o `verificar` da fila e termine com o bloco `NOITE_STATUS` / `NOITE_RESUMO`. Com `pronto` e o `verificar` em 0, o `noite.py` roda só a sessão `publicar`, sem nova `/pr-reviewer`.
+
 ## `publicar #N` (sessão da noite, depois da revisão)
 
 Roda só quando a fila autoriza `push_branch` e `abrir_pr`, depois da sessão `/pr-reviewer <branch>`.
@@ -84,4 +96,4 @@ Roda só quando a fila autoriza `push_branch` e `abrir_pr`, depois da sessão `/
 
 ## Retomada (o responsável voltou)
 
-O responsável responde no `docs/noite.md`, no campo `Resposta:` de cada pendência. O `noite` recusa enquanto houver pendência sem resposta. Na noite seguinte, o `noite.py` copia as respostas para `respostas` da tarefa e devolve a tarefa à fila; "tirar da fila" e "tentar de novo" são respostas que o script entende.
+O responsável responde no `docs/noite.md`, no campo `Resposta:` de cada pendência. O `noite` recusa enquanto houver pendência sem resposta. Na noite seguinte, o `noite.py` copia as respostas para `respostas` da tarefa e devolve a tarefa à fila; "tirar da fila" e "tentar de novo" são respostas que o script entende. Tarefa já `feita` continua `feita`: ganha `ajuste_pendente` e passa só pelo `ajustar` e pelo `publicar`. As fatias empilhadas em cima dela recebem o ajuste por `git merge` antes da próxima sessão delas.
