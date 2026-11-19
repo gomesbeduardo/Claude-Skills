@@ -420,6 +420,7 @@ class Noite:
         self.provas = {}
         self.cb = {}
         self.tentou_pub = set()
+        self.tentou_aj = set()
         self.noite_id = None
         self.inicio_epoch = time.time()
         self.deslocamento = 0.0
@@ -519,8 +520,13 @@ class Noite:
                 {"pendencia": "P%d" % p["n"], "pergunta": p["pergunta"], "resposta": resp})
             if t["status"] == "desistida" or norm == "tentar de novo":
                 t["tentativas"] = 0
-            if not t.get("publicar_pendente"):
+            if t["status"] == "feita":
+                # R-08: tarefa feita continua feita; a resposta vira um ajuste na branch existente.
+                if not t.get("publicar_pendente"):
+                    t["ajuste_pendente"] = True
+            else:
                 t["status"] = "pendente"
+                t["ajuste_pendente"] = False
         self.salvar()
 
     def cabecalho(self, fim=None):
@@ -692,6 +698,9 @@ class Noite:
 
     # ---- tarefas
     def proxima(self):
+        for t in self.fila["tarefas"]:  # R-08: ajustes antes das tarefas novas
+            if t["status"] == "feita" and t.get("ajuste_pendente") and t["issue"] not in self.tentou_aj:
+                return t
         for t in self.fila["tarefas"]:
             if t["status"] == "feita" and t.get("publicar_pendente") and t["issue"] not in self.tentou_pub:
                 return t
@@ -806,6 +815,9 @@ class Noite:
         t["branch"] = branch
         self.salvar()
         self.checkout(branch, base_ref)
+        if t["status"] == "feita" and t.get("ajuste_pendente"):
+            self.ajustar(t)
+            return
         if t["status"] == "pendente" and not self.conferir_base(t, existia):
             return
         esperas = 0
@@ -830,6 +842,58 @@ class Noite:
             self.tratar(t, res, mudou, n)
         if t["status"] == "feita" and not self.parou:
             self.publicar(t)
+
+    def ajustar(self, t):
+        """R-08: tarefa feita com resposta pendente. Sessão `ajustar` na branch existente, sem mudar o status."""
+        issue = t["issue"]
+        self.tentou_aj.add(issue)
+        esperas = 0
+        while t["status"] == "feita" and t.get("ajuste_pendente") and not self.parou:
+            if self.estourou():
+                return
+            n = self.numero_sessao(issue)
+            antes = self.snapshot()
+            res = self.sessao("/modo-noite ajustar #%s" % issue, issue, "%s-%s" % (issue, n), "ajustar")
+            mudou = antes != self.snapshot()
+            self.wip(issue, n)
+            if self.checar_parada(res, issue):
+                return
+            cb = self.cb.setdefault(issue, {"sem": 0, "sig": {}})
+            if res["is_error"] or res["rc"] == 124 or res["status"] is None:
+                espera = espera_limite(res)
+                if espera is not None and esperas < 5:
+                    esperas += 1
+                    if self.estourou(espera):
+                        return
+                    self.dormir(espera)
+                    continue
+                if res["rc"] == 124:
+                    sig, motivo = "timeout", "a sessão estourou o tempo"
+                elif res["is_error"]:
+                    sig = "%s:%s" % (res["subtype"], (res["result"] or "")[:120])
+                    motivo = "sessão com erro (%s)" % res["subtype"]
+                else:
+                    sig, motivo = "sem-status", "a sessão terminou sem o bloco NOITE_STATUS"
+                self.falha(t, sig, motivo)
+            elif res["status"] == "bloqueada":
+                self.salvar()
+                self.garantir_pendencia_bloqueada(t, res["log"], res["resumo"])
+                return
+            elif res["status"] == "pronto":
+                ok, sig = self.verificar(t, n)
+                if ok:
+                    t["ajuste_pendente"] = False
+                    self.provas[issue] = "`%s`: ok" % t["verificar"]
+                    self.salvar()
+                    self.publicar(t, revisar=False)
+                    return
+                self.falha(t, sig, "o verificar falhou (%s)" % sig)
+            if t["status"] != "feita":
+                return
+            cb["sem"] = 0 if mudou else cb["sem"] + 1
+            if cb["sem"] >= 3:
+                self.desistir(t, "3 sessões seguidas sem mudar nenhum arquivo")
+                return
 
     def falha(self, t, sig, motivo):
         cb = self.cb[t["issue"]]
@@ -893,19 +957,20 @@ class Noite:
         return False, "verificar: " + (linhas[-1][:120] if linhas else "exit %s" % rc)
 
     # ---- publicacao
-    def publicar(self, t):
+    def publicar(self, t, revisar=True):
         issue, branch = t["issue"], t["branch"]
         self.tentou_pub.add(issue)
         if self.aut.get("push_branch") and self.aut.get("abrir_pr"):
-            rev = self.sessao("/pr-reviewer %s" % branch, issue, "revisao-%s" % issue, "revisao")
-            self.wip(issue, "rev")
-            if self.checar_parada(rev, issue):
-                return
-            if rev["is_error"] or rev["rc"] != 0:
-                t["publicar_pendente"] = True
-                self.salvar()
-                self.anotar("A revisão (/pr-reviewer) da #%s falhou; o PR não foi aberto." % issue)
-                return
+            if revisar:  # R-08: depois de ajuste não há nova rodada de /pr-reviewer
+                rev = self.sessao("/pr-reviewer %s" % branch, issue, "revisao-%s" % issue, "revisao")
+                self.wip(issue, "rev")
+                if self.checar_parada(rev, issue):
+                    return
+                if rev["is_error"] or rev["rc"] != 0:
+                    t["publicar_pendente"] = True
+                    self.salvar()
+                    self.anotar("A revisão (/pr-reviewer) da #%s falhou; o PR não foi aberto." % issue)
+                    return
             pub = self.sessao("/modo-noite publicar #%s" % issue, issue, "publicar-%s" % issue, "publicar")
             self.wip(issue, "pub")
             if self.checar_parada(pub, issue):

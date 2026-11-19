@@ -183,12 +183,15 @@ class TestR5LimiteDe5h(Base):
 
 
 class TestR6Retomada(Base):
-    def test_R6_pendencia_respondida_devolve_tarefa_feita_a_pendente(self):
+    def test_R6_pendencia_respondida_em_tarefa_feita_vira_ajuste(self):
+        # spec 002 R-08: antes a tarefa feita voltava a pendente e rodava `executar`; agora segue feita e roda `ajustar`.
         self.a = a = Ambiente([tarefa(12, status="feita", titulo="Saldo")])
         a.escrever_md(md_com([(1, 12, "Saldo", "pode seguir")]))
-        a.cenario({EXEC % 12: [ok(toca={"s.txt": "1"})]})
+        a.cenario({"/modo-noite ajustar #12": [ok(toca={"s.txt": "1"})]})
         a.rodar_py()
-        self.assertEqual(len(a.sessoes(EXEC % 12)), 1)
+        self.assertEqual(len(a.sessoes("/modo-noite ajustar #12")), 1)
+        self.assertEqual(a.sessoes(EXEC % 12), [])
+        self.assertEqual(a.tar(12)["status"], "feita")
         self.assertIn("pode seguir", json.dumps(a.tar(12)["respostas"], ensure_ascii=False))
 
     def test_R6_publicar_bloqueada_gera_pendencia_e_republica_depois_da_resposta(self):

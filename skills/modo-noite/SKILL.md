@@ -15,7 +15,7 @@ Arquivos no projeto, todos fora do git (`.git/info/exclude`):
 
 ## `preparar` (de dia, com o responsável)
 
-1. Leia `docs/noite.md`, se existir. Pendência com `Resposta:` vazio trava a próxima noite: resolva cada uma com o responsável, uma por modal (`AskUserQuestion`), com a sua recomendação primeiro, e escreva a resposta no campo. Só depois siga.
+1. Leia `docs/noite.md`, se existir. Pendência com `Resposta:` vazio trava a próxima noite: resolva cada uma com o responsável, uma por modal (`AskUserQuestion`), com a sua recomendação primeiro, e escreva a resposta no campo. Pendência aceita com teste reduzido vira critério de aceite explícito na issue dona da dívida (ID do teste e o que falta), e dívida sem issue dona ganha issue própria, com o ok do responsável. Só depois siga.
 2. Leia as issues abertas (`gh issue list --state open --limit 50 --json number,title,labels`, sozinho na linha) e o arquivo de estado do projeto. Plano ou spec aprovada que ainda não virou issue passa pela skill `to-issues`.
 3. Monte a fila com o responsável, por modal, uma decisão por pergunta:
    - quais issues entram e em que ordem. A ordem é o trem: cada tarefa vem depois de todas as dependências dela que estão na fila;
@@ -64,6 +64,8 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
    ---
    ```
    O formato é lido por script e falha fechado: o título precisa ser exatamente `### P<n> · #<issue> · <título>`, com o ponto médio `·`. Deixe uma linha em branco antes e depois de `**Resposta:**`, com o campo vazio, e feche a pendência com `---`, para o responsável achar o campo de olho. Escreva `Resposta` só como último campo de uma pendência, nunca em outro lugar do arquivo. Fora desse formato, o `noite` recusa a próxima noite até alguém corrigir o arquivo. Não apague nem reescreva pendência que já existe e mantenha o título `## Pendências (responda no campo Resposta)`.
+
+   **Teste reduzido é dívida com dono.** Se você roda um teste de aceite só em parte (outra tabela, e2e rebaixado para unidade, metade do caso), escreva no teste um comentário `noite-divida: #<issue que completa> <o que falta>` e cite a marca na pendência. A fatia dona só fica `feita` quando a marca some, e quem completa o teste apaga a marca no mesmo commit. Sem issue dona, a pendência pede que se crie uma.
 
    Não tente a mesma ação recusada de outro jeito. Se o resto da tarefa não depende da resposta, siga com ele; se depende, termine com `bloqueada`.
 5. **Nunca, à noite:** presumir regra de negócio; fazer merge; pôr o rótulo `revisado-por-humano`; aprovar PR; mexer em área sensível fora de `areas_sensiveis`; instalar dependência fora de `dependencias`; editar `$NOITE_FILA`; usar `AskUserQuestion`; esperar resposta.
