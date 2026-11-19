@@ -17,6 +17,15 @@ if "merge" in sys.argv[1:] or "--approve" in sys.argv[1:]:
     sys.exit(99)
 if sys.argv[1:3] == ["pr", "view"]:
     # FAKE_GH_PRBASE: JSON {"<n>": "<baseRefName>"}; --jq .baseRefName imprime so o nome.
+    if "state" in sys.argv[1:]:
+        # FAKE_GH_PRSTATE: JSON {"<n>": "MERGED"|"OPEN"|...}; --jq .state imprime so o estado.
+        estados = json.loads(os.environ.get("FAKE_GH_PRSTATE") or "{}")
+        est = estados.get(sys.argv[3] if len(sys.argv) > 3 else "")
+        if est is None:
+            sys.stderr.write("gh falso: PR desconhecido\n")
+            sys.exit(1)
+        sys.stdout.write(est + "\n")
+        sys.exit(0)
     bases = json.loads(os.environ.get("FAKE_GH_PRBASE") or "{}")
     base = bases.get(sys.argv[3] if len(sys.argv) > 3 else "")
     if base is None:

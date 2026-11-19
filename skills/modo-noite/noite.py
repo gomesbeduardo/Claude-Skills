@@ -150,6 +150,72 @@ def buscar_issues(repo):
         return None, "resposta do gh sem JSON válido; não consigo conferir a fila"
 
 
+RE_DIVIDA = re.compile(r"noite-divida:\s*#(\d+)")
+PULAR_DIRS = {".git", "node_modules", ".next", "dist"}
+
+
+def marcas_divida(cwd, ref=None):
+    """R-12: lista (arquivo, linha, issue) das marcas `noite-divida: #N`. Sem ref, varre a árvore de
+    trabalho (git grep, incluindo arquivo novo ainda não rastreado); com ref, varre aquela branch.
+    Se o git grep não servir, anda pelos arquivos pulando .git, node_modules, .next e dist."""
+    achados = []
+    args = ["git", "grep", "-n", "-I", "-e", "noite-divida:"]
+    args += [ref] if ref else ["--untracked"]
+    try:
+        r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is not None and r.returncode in (0, 1):
+        for l in r.stdout.splitlines():
+            if ref and l.startswith(ref + ":"):
+                l = l[len(ref) + 1:]
+            partes = l.split(":", 2)
+            if len(partes) < 3 or not partes[1].isdigit():
+                continue
+            m = RE_DIVIDA.search(partes[2])
+            if m:
+                achados.append((partes[0], int(partes[1]), int(m.group(1))))
+        return achados
+    if ref:
+        return achados
+    for raiz, dirs, nomes in os.walk(cwd):
+        dirs[:] = [d for d in dirs if d not in PULAR_DIRS]
+        for nome in nomes:
+            caminho = os.path.join(raiz, nome)
+            try:
+                with open(caminho, encoding="utf-8") as f:
+                    for i, l in enumerate(f, 1):
+                        m = RE_DIVIDA.search(l)
+                        if m:
+                            achados.append((os.path.relpath(caminho, cwd), i, int(m.group(1))))
+            except (OSError, UnicodeDecodeError):
+                continue
+    return achados
+
+
+def dividas_esquecidas(fila, issues, repo):
+    """R-12: marcas que apontam para issue fechada ou inexistente, no checkout e nas branches da fila."""
+    vistas, erros = set(), []
+    marcas = marcas_divida(repo)
+    for t in fila.get("tarefas") or []:
+        b = t.get("branch") if isinstance(t, dict) else None
+        if not (isinstance(b, str) and b):
+            continue
+        ok = subprocess.run(["git", "rev-parse", "--verify", "-q", "refs/heads/" + b], cwd=repo,
+                            capture_output=True, text=True).returncode == 0
+        if ok:
+            marcas += marcas_divida(repo, b)
+    for arq, lin, n in marcas:
+        if (arq, lin, n) in vistas:
+            continue
+        vistas.add((arq, lin, n))
+        if n not in issues:
+            erros.append("dívida esquecida: %s:%d aponta para a #%d, que não existe" % (arq, lin, n))
+        elif issues[n]["state"] == "CLOSED":
+            erros.append("dívida esquecida: %s:%d aponta para a #%d, fechada" % (arq, lin, n))
+    return erros
+
+
 def validar_fila(fila, issues=None):
     """Puro. Com issues (número -> {state, body}) confere também issue fora da fila, R-02 e R-03."""
     erros = []
@@ -205,7 +271,7 @@ def validar_fila(fila, issues=None):
     return erros
 
 
-def validar_completo(fila):
+def validar_completo(fila, repo=None):
     """Validador único do lançador, do orquestrador e do --validar: busca as issues e valida."""
     erros = validar_fila(fila)
     if not isinstance(fila.get("tarefas"), list) or not fila.get("repo"):
@@ -213,7 +279,10 @@ def validar_completo(fila):
     issues, falha = buscar_issues(fila["repo"])
     if falha:
         return erros + [falha]
-    return validar_fila(fila, issues)
+    erros = validar_fila(fila, issues)
+    if repo:
+        erros += dividas_esquecidas(fila, issues, repo)
+    return erros
 
 
 def validar_cli(repo):
@@ -222,7 +291,7 @@ def validar_cli(repo):
     except (ValueError, OSError) as e:
         print("fila ilegível (docs/noite-fila.json): %s" % e)
         return 1
-    erros = validar_completo(fila)
+    erros = validar_completo(fila, repo)
     if erros:
         print("\n".join(erros))
         return 1
@@ -305,7 +374,7 @@ def preflight(repo):
     except (ValueError, OSError) as e:
         err("fila ilegível (docs/noite-fila.json): %s" % e)
         return 4
-    erros = validar_completo(fila)
+    erros = validar_completo(fila, repo)
     if erros:
         for e in erros:
             err(e)
@@ -777,6 +846,17 @@ class Noite:
         except (OSError, subprocess.TimeoutExpired) as e:
             return subprocess.CompletedProcess(args, 1, "", str(e))
 
+    def base_mergeada(self, atual, base):
+        """Base apagada do remoto: só vale como mergeada se a branch está em origin/<base> ou o PR do pai está MERGED."""
+        if self.existe(atual) and self.contido(atual, "origin/" + base):
+            return True
+        for x in self.fila["tarefas"]:
+            if x.get("branch") == atual and x.get("pr"):
+                r = self.gh("pr", "view", str(x["pr"]), "--json", "state", "--jq", ".state")
+                if r.returncode == 0 and r.stdout.strip() == "MERGED":
+                    return True
+        return False
+
     def religar_prs(self):
         """R-11: PR da fila com base já mergeada em origin/<base> passa a apontar para <base>."""
         base = self.fila["base"]
@@ -792,6 +872,10 @@ class Noite:
             remoto = "origin/" + atual
             existe = self.git("rev-parse", "--verify", "-q", "refs/remotes/" + remoto, check=False).returncode == 0
             if existe and not self.contido(remoto, "origin/" + base):
+                continue
+            if not existe and not self.base_mergeada(atual, base):
+                self.anotar("A base %s do PR #%s sumiu sem merge conhecido; deixei o PR como está." % (
+                    atual, t["pr"]))
                 continue
             r = self.gh("pr", "edit", str(t["pr"]), "--base", base)
             if r.returncode != 0:
@@ -1004,6 +1088,9 @@ class Noite:
             finally:
                 self.matar_grupo(p)
         if rc == 0:
+            for arq, lin, n in marcas_divida(self.wt):
+                if n == t["issue"]:
+                    return False, "dívida aberta: %s:%d" % (arq, lin)
             return True, ""
         linhas = [l for l in ler(log).splitlines() if l.strip()]
         return False, "verificar: " + (linhas[-1][:120] if linhas else "exit %s" % rc)
@@ -1125,7 +1212,7 @@ class Noite:
             print("notificação falhou: " + msg)
 
     def rodar(self):
-        erros = validar_completo(self.fila)
+        erros = validar_completo(self.fila, self.repo)
         if erros:
             for e in erros:
                 err(e)
