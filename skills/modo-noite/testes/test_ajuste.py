@@ -119,7 +119,8 @@ class TestC7Ajuste(Base):
         self.assertFalse(a.tar(11).get("ajuste_pendente"))
 
     def test_c7_feita_com_publicar_pendente_sem_resposta_segue_como_hoje(self):
-        self.a = a = Ambiente([feita_com_pr(publicar_pendente=True)], autorizacoes=AUT)
+        self.a = a = Ambiente([tarefa(11, status="feita", branch="noite/11-tarefa-11", publicar_pendente=True)],
+                              autorizacoes=AUT)  # sem PR aberto: nunca foi publicada nem revisada
         criar_branch(a, "noite/11-tarefa-11", arquivo="f11.txt")
         a.cenario({REV: [{"texto": "revisado"}], PUBLICAR % 11: [{"pr": 38}]})
         a.rodar_py()

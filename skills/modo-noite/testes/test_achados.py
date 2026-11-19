@@ -116,6 +116,26 @@ class TestAchados2358(ValBase):
         self.assertFalse(t["ajuste_pendente"])
         self.assertFalse(t["publicar_pendente"])
 
+    def _ajuste_sem_pr(self, **kw):
+        a = Ambiente([tarefa(11, status="feita", branch=B11, **kw)], autorizacoes=AUT)
+        criar_branch(a, B11, arquivo="f11.txt")
+        a.escrever_md(md_com([(1, 11, "Tarefa 11", "use 2 casas")]))
+        a.cenario({AJUSTAR % 11: [ok(toca={"aj.txt": "1"})], REV11: [{"texto": "revisado"}],
+                   PUBLICAR % 11: [{"texto": "ok", "pr": 38}]})
+        return a
+
+    def test_ajuste_em_tarefa_nunca_revisada_revisa_uma_vez(self):
+        self.a = a = self._ajuste_sem_pr()
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(prompts(a), [AJUSTAR % 11, REV11, PUBLICAR % 11])
+
+    def test_ajuste_em_tarefa_ja_revisada_nao_revisa(self):
+        self.a = a = self._ajuste_sem_pr(revisao_feita=True)
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(prompts(a), [AJUSTAR % 11, PUBLICAR % 11])
+
     def _legado(self, com_relatorio):
         a = Ambiente([tarefa(11, status="feita", branch=B11, publicar_pendente=True)], autorizacoes=AUT)
         criar_branch(a, B11, arquivo="f11.txt")

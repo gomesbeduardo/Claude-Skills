@@ -1113,7 +1113,7 @@ class Noite:
                     t["ajuste_pendente"] = False
                     self.provas[issue] = "`%s`: ok" % t["verificar"]
                     self.salvar()
-                    self.publicar(t, revisar=False)
+                    self.publicar(t, revisar=not self.revisada(t))
                     return
                 self.falha(t, sig, "o verificar falhou (%s)" % sig)
             if t["status"] != "feita" or cb.get("parou"):
@@ -1192,7 +1192,7 @@ class Noite:
     # ---- publicacao
     def revisada(self, t):
         """R-08: a tarefa já teve a revisão final: flag `revisao_feita` ou relatório da pr-reviewer da branch."""
-        if t.get("revisao_feita"):
+        if t.get("revisao_feita") or t.get("pr"):  # PR aberto: o código antigo só publicava depois de revisar
             return True
         b = t.get("branch")
         if not (isinstance(b, str) and b):
