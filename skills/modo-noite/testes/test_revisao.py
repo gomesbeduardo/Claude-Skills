@@ -205,11 +205,14 @@ class TestR6Retomada(Base):
         self.assertTrue(t["publicar_pendente"])
         self.assertIn("· #11 ·", a.md())
         a.escrever_md(a.md().replace("**Resposta:** \n", "**Resposta:** staging\n", 1))
-        a.cenario({EXEC % 11: [ok()], "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
+        # achado 2 (19/11): a resposta em tarefa feita com publicar_pendente roda `ajustar` antes de publicar
+        a.cenario({EXEC % 11: [ok()], "/modo-noite ajustar #11": [ok(toca={"aj.txt": "1"})],
+                   "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
                    "/modo-noite publicar #11": [{"texto": "aberto", "pr": 31}]})
         r = a.rodar_py()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(len(a.sessoes(EXEC % 11)), 1)
+        self.assertEqual(len(a.sessoes("/modo-noite ajustar #11")), 1)
         self.assertEqual(len(a.sessoes("/modo-noite publicar #11")), 2)
         t = a.tar(11)
         self.assertEqual(t["pr"], 31)
