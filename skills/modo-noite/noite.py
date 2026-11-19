@@ -842,6 +842,18 @@ class Noite:
         return (x["status"] == "feita" and isinstance(b, str) and bool(b) and self.existe(b)
                 and not self.contido(b, "origin/" + self.fila["base"]))
 
+    def descartar_ajustes_mergeados(self):
+        """R-08: tarefa feita cuja branch já está em origin/<base> (PR mergeado) não ganha ajuste.
+        A resposta já está em `respostas`; roda depois do fetch, que a retomada ainda não tem."""
+        for t in self.fila["tarefas"]:
+            b = t.get("branch")
+            if (t["status"] == "feita" and t.get("ajuste_pendente") and isinstance(b, str) and b
+                    and self.existe(b) and self.contido(b, "origin/" + self.fila["base"])):
+                t["ajuste_pendente"] = False
+                self.salvar()
+                self.anotar("As respostas da #%d chegaram depois do merge; "
+                            "o que pedir código vira trabalho de dia." % t["issue"])
+
     def ponta_trem(self, t):
         ponta = None
         for x in self.fila["tarefas"]:
@@ -1273,6 +1285,7 @@ class Noite:
     def executar(self):
         self.inibir()
         self.preparar_worktree()
+        self.descartar_ajustes_mergeados()
         self.religar_prs()
         while not self.parou:
             if self.estourou():

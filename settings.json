@@ -222,13 +222,13 @@
     }
   },
   "autoCompactWindow": 400000,
-  "advisorModel": "fable",
   "autoUpdatesChannel": "latest",
   "timeFormat": "auto",
   "theme": "dark",
   "editorMode": "normal",
   "verbose": false,
   "preferredNotifChannel": "auto",
+  "idleCompaction": false,
   "autoContinueAtUsageLimit": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
@@ -260,6 +260,5 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
-  },
-  "idleCompaction": false
+  }
 }

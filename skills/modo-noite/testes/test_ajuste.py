@@ -146,5 +146,35 @@ class TestC7Hooks(HookBase):
         self.assertIn("NOITE_STATUS", r.stdout)
 
 
+class TestMergeadaNaoAjusta(Base):
+    def test_merged_feita_resposta_nao_ajusta(self):
+        self.a = a = Ambiente([feita_com_pr(), tarefa(12, depende_de=[11])], autorizacoes=AUT)
+        criar_branch(a, "noite/11-tarefa-11")  # sem commit novo: já está em origin/staging
+        a.escrever_md(md_com([(1, 11, "Tarefa 11", "use 2 casas")]))
+        a.cenario({AJUSTAR % 11: [ok(toca={"aj.txt": "1"})], PUBLICAR % 11: [{"pr": 38}],
+                   EXEC % 12: [ok(toca={"f12.txt": "1"})]})
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([p for p in prompts(a) if p.endswith(" #11")], [])
+        t = a.tar(11)
+        self.assertEqual(t["status"], "feita")
+        self.assertFalse(t["ajuste_pendente"])
+        self.assertIn("use 2 casas", json.dumps(t["respostas"], ensure_ascii=False))
+        self.assertIn("respostas da #11 chegaram depois do merge; "
+                      "o que pedir código vira trabalho de dia", a.md())
+        self.assertEqual(a.tar(12)["status"], "feita")
+        self.assertEqual(a.git("rev-parse", "noite/12-tarefa-12^"), a.git("rev-parse", "origin/staging"))
+        self.assertNotIn("parte da branch", a.md())
+
+    def test_feita_nao_mergeada_resposta_ainda_ajusta(self):
+        self.a = a = Ambiente([feita_com_pr()], autorizacoes=AUT)
+        criar_branch(a, "noite/11-tarefa-11", arquivo="f11.txt")
+        a.escrever_md(md_com([(1, 11, "Tarefa 11", "use 2 casas")]))
+        a.cenario({AJUSTAR % 11: [ok(toca={"aj.txt": "1"})], PUBLICAR % 11: [{"pr": 38}]})
+        a.rodar_py()
+        self.assertEqual(prompts(a)[0], AJUSTAR % 11)
+        self.assertNotIn("depois do merge", a.md())
+
+
 if __name__ == "__main__":
     unittest.main()
