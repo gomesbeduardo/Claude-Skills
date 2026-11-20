@@ -38,7 +38,7 @@ RE_HTML = re.compile(r"<!--.*?-->", re.S)
 RE_ID = re.compile(r"<!--\s*noite-id:\s*(\S+)\s*-->")
 RE_STATUS = re.compile(r"NOITE_STATUS:\s*(pronto|continuar|bloqueada)")
 RE_RESUMO = re.compile(r"NOITE_RESUMO:\s*(.*)")
-RE_VEREDITO = re.compile(r"PR reviewer \((Opus|Fable)\)[^\n]*\*\*aprovado\*\*", re.I)
+RE_VEREDITO = re.compile(r"PR reviewer \((Opus|Fable)\)[^\n]*\*\*aprovado(?: com ajustes)?\*\*", re.I)
 RE_PR = re.compile(r"NOITE_PR:\s*#?(\d+)")
 
 

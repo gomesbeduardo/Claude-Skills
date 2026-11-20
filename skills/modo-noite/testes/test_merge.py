@@ -58,6 +58,21 @@ class TestMerge(Base):
             self.assertIn("veredito", a.md())
             a.limpar()
 
+    def test_aprovado_com_ajustes_mescla(self):
+        self.a = a = Ambiente([tarefa(11)], autorizacoes=AUT)
+        a.cenario(cena())
+        self.rodar(a, view_=view(body="- PR reviewer (Fable): **aprovado com ajustes**\n"))
+        self.assertEqual([m["argv"] for m in merges(a)], [["pr", "merge", "58", "--merge", "--delete-branch"]])
+        self.assertTrue(a.tar(11)["mergeado"])
+
+    def test_bloqueado_e_dispensado_nao_mesclam(self):
+        for v in ("bloqueado", "dispensado", "reprovado", "aprovado com ressalvas"):
+            self.a = a = Ambiente([tarefa(11)], autorizacoes=AUT)
+            a.cenario(cena())
+            self.rodar(a, view_=view(body="- PR reviewer (Opus): **%s**\n" % v))
+            self.assertEqual(merges(a), [], v)
+            a.limpar()
+
     def test_ci_falhando_nao_mescla_e_nomeia_o_check(self):
         self.a = a = Ambiente([tarefa(11)], autorizacoes=AUT)
         a.cenario(cena())
