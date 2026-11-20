@@ -114,8 +114,8 @@ def parse_pendencias(texto):
     return analisar_md(texto)[0]
 
 
-SUFIXO_REVISOR_OPUS = (" (revisor no Opus em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
-                       "semanal do Fable; use o code-reviewer sem model: fable, effort high)")
+SUFIXO_REVISOR_OPUS = (" (revisor no Opus com esforço médio em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
+                       "semanal do Fable; use o code-reviewer sem model: fable, com effort: medium)")
 
 RE_DEP = re.compile(r"^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*"
                     r"@\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$", re.I)
