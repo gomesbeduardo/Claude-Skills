@@ -219,6 +219,31 @@ class TestR6Retomada(Base):
         self.assertFalse(t["publicar_pendente"])
 
 
+class TestRevisorOpus(Base):
+    SUF = (" (revisor no Opus em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
+           "semanal do Fable; use o code-reviewer sem model: fable, effort high)")
+
+    def _rodar(self, aut, prompt):
+        self.a = a = Ambiente([tarefa(11)], autorizacoes=dict({"push_branch": True, "abrir_pr": True}, **aut))
+        a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})],
+                   prompt: [{"texto": "revisado"}],
+                   "/modo-noite publicar #11": [{"texto": "aberto", "pr": 31}]})
+        a.rodar_py()
+        return a
+
+    def test_revisor_opus_acrescenta_o_sufixo_no_prompt_da_revisao(self):
+        base = "/pr-reviewer noite/11-tarefa-11"
+        a = self._rodar({"revisor_opus": True}, base + self.SUF)
+        self.assertEqual(len(a.sessoes(base + self.SUF)), 1)
+
+    def test_sem_revisor_opus_o_prompt_da_revisao_nao_muda(self):
+        base = "/pr-reviewer noite/11-tarefa-11"
+        a = self._rodar({}, base)
+        self.assertEqual(len(a.sessoes(base)), 1)
+        a = self._rodar({"revisor_opus": False}, base)
+        self.assertEqual(len(a.sessoes(base)), 1)
+
+
 class TestR7Cabecalho(Base):
     def test_R7_nao_trunca_md_reescrito_sem_o_titulo_exato(self):
         self.a = a = Ambiente([tarefa(11)])

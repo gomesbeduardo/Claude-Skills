@@ -114,6 +114,9 @@ def parse_pendencias(texto):
     return analisar_md(texto)[0]
 
 
+SUFIXO_REVISOR_OPUS = (" (revisor no Opus em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
+                       "semanal do Fable; use o code-reviewer sem model: fable, effort high)")
+
 RE_DEP = re.compile(r"^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*"
                     r"@\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$", re.I)
 RE_BLOQ = re.compile(r"^\s*#{2,3}\s+Bloqueada por\s*$", re.I)
@@ -1350,6 +1353,8 @@ class Noite:
             if revisar and not self.revisada(t):  # R-08: sem nova rodada depois de ajuste ou de revisão ok
                 prompt = ("/pr-reviewer base=%s %s" % (base_pr, branch)
                           if base_pr != self.fila["base"] else "/pr-reviewer %s" % branch)
+                if self.aut.get("revisor_opus") is True:
+                    prompt += SUFIXO_REVISOR_OPUS
                 rev = self.sessao(prompt, issue, "revisao-%s" % issue, "revisao", ctx)
                 self.wip(issue, "rev")
                 if self.checar_parada(rev, issue):
