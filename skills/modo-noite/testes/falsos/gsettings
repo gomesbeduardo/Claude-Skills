@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""gsettings falso: registra as chamadas; `get` devolve FAKE_GS_BATTERY / FAKE_GS_AC (padrao suspend)."""
+import json
+import os
+import sys
+
+log = os.environ.get("FAKE_LOG")
+if log:
+    with open(log, "a") as f:
+        f.write(json.dumps({"tool": "gsettings", "argv": sys.argv[1:]}) + "\n")
+if os.environ.get("FAKE_GS_FALHA"):
+    sys.exit(1)
+a = sys.argv[1:]
+if a[:1] == ["get"]:
+    chave = a[2]
+    var = "FAKE_GS_BATTERY" if "battery" in chave else "FAKE_GS_AC"
+    print("'%s'" % os.environ.get(var, "suspend"))
+sys.exit(0)
