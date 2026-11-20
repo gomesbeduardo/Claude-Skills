@@ -486,6 +486,24 @@ def espera_limite(res, agora=None):
     return None
 
 
+def suspenso_total():
+    """Segundos que a máquina passou suspensa desde o boot (BOOTTIME conta o sono; MONOTONIC não)."""
+    arq = os.environ.get("NOITE_TESTE_SUSPENSO_ARQ")
+    if arq:
+        try:
+            return float(ler(arq).strip() or 0)
+        except (OSError, ValueError):
+            return 0.0
+    try:
+        return max(0.0, time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic())
+    except (AttributeError, OSError):
+        return 0.0
+
+
+RE_UNIDADE_CGROUP = re.compile(r"/(claude-noite-[^/]+\.service)$")
+SCHEMA_ENERGIA = "org.gnome.settings-daemon.plugins.power"
+
+
 # ----------------------------------------------------------------- noite
 class Noite:
     def __init__(self, repo):
@@ -508,6 +526,7 @@ class Noite:
         self.noite_id = None
         self.inicio_epoch = time.time()
         self.deslocamento = 0.0
+        self.susp_inicio = suspenso_total()
         self.aut = self.fila.get("autorizacoes") or {}
 
     # ---- util
@@ -533,7 +552,8 @@ class Noite:
         return next((t for t in self.fila["tarefas"] if t["issue"] == issue), None)
 
     def elapsed(self):
-        return time.time() - self.inicio_epoch + self.deslocamento
+        repouso = max(0.0, suspenso_total() - self.susp_inicio)
+        return time.time() - self.inicio_epoch + self.deslocamento - repouso
 
     def estourou(self, extra=0):
         if self.elapsed() + extra >= cfg(self.fila, "teto_noite_horas") * 3600:
@@ -772,12 +792,16 @@ class Noite:
         argv += [str(x) for x in (self.fila.get("claude_args_extra") or [])]
         if os.environ.get("NOITE_TESTE_ECOA_CMD"):
             gravar(os.path.join(self.dir, "ultimo-comando"), " ".join(argv))
+        s0 = suspenso_total()
         rc = self.correr(argv, self.env_sessao(issue, tipo, extra_env), log, log[:-6] + ".err", timeout=teto * 60 + 300)
+        ds = suspenso_total() - s0
         res = parse_log(log)
         res["rc"] = rc
         res["log"] = log
         if rc == 124:
             res["is_error"] = True
+            if ds >= 60:
+                res["repouso_s"] = ds
         return res
 
     def numero_sessao(self, issue):
@@ -1151,6 +1175,12 @@ class Noite:
         issue = t["issue"]
         cb = self.cb.setdefault(issue, {"sem": 0, "sig": {}})
         if res["is_error"] or res["rc"] == 124 or res["status"] is None:
+            if res["rc"] == 124 and res.get("repouso_s") and cb.get("repouso", 0) < 3:
+                cb["repouso"] = cb.get("repouso", 0) + 1
+                self.anotar("A sessão %d da #%s estourou o tempo depois de %d min de repouso da máquina; "
+                            "não conta tentativa e roda de novo com o tempo zerado."
+                            % (n, issue, round(res["repouso_s"] / 60)))
+                return
             if res["rc"] == 124:
                 sig, motivo = "timeout", "a sessão estourou o tempo"
             elif res["is_error"]:
@@ -1265,6 +1295,50 @@ class Noite:
                 self.anotar("O push da branch %s falhou: %s" % (branch, r.stderr.strip()[-300:]))
 
     # ---- ciclo
+    def energia(self):
+        """Desliga o suspender-por-inatividade do GNOME só durante a noite; uma unidade auxiliar restaura."""
+        try:
+            cg = os.environ.get("NOITE_TESTE_CGROUP") or "/proc/self/cgroup"
+            noite_un = None
+            for lin in ler(cg).splitlines():
+                m = RE_UNIDADE_CGROUP.search(lin.strip())
+                if m:
+                    noite_un = m.group(1)
+                    break
+            gs = shutil.which("gsettings")
+            if not noite_un or not gs:
+                return
+            aux = noite_un.replace("claude-noite-", "claude-noite-energia-", 1)
+
+            def rodar(argv):
+                return subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+
+            try:
+                rodar(["systemctl", "--user", "stop", aux])
+            except (OSError, subprocess.SubprocessError):
+                pass
+            orig = {}
+            for chave in ("battery", "ac"):
+                r = rodar([gs, "get", SCHEMA_ENERGIA, "sleep-inactive-%s-type" % chave])
+                if r.returncode != 0 or not r.stdout.strip():
+                    print("aviso: não consegui ler a energia do GNOME; o suspender por inatividade segue ligado")
+                    return
+                orig[chave] = r.stdout.strip().strip("'\"")
+            if all(v == "nothing" for v in orig.values()):
+                return
+            argv = ["systemd-run", "--user", "--collect", "--unit", aux,
+                    "-p", "BindsTo=" + noite_un, "-p", "After=" + noite_un,
+                    "-p", "Type=oneshot", "-p", "RemainAfterExit=yes"]
+            for chave in ("battery", "ac"):
+                argv += ["-p", "ExecStop=%s set %s sleep-inactive-%s-type %s" % (gs, SCHEMA_ENERGIA, chave, orig[chave])]
+            argv += ["/bin/sh", "-c", "%s set %s sleep-inactive-battery-type nothing && %s set %s "
+                     "sleep-inactive-ac-type nothing" % (gs, SCHEMA_ENERGIA, gs, SCHEMA_ENERGIA)]
+            r = rodar(argv)
+            if r.returncode != 0:
+                print("aviso: não consegui desligar o suspender por inatividade: " + r.stderr.strip()[-200:])
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            print("aviso: energia do GNOME não ajustada (%s)" % e)
+
     def inibir(self):
         for what, aviso in (("sleep:idle:handle-lid-switch", None),
                             ("sleep:idle", "aviso: sem o inibidor da tampa; fechar a tampa vai suspender a máquina")):
@@ -1279,8 +1353,10 @@ class Noite:
                 self.filhos.append(p)
                 if aviso:
                     print(aviso)
+                self.energia()
                 return
         print("aviso: não consegui inibir o sono da máquina; ela pode suspender durante a noite")
+        self.energia()
 
     def executar(self):
         self.inibir()
@@ -1369,8 +1445,12 @@ class Noite:
         os.makedirs(os.path.join(self.dir, "logs"), exist_ok=True)
         if mesma and ini.get("noite_id") == self.noite_id:
             self.inicio_epoch = ini["epoch"]
+            if ini.get("susp") is not None:
+                self.susp_inicio = float(ini["susp"])
         else:
-            gravar(marca, json.dumps({"noite_id": self.noite_id, "epoch": self.inicio_epoch}))
+            self.susp_inicio = suspenso_total()
+            gravar(marca, json.dumps({"noite_id": self.noite_id, "epoch": self.inicio_epoch,
+                                      "susp": self.susp_inicio}))
         gravar(os.path.join(self.dir, "lock"), json.dumps({
             "pid": os.getpid(), "unidade": self.unidade, "noite_id": self.noite_id,
             "inicio": datetime.datetime.fromtimestamp(self.inicio_epoch).isoformat(timespec="seconds")}))

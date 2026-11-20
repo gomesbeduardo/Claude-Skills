@@ -46,6 +46,10 @@ idx = int(open(arq).read()) if os.path.exists(arq) else 0
 open(arq, "w").write(str(idx + 1))
 p = passos[min(idx, len(passos) - 1)]
 
+if p.get("suspende"):
+    arq_susp = os.environ["NOITE_TESTE_SUSPENSO_ARQ"]
+    atual = float(open(arq_susp).read() or 0) if os.path.exists(arq_susp) else 0.0
+    open(arq_susp, "w").write(str(atual + float(p["suspende"])))
 if p.get("sleep"):
     import time
     time.sleep(float(p["sleep"]))
