@@ -38,6 +38,7 @@ RE_HTML = re.compile(r"<!--.*?-->", re.S)
 RE_ID = re.compile(r"<!--\s*noite-id:\s*(\S+)\s*-->")
 RE_STATUS = re.compile(r"NOITE_STATUS:\s*(pronto|continuar|bloqueada)")
 RE_RESUMO = re.compile(r"NOITE_RESUMO:\s*(.*)")
+RE_VEREDITO = re.compile(r"PR reviewer \((Opus|Fable)\)[^\n]*\*\*aprovado\*\*", re.I)
 RE_PR = re.compile(r"NOITE_PR:\s*#?(\d+)")
 
 
@@ -520,6 +521,7 @@ class Noite:
         self.provas = {}
         self.cb = {}
         self.tentou_pub = set()
+        self.notas_merge = set()
         self.tentou_aj = set()
         self.removidas = set()
         self.conflitos_trem = set()
@@ -653,6 +655,8 @@ class Noite:
                   "| Issue | Status | Branch | PR | Base do PR | Prova |", "|---|---|---|---|---|---|"]
         for t in self.fila["tarefas"]:
             pr = "#%s" % t["pr"] if t.get("pr") else ""
+            if pr and t.get("mergeado"):
+                pr += " (mesclado)"
             base_pr = (t.get("pr_base") or self.fila["base"]) if t.get("pr") else ""
             linhas.append("| #%s | %s | %s | %s | %s | %s |" % (
                 t["issue"], t["status"], t.get("branch") or "", pr, base_pr, self.provas.get(t["issue"], "")))
@@ -996,6 +1000,94 @@ class Noite:
             self.anotar("A base do PR #%s mudou de %s para %s (gh pr edit %s --base %s); %s já foi mergeada." % (
                 t["pr"], atual, base, t["pr"], base, atual))
 
+    def nota_merge(self, t, razao, texto):
+        """Uma nota por tarefa e motivo, para o laço não repetir a linha."""
+        chave = (t["issue"], razao)
+        if chave in self.notas_merge:
+            return
+        self.notas_merge.add(chave)
+        self.anotar(texto)
+
+    def checks_pr(self, pr):
+        """Devolve (lista de checks, erro). gh sai com 8 quando há check pendente, mas ainda imprime o JSON."""
+        r = self.gh("pr", "checks", str(pr), "--json", "name,bucket")
+        try:
+            return json.loads(r.stdout), None
+        except (ValueError, TypeError):
+            if "no checks" in ((r.stderr or "") + (r.stdout or "")).lower():
+                return [], None
+            return None, (r.stderr or r.stdout or "").strip()[-200:]
+
+    def mesclar(self, t):
+        """Merge automático (autorizacoes.merge_automatico): só com veredito aprovado, CI verde e base = base da fila."""
+        if not self.aut.get("merge_automatico") or not t.get("pr") or t.get("mergeado"):
+            return
+        if t.get("risco") not in RISCOS:
+            return
+        pr, base = t["pr"], self.fila["base"]
+        r = self.gh("pr", "view", str(pr), "--json", "state,baseRefName,body,headRefOid,isDraft")
+        try:
+            info = json.loads(r.stdout)
+        except (ValueError, TypeError):
+            self.nota_merge(t, "view", "Não mesclei o PR #%s: não consegui ler o PR (%s)." % (
+                pr, (r.stderr or "").strip()[-200:]))
+            return
+        if info.get("state") == "MERGED":
+            t["mergeado"] = True
+            self.salvar()
+            return
+        if info.get("state") != "OPEN":
+            return
+        if info.get("isDraft"):
+            self.nota_merge(t, "draft", "Não mesclei o PR #%s: está como rascunho." % pr)
+            return
+        if info.get("baseRefName") != base:
+            self.nota_merge(t, "base:%s" % info.get("baseRefName"), "Não mesclei o PR #%s: a base é %s, não %s." % (
+                pr, info.get("baseRefName"), base))
+            return
+        m = RE_VEREDITO.search(info.get("body") or "")
+        if not m:
+            self.nota_merge(t, "veredito", "Não mesclei o PR #%s: o corpo não tem o veredito aprovado do revisor "
+                                           "(Opus ou Fable)." % pr)
+            return
+        modelo = m.group(1)
+        espera = 0
+        while True:
+            checks, erro = self.checks_pr(pr)
+            if checks is None:
+                self.nota_merge(t, "checks", "Não mesclei o PR #%s: não consegui ler os checks (%s)." % (pr, erro))
+                return
+            ruins = [c.get("name", "?") for c in checks if c.get("bucket") in ("fail", "cancel")]
+            if ruins:
+                self.nota_merge(t, "ci", "Não mesclei o PR #%s: CI falhou em %s." % (pr, ", ".join(ruins)))
+                return
+            if not any(c.get("bucket") == "pending" for c in checks):
+                break
+            if espera >= 20 * 60:
+                self.nota_merge(t, "ci-pendente", "Não mesclei o PR #%s: o CI seguiu pendente após 20 min." % pr)
+                return
+            self.dormir(30)
+            espera += 30
+        r = self.gh("pr", "merge", str(pr), "--merge", "--delete-branch")
+        if r.returncode != 0:
+            self.nota_merge(t, "merge", "O merge do PR #%s falhou: %s" % (pr, (r.stderr or "").strip()[-300:]))
+            return
+        t["mergeado"] = True
+        self.salvar()
+        self.anotar("PR #%s da #%s mesclado na %s (veredito %s aprovado, CI verde)." % (pr, t["issue"], base, modelo))
+        self.git("fetch", "origin", check=False)
+        self.religar_prs()
+
+    def mesclar_abertas(self):
+        if not self.aut.get("merge_automatico"):
+            return
+        for t in self.fila["tarefas"]:
+            if t["status"] == "feita" and t.get("pr") and not t.get("mergeado"):
+                try:
+                    self.mesclar(t)
+                except Exception as e:  # noqa: BLE001 - a noite nunca cai por causa do merge
+                    self.nota_merge(t, "erro", "O merge do PR #%s falhou: %s" % (t["pr"], str(e)[-200:]))
+
     def dependencias_total(self, t):
         vistas, fila = [], list(t.get("depende_de") or [])
         while fila:
@@ -1289,6 +1381,8 @@ class Noite:
                 t["pr"] = int(m[-1])
                 t["pr_base"] = base_pr
             self.salvar()
+            if t.get("pr"):
+                self.mesclar_abertas()
         elif self.aut.get("push_branch"):
             r = self.git("push", "-u", "origin", branch, check=False)
             if r.returncode != 0:
@@ -1366,6 +1460,7 @@ class Noite:
         while not self.parou:
             if self.estourou():
                 break
+            self.mesclar_abertas()
             t = self.proxima()
             if not t:
                 restam = [x for x in self.fila["tarefas"] if x["status"] == "pendente"]

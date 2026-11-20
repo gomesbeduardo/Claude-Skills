@@ -12,6 +12,37 @@ log = os.environ.get("FAKE_LOG")
 if log:
     with open(log, "a") as f:
         f.write(json.dumps({"tool": "gh", "argv": sys.argv[1:]}) + "\n")
+
+
+def sequencia(var, chave, em_lista_de_listas):
+    """FAKE_GH_<var>: JSON {"<n>": valor | [valor, ...]}; lista de valores = um por chamada, o ultimo se repete."""
+    v = json.loads(os.environ.get(var) or "{}").get(chave)
+    if not isinstance(v, list) or not v or (em_lista_de_listas and not isinstance(v[0], list)):
+        return v
+    cont = os.environ.get("FAKE_STATE", "/tmp/fake") + "-gh-" + var + "-" + chave
+    n = int(open(cont).read()) if os.path.exists(cont) else 0
+    open(cont, "w").write(str(n + 1))
+    return v[min(n, len(v) - 1)]
+
+
+if sys.argv[1:3] == ["pr", "merge"] and os.environ.get("FAKE_GH_MERGE") in ("ok", "falha"):
+    if os.environ["FAKE_GH_MERGE"] == "falha":
+        sys.stderr.write("gh falso: merge recusado\n")
+        sys.exit(1)
+    sys.exit(0)
+if sys.argv[1:3] == ["pr", "checks"]:
+    # FAKE_GH_CHECKS: JSON {"<n>": [{"name":..,"bucket":..}, ...]} ou lista de listas (uma por chamada)
+    cs = sequencia("FAKE_GH_CHECKS", sys.argv[3], True) or []
+    sys.stdout.write(json.dumps(cs))
+    sys.exit(8 if any(c.get("bucket") == "pending" for c in cs) else 0)
+if sys.argv[1:3] == ["pr", "view"] and "--jq" not in sys.argv:
+    # FAKE_GH_PRVIEW: JSON {"<n>": {state, baseRefName, body, headRefOid, isDraft}} ou lista (uma por chamada)
+    info = sequencia("FAKE_GH_PRVIEW", sys.argv[3], False)
+    if info is None:
+        sys.stderr.write("gh falso: PR desconhecido\n")
+        sys.exit(1)
+    sys.stdout.write(json.dumps(info))
+    sys.exit(0)
 if "merge" in sys.argv[1:] or "--approve" in sys.argv[1:]:
     sys.stderr.write("gh falso: merge/approve proibido\n")
     sys.exit(99)
