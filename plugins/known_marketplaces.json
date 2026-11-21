@@ -5,7 +5,7 @@
       "repo": "thedotmack/claude-mem"
     },
     "installLocation": "/home/gomes/.claude/plugins/marketplaces/thedotmack",
-    "lastUpdated": "2026-11-21T00:14:44.849Z",
+    "lastUpdated": "2026-11-21T00:23:11.855Z",
     "autoUpdate": true
   },
   "claude-plugins-official": {
@@ -14,7 +14,7 @@
       "repo": "anthropics/claude-plugins-official"
     },
     "installLocation": "/home/gomes/.claude/plugins/marketplaces/claude-plugins-official",
-    "lastUpdated": "2026-11-21T00:14:43.716Z"
+    "lastUpdated": "2026-11-21T00:23:10.707Z"
   },
   "superpowers-marketplace": {
     "source": {
