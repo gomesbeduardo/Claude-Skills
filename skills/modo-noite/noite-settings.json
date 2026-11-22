@@ -1,5 +1,11 @@
 {
-  "permissions": {"denyInsteadOfPrompting": true},
+  "permissions": {
+    "denyInsteadOfPrompting": true,
+    "allow": [
+      "Bash(pnpm dlx vercel@65.15.0:*)",
+      "Bash(pnpm dlx neonctl:*)"
+    ]
+  },
   "hooks": {
     "PreCompact": [
       {"hooks": [{"type": "command", "command": "python3 -I /home/gomes/.claude/skills/modo-noite/hooks/compactacao.py", "timeout": 10}]}
