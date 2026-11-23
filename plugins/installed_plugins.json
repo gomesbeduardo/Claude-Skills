@@ -14,11 +14,11 @@
     "vercel@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/vercel/0.50.0",
-        "version": "0.50.0",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/vercel/0.56.0",
+        "version": "0.56.0",
         "installedAt": "2026-07-01T21:55:28.839Z",
-        "lastUpdated": "2026-09-22T19:47:40.917Z",
-        "gitCommitSha": "882e66c2698689324c341b7bb8fd8beb92c27bf6"
+        "lastUpdated": "2026-11-23T23:06:27.962Z",
+        "gitCommitSha": "50af4780eed8b2f69bc2290d20c670744f1e739c"
       }
     ],
     "superpowers@superpowers-marketplace": [
@@ -84,11 +84,11 @@
     "playwright@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/65adb96f26de",
-        "version": "65adb96f26de",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/7b7a29e0458e",
+        "version": "7b7a29e0458e",
         "installedAt": "2026-11-04T12:29:54.653Z",
-        "lastUpdated": "2026-11-23T15:13:56.299Z",
-        "gitCommitSha": "65adb96f26deb662f6a993f74347d0ccd1a61a52"
+        "lastUpdated": "2026-11-23T23:06:21.516Z",
+        "gitCommitSha": "7b7a29e0458e3fd9417b0f46e403843b52958a83"
       }
     ]
   }
