@@ -1,4 +1,5 @@
 {
+  "availableModels": ["opus", "sonnet"],
   "permissions": {
     "denyInsteadOfPrompting": true,
     "allow": [

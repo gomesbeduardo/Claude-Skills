@@ -6,9 +6,9 @@ argument-hint: "preparar | executar #N | ajustar #N | publicar #N"
 
 # Modo noite
 
-O orquestrador `noite.py` abre uma sessão `claude -p` nova por tarefa da fila, confere o resultado pelo `verificar` e anota em `docs/noite.md` o que depende do responsável. Critérios: `SPEC.md`, `SPEC-002-trem-com-pulo.md` e `SPEC-003-noite-enxuta.md`, nesta pasta.
+O orquestrador `noite.py` abre uma sessão `claude -p` nova por tarefa da fila (Sonnet, teto de US$ 10 por sessão), confere pelo `verificar` e anota em `docs/noite.md` o que depende do responsável. Critérios: `SPEC.md` e `SPEC-002` a `SPEC-004`, nesta pasta.
 
-Arquivos no projeto, fora do git: `docs/noite-fila.json` (fila e autorizações; só o `noite.py` muda o `status`), `docs/noite.md` (relatório e pendências com `Resposta:`) e `.noite/` (handoffs, lock, e em `noites/<id>/` logs e temporários).
+Fora do git: `docs/noite-fila.json` (fila e autorizações; só o `noite.py` muda o `status`), `docs/noite.md` (relatório e pendências) e `.noite/` (handoffs, resumos, lock, e em `noites/<id>/` logs, temporários e o `settings.json` da noite).
 
 ## `preparar` (de dia, com o responsável)
 
@@ -16,27 +16,23 @@ Leia `PREPARAR.md`, nesta pasta, e siga-o. A sessão da noite não lê esse arqu
 
 ## `executar #N` (sessão da noite, ninguém olhando)
 
-O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE_TMP`, `NOITE_ISSUE`, `NOITE_WORKTREE` e `NOITE_HANDOFF`. A sessão roda na worktree da noite, na branch da tarefa, sem servidor MCP. A sessão principal não lê imagem nem arquivo acima de 40 KB sem `offset` e `limit`: leitura grande vai para um subagente.
+O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE_TMP`, `NOITE_ISSUE`, `NOITE_WORKTREE` e `NOITE_HANDOFF`. A sessão roda na worktree da noite, na branch da tarefa, sem MCP. Imagem ou arquivo acima de 40 KB só com `offset` e `limit`: leitura grande vai para um subagente.
 
 1. **Orientação, nesta ordem, antes de qualquer mudança:**
-   1. a issue #N (`gh issue view N --json title,body,comments --jq '.title, .body, (.comments[]|.body)'`, sozinho na linha);
-   2. a spec da tarefa, só as seções que a issue cita;
-   3. `contexto` e a entrada da tarefa em `$NOITE_FILA`, sem ler a fila inteira. Valem como contrato: `jq --argjson n "$NOITE_ISSUE" '{contexto, tarefa: (.tarefas[] | select(.issue == $n))}' "$NOITE_FILA"`;
-   4. `$NOITE_HANDOFF`, se existir;
+   1. `.noite/resumo-<N>.md` (em `$NOITE_DIR`) e `$NOITE_HANDOFF`, se existirem. Com o resumo, não releia issue nem spec inteiras: volte à spec só pelos trechos que ele cita (arquivo e linha). Pule os itens 2 a 4;
+   2. a issue #N (`gh issue view N --json title,body,comments --jq '.title, .body, (.comments[]|.body)'`, sozinho na linha);
+   3. a spec da tarefa, só as seções que a issue cita;
+   4. `contexto` e a entrada da tarefa em `$NOITE_FILA`, sem ler a fila inteira: `jq --argjson n "$NOITE_ISSUE" '{contexto, tarefa: (.tarefas[] | select(.issue == $n))}' "$NOITE_FILA"`;
    5. a seção da tarefa em `$NOITE_MD`;
    6. `git log --oneline -20`.
 
-   Depois rode os testes que já passavam, para saber se a base está verde.
-2. **Carregue a skill `time-de-agentes` (ferramenta Skill) antes de qualquer trabalho e siga-a como de dia.** Critérios de aceite primeiro, `explorer` para leitura ampla, `researcher` para doc externa, código só pelo `worker` com TDD e brief em inglês, `spec-writer` no Fable para spec de regra, cálculo ou dado. Advisor só se `advisor_fable` estiver ligado. A noite troca três coisas:
+   **Resumo da tarefa.** Sem resumo, esta é a 1ª sessão: depois dos itens 2 a 4, grave `.noite/resumo-<N>.md` com os critérios de aceite e o ID de cada teste, os trechos da spec que valem (citados, com arquivo e linha), os arquivos que a fatia toca e as decisões das `respostas`. Antes de trabalho novo, rode só os testes de aceite já escritos (os IDs do resumo) para ver o que ficou quebrado; sem resumo, os testes que já passavam.
+2. **Carregue a skill `time-de-agentes` (ferramenta Skill) antes de qualquer trabalho e siga-a como de dia.** Critérios de aceite primeiro, `explorer` para leitura ampla, `researcher` para doc externa, código só pelo `worker` com TDD e brief em inglês, `spec-writer` no Fable para spec de regra, cálculo ou dado. O brief do `worker` traz o caminho e o intervalo de linhas de cada arquivo que ele vai mexer (do resumo ou do `explorer`), para ele não ler arquivo inteiro. Sem advisor. A noite troca três coisas:
    - pergunta por modal (`AskUserQuestion`) vira pendência no `$NOITE_MD`;
-   - aprovação do responsável não existe: a spec já chega aprovada pela fila, e o que precisaria de aprovação nova vira pendência;
-   - a revisão final e o PR não são desta sessão: o orquestrador abre `/pr-reviewer` e `publicar` em sessões novas.
-3. **Contexto curto.** A sessão principal delega ao `explorer` ou ao `worker` a leitura de seção grande de spec, diff e screenshot, e recebe só o resumo. Confira o diff do worker com `git diff --stat` e leia só os trechos que importam. Arquivo temporário e comando com saída longa vão para `$NOITE_TMP`, e só o fim entra na conversa:
-   ```
-   comando > "$NOITE_TMP/<nome>.log" 2>&1; tail -20 "$NOITE_TMP/<nome>.log"
-   ```
-   Não releia arquivo grande; use `grep`. Não recapitule.
-4. **A noite nunca espera nem pergunta.** Dúvida de regra, escolha que a spec não cobre ou ação recusada pelo classificador ou por um hook vira uma pendência em `$NOITE_MD`, na seção `## Pendências (responda no campo Resposta)`, com o próximo número livre, e a sessão continua com tudo o que não depende dela. Termina `bloqueada` só quando nada mais da tarefa pode andar sem a resposta.
+   - aprovação do responsável não existe: a spec chega aprovada pela fila, e o que pediria aprovação nova vira pendência;
+   - revisão final e PR não são desta sessão: o orquestrador abre `/pr-reviewer` e `publicar`.
+3. **Contexto curto.** Leitura grande de spec, diff e screenshot vai ao `explorer` ou ao `worker`; do diff do worker, `git diff --stat` e só os trechos que importam. Temporário e saída longa vão para `$NOITE_TMP`, e só o fim entra na conversa: `comando > "$NOITE_TMP/x.log" 2>&1; tail -20 "$NOITE_TMP/x.log"`. Use `grep`, não releia arquivo grande, não recapitule.
+4. **A noite nunca espera nem pergunta.** Dúvida de regra, escolha que a spec não cobre ou ação recusada pelo classificador ou por hook vira pendência em `$NOITE_MD`, em `## Pendências (responda no campo Resposta)`, com o próximo número livre, e a sessão segue no que não depende dela. Termina `bloqueada` só quando nada mais anda sem a resposta.
    ```
    ### P<n> · #N · <título curto>
    Pergunta: <a decisão, em uma frase>
@@ -48,37 +44,36 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
 
    ---
    ```
-   O formato é lido por script e falha fechado: o título é exatamente `### P<n> · #<issue> · <título>`, com o ponto médio `·`. Deixe uma linha em branco antes e depois de `**Resposta:**`, com o campo vazio, e feche com `---`. `Resposta` é sempre o último campo. Não apague nem reescreva pendência existente.
+   O formato é lido por script e falha fechado: título exato `### P<n> · #<issue> · <título>` (ponto médio `·`), linha em branco antes e depois de `**Resposta:**` (campo vazio, sempre o último), fecha com `---`. Não apague nem reescreva pendência existente.
 
-   **Teste reduzido é dívida com dono.** Se um teste de aceite roda só em parte (outra tabela, e2e rebaixado para unidade), escreva nele `noite-divida: #<issue que completa> <o que falta>` e cite a marca na pendência. A fatia dona só fica `feita` quando a marca some; quem completa o teste a apaga no mesmo commit. Sem issue dona, a pendência pede que se crie uma. Não tente a mesma ação recusada de outro jeito.
-5. **Nunca, à noite:** presumir regra de negócio; fazer merge (salvo `merge_automatico`, feito pelo orquestrador); pôr o rótulo `revisado-por-humano`; aprovar PR; mexer em área sensível fora de `areas_sensiveis`; instalar dependência fora de `dependencias`; editar `$NOITE_FILA`; usar `AskUserQuestion`; esperar resposta.
-6. **Commit a cada marco** na branch da tarefa, em Conventional Commits, em português, com o trailer de sempre. Push e PR não são desta sessão.
-7. **Contexto longo.** Na 2ª compactação o hook avisa: pare, escreva `$NOITE_HANDOFF` (estado, arquivos, o que falta, tentativas que falharam, próximo passo) e termine com `continuar`.
-8. **Fechamento.** Antes de `pronto`, rode o `verificar` da fila e confira cada critério de aceite da issue. A última mensagem termina com:
+   **Teste reduzido é dívida com dono.** Se um teste de aceite roda só em parte (outra tabela, e2e rebaixado para unidade), escreva nele `noite-divida: #<issue que completa> <o que falta>` e cite a marca na pendência. A fatia dona só fica `feita` quando a marca some; quem completa o teste a apaga no mesmo commit. Sem issue dona, a pendência pede que se crie uma. Não tente de outro jeito a ação recusada.
+5. **Nunca, à noite:** presumir regra de negócio; fazer merge (salvo `merge_automatico`, do orquestrador); pôr `revisado-por-humano`; aprovar PR; mexer em área sensível fora de `areas_sensiveis`; instalar dependência fora de `dependencias`; editar `$NOITE_FILA`; usar `AskUserQuestion`; esperar resposta.
+6. **Commit a cada marco** na branch da tarefa, em Conventional Commits em português, com o trailer de sempre. Push e PR não são desta sessão.
+7. **Contexto longo.** Na 2ª compactação o hook avisa: escreva `$NOITE_HANDOFF` (estado, arquivos, o que falta, tentativas que falharam, próximo passo) e termine com `continuar`.
+8. **Fechamento.** Antes de `pronto`, rode o `verificar` e confira cada critério de aceite da issue. A última mensagem termina com:
    ```
    NOITE_STATUS: pronto | continuar | bloqueada
    NOITE_RESUMO: <uma linha: o que ficou feito ou o que trava>
    ```
-   O `noite.py` só marca a tarefa como feita se o `verificar` dele também passar.
+   O `noite.py` só marca `feita` se o `verificar` dele também passar.
 
 ## `ajustar #N` (tarefa já feita com pendência respondida)
 
-O `noite.py` abre esta sessão quando a tarefa está `feita` com `ajuste_pendente: true`: o responsável respondeu uma pendência dela. Não refaz a execução nem a revisão.
-
-1. Oriente-se como no `executar`, na branch existente da tarefa.
-2. Carregue a skill `time-de-agentes`. Aplique só as respostas novas: o que muda no código vai ao `worker`, com teste quando muda comportamento; resposta que só confirma a recomendação não gera commit.
-3. As regras 3 a 5 do `executar` valem aqui. Resposta que abre decisão nova vira pendência.
-4. Rode o `verificar` e termine com o bloco `NOITE_STATUS` / `NOITE_RESUMO`. Com `pronto` e o `verificar` em 0, o `noite.py` roda só a sessão `publicar`.
+Abre quando a tarefa está `feita` com `ajuste_pendente: true`: o responsável respondeu uma pendência dela. 
+1. Oriente-se como no `executar`, na branch da tarefa.
+2. Carregue `time-de-agentes`. Aplique só as respostas novas: o que muda no código vai ao `worker`, com teste se muda comportamento; resposta que só confirma a recomendação não gera commit.
+3. As regras 3 a 5 do `executar` valem aqui. Decisão nova vira pendência.
+4. Rode o `verificar` e termine com `NOITE_STATUS` / `NOITE_RESUMO`. Com `pronto` e `verificar` em 0, o `noite.py` roda só o `publicar`.
 
 ## `publicar #N` (depois da revisão)
 
-Roda só quando a fila autoriza `push_branch` e `abrir_pr`, depois da sessão `/pr-reviewer <branch>`.
+Só com `push_branch` e `abrir_pr` autorizados, depois do `/pr-reviewer <branch>`.
 
 1. Leia o relatório mais recente da branch em `$(git rev-parse --path-format=absolute --git-common-dir)/pr-reviewer/`.
-2. Carregue a skill `time-de-agentes`. Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; você confere pelo diff e roda o `verificar`. Sem nova rodada de revisão. Achado que exige decisão do responsável vira pendência e o PR não é aberto (`bloqueada`).
-3. Carregue as skills `review-pr` e `forja` e abra o PR seguindo a `review-pr` a partir do passo do corpo. Um PR por fatia. A base do PR é `$NOITE_PR_BASE`: a base da fila, ou a branch da fatia de baixo quando esta saiu dela e ela não foi mergeada (PR empilhado). No PR empilhado, a primeira linha do corpo é "Empilhado sobre #<PR da fatia de baixo>: faça o merge daquele antes." Achado baixo entra como recomendação. Nunca merge, nunca `revisado-por-humano`.
+2. Carregue a skill `time-de-agentes`. Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; confira pelo diff e rode o `verificar`. Sem nova rodada de revisão. Achado que pede decisão do responsável vira pendência e o PR não abre (`bloqueada`).
+3. Carregue as skills `review-pr` e `forja` e abra o PR seguindo a `review-pr` a partir do passo do corpo. Um PR por fatia, com base em `$NOITE_PR_BASE` (a da fila, ou a branch da fatia de baixo ainda não mergeada: PR empilhado, e a primeira linha do corpo é "Empilhado sobre #<PR da fatia de baixo>: faça o merge daquele antes."). Achado baixo entra como recomendação. Nunca merge, nunca `revisado-por-humano`.
 4. Termine com `NOITE_STATUS: pronto`, `NOITE_PR: <número>` e `NOITE_RESUMO`.
 
 ## Retomada (o responsável voltou)
 
-O responsável responde no `docs/noite.md`, no campo `Resposta:`. Pendência sem resposta não impede a noite: só as tarefas que dependem dela ficam paradas. Na noite seguinte o `noite.py` copia as respostas para `respostas` da tarefa; "tirar da fila" e "tentar de novo" são respostas que o script entende. Tarefa `feita` ganha `ajuste_pendente` e passa só pelo `ajustar` e pelo `publicar`.
+O responsável responde no `Resposta:` do `docs/noite.md`. Pendência sem resposta só para as tarefas que dependem dela. Na noite seguinte o `noite.py` copia as respostas para `respostas` da tarefa ("tirar da fila" e "tentar de novo" ele entende). Tarefa `feita` ganha `ajuste_pendente` e passa só pelo `ajustar` e pelo `publicar`.

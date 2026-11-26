@@ -72,7 +72,7 @@ def nome_unidade(projeto):
 
 def cfg(fila, chave):
     padrao = {"teto_noite_horas": 9, "teto_sessao_min": 90, "teto_turnos": 150, "tentativas_max": 3,
-              "teto_sessoes_tarefa": 4}
+              "teto_sessoes_tarefa": 4, "teto_usd_sessao": 10}
     return fila.get(chave, padrao[chave])
 
 
@@ -121,7 +121,9 @@ ARQUIVO_FILA = "fila-arquivo.json"
 # spec 003 R-11: o que a limpeza nunca apaga, mesmo velho. Raiz da .noite/: qualquer .json ou .env*
 # também é protegido, salvo as exceções explícitas da lista de apagáveis (noite-fila-antes-*).
 PROTEGIDOS = {"google-oauth.json", "pnpm-store", "cache", "xdg-cache", "lock", "noite-inicio.json", ARQUIVO_FILA}
-RE_HANDOFF = re.compile(r"^handoff-(\d+)\.md$")
+RE_HANDOFF = re.compile(r"^(?:handoff|resumo)-(\d+)\.md$")  # spec 004 R-06: o resumo some junto com o handoff
+ARGS_PROIBIDOS = {"--model", "--effort", "--advisor"}
+MANTER_SKILLS = {"modo-noite", "time-de-agentes", "review-pr", "pr-reviewer", "forja", "tdd", "stop-slop"}
 RE_RELATORIO = re.compile(r"^noite-.+\.md$")
 IDADE_MAX_DIAS = 14
 NOITES_GUARDADAS = 3
@@ -152,7 +154,43 @@ def carregar_arquivadas(repo):
 
 
 SUFIXO_REVISOR_OPUS = (" (revisor no Opus com esforço médio em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
-                       "semanal do Fable; use o code-reviewer sem model: fable, com effort: medium)")
+                       "semanal do Fable; use o code-reviewer com model: opus, com effort: medium)")
+
+
+def listar_skills(raiz):
+    try:
+        return sorted(n for n in os.listdir(raiz) if os.path.isfile(os.path.join(raiz, n, "SKILL.md")))
+    except OSError:
+        return []
+
+
+def skills_de_plugins(instalados):
+    """Spec 004 R-05: nomes `plugin:skill` das skills dos plugins instalados (installed_plugins.json)."""
+    try:
+        plugins = json.loads(ler(instalados) or "{}").get("plugins") or {}
+    except (ValueError, AttributeError):
+        return []
+    nomes = []
+    for chave, itens in plugins.items():
+        for it in itens if isinstance(itens, list) else []:
+            if isinstance(it, dict) and isinstance(it.get("installPath"), str):
+                nomes += ["%s:%s" % (chave.split("@")[0], n)
+                          for n in listar_skills(os.path.join(it["installPath"], "skills"))]
+    return nomes
+
+
+def gerar_settings(base, raizes_user, raiz_repo, plugins):
+    """Spec 004 R-05: settings da noite = noite-settings.json + skillOverrides "off" para toda skill que a
+    noite não usa. Ficam ligadas as de MANTER_SKILLS e todas as do projeto."""
+    cfg = json.loads(json.dumps(base))
+    do_projeto = set(listar_skills(raiz_repo))
+    todas = {n for r in raizes_user for n in listar_skills(r)} | set(plugins)
+    ov = dict(cfg.get("skillOverrides") or {})
+    for n in sorted(todas):
+        if n not in MANTER_SKILLS and n not in do_projeto:
+            ov[n] = "off"
+    cfg["skillOverrides"] = ov
+    return cfg
 
 RE_DEP = re.compile(r"^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*"
                     r"@\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$", re.I)
@@ -270,6 +308,14 @@ def dividas_esquecidas(fila, issues, repo):
     return erros
 
 
+def avisos_fila(fila):
+    """Spec 004 R-02: avisos que não impedem a noite."""
+    aut = fila.get("autorizacoes")
+    if isinstance(aut, dict) and aut.get("advisor_fable"):
+        return ["autorizacoes.advisor_fable não tem efeito: a noite roda sem advisor (spec 004 R-02)"]
+    return []
+
+
 def validar_fila(fila, issues=None, arquivadas=()):
     """Puro. Com issues (número -> {state, body}) confere também issue fora da fila, R-02 e R-03.
     `arquivadas`: tarefas mergeadas que saíram da fila (spec 003 R-09); depender delas não é erro."""
@@ -294,10 +340,14 @@ def validar_fila(fila, issues=None, arquivadas=()):
         if t.get("risco") and t["risco"] not in RISCOS:
             erros.append("%s: risco inválido '%s'" % (nome, t["risco"]))
     if not fila.get("motivo_tetos"):  # spec 003 R-03
-        for chave in ("teto_sessao_min", "teto_turnos", "tentativas_max"):
+        for chave in ("teto_sessao_min", "teto_turnos", "tentativas_max", "teto_usd_sessao"):
             v, padrao = fila.get(chave), cfg({}, chave)
             if isinstance(v, (int, float)) and not isinstance(v, bool) and v > padrao:
                 erros.append("%s %s acima do padrão %s: explique em motivo_tetos" % (chave, v, padrao))
+    extra = fila.get("claude_args_extra")
+    if isinstance(extra, list) and any(
+            isinstance(x, str) and x.split("=", 1)[0] in ARGS_PROIBIDOS for x in extra):  # spec 004 R-01
+        erros.append("claude_args_extra não pode escolher modelo, esforço ou advisor")
     aut = fila.get("autorizacoes")
     deps = aut.get("dependencias") if isinstance(aut, dict) else None
     for item in deps or []:
@@ -359,6 +409,8 @@ def validar_cli(repo):
         print("fila ilegível (docs/noite-fila.json): %s" % e)
         return 1
     erros = validar_completo(fila, repo)
+    for a in avisos_fila(fila):
+        print("aviso: " + a)
     if erros:
         print("\n".join(erros))
         return 1
@@ -905,6 +957,8 @@ class Noite:
             "NOITE_TMP": self.tmp,
             "NOITE_MD": self.md_path, "NOITE_FILA": self.fila_path, "NOITE_ISSUE": str(issue),
             "NOITE_WORKTREE": self.wt, "NOITE_HANDOFF": os.path.join(self.dir, "handoff-%s.md" % issue),
+            "CLAUDE_CODE_DISABLE_ADVISOR_TOOL": "1", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
+            "CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS": "1", "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1",
             "CLAUDE_CODE_RETRY_WATCHDOG": "1",
             "CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS": "21600000",
             "BASH_MAX_OUTPUT_LENGTH": "12000", "BASH_DEFAULT_TIMEOUT_MS": "1800000", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "1800000",
@@ -962,6 +1016,19 @@ class Noite:
                 except OSError:
                     pass
 
+    def gerar_settings_noite(self, refazer=False):
+        """Spec 004 R-05: settings da noite em .noite/noites/<id>/settings.json (gerado no começo da noite)."""
+        destino = os.path.join(self.tmp, "settings.json")
+        if refazer or not os.path.exists(destino):
+            user = os.environ.get("NOITE_SKILLS_USER") or os.path.expanduser("~/.claude/skills")
+            plugins = os.environ.get("NOITE_PLUGINS_JSON") or os.path.expanduser(
+                "~/.claude/plugins/installed_plugins.json")
+            base = json.loads(ler(SETTINGS))
+            cfg_noite = gerar_settings(base, [user], os.path.join(self.repo, ".claude", "skills"),
+                                       skills_de_plugins(plugins))
+            gravar(destino, json.dumps(cfg_noite, indent=2, ensure_ascii=False) + "\n")
+        return destino
+
     def sessao(self, prompt, issue, base_log, tipo, extra_env=None):
         logs = os.path.join(self.tmp, "logs")
         os.makedirs(logs, exist_ok=True)
@@ -969,11 +1036,10 @@ class Noite:
         teto = cfg(self.fila, "teto_sessao_min")
         argv = ["timeout", "-k", "60", "%gm" % teto, "claude", "-p", prompt,
                 "--session-id", str(uuid.uuid4()), "-n", "noite-%s" % issue,
-                "--permission-mode", "auto", "--permission-prompts", "none", "--settings", SETTINGS,
+                "--model", "sonnet", "--effort", "medium", "--max-budget-usd", "%g" % cfg(self.fila, "teto_usd_sessao"),
+                "--permission-mode", "auto", "--permission-prompts", "none", "--settings", self.gerar_settings_noite(),
                 "--strict-mcp-config", "--mcp-config", MCP_VAZIO,
                 "--add-dir", os.path.join(self.repo, "docs"), "--add-dir", self.dir]
-        if self.aut.get("advisor_fable"):
-            argv += ["--advisor", "fable"]
         argv += ["--output-format", "stream-json", "--verbose", "--max-turns", str(cfg(self.fila, "teto_turnos"))]
         argv += [str(x) for x in (self.fila.get("claude_args_extra") or [])]
         if os.environ.get("NOITE_TESTE_ECOA_CMD"):
@@ -1499,7 +1565,9 @@ class Noite:
     def tratar(self, t, res, mudou, n):
         issue = t["issue"]
         cb = self.cb.setdefault(issue, {"sem": 0, "sig": {}})
-        if res["is_error"] or res["rc"] == 124 or res["status"] is None:
+        if res.get("subtype") == "error_max_budget_usd":  # spec 004 R-03: vale como `continuar`, sem tentativa falha
+            self.anotar("#%s parou no teto de US$ %g da sessão." % (issue, cfg(self.fila, "teto_usd_sessao")))
+        elif res["is_error"] or res["rc"] == 124 or res["status"] is None:
             if res["rc"] == 124 and res.get("repouso_s") and cb.get("repouso", 0) < 3:
                 cb["repouso"] = cb.get("repouso", 0) + 1
                 self.anotar("A sessão %d da #%s estourou o tempo depois de %d min de repouso da máquina; "
@@ -1782,6 +1850,9 @@ class Noite:
             self.noite_id = atual
         self.nova = not mesma
         os.makedirs(os.path.join(self.tmp, "logs"), exist_ok=True)
+        self.gerar_settings_noite(refazer=True)
+        for a in avisos_fila(self.fila):
+            err("aviso: " + a)
         if mesma and ini.get("noite_id") == self.noite_id:
             self.inicio_epoch = ini["epoch"]
             if ini.get("susp") is not None:
