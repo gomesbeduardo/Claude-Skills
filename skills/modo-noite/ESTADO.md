@@ -1,5 +1,14 @@
 # Estado da construção do modo noite
 
+## 26/11/2026: spec 003 (sem laço, sem trem, sem parar no meio)
+
+Diagnóstico da noite de 22 a 23/11 (cerca de US$ 200): laço de 97 sessões `ajustar #18`, trem que prendeu #20 e #19 atrás da #18, perguntas descobertas depois de horas de worker e contexto grande no Opus principal. A `SPEC-003-noite-enxuta.md` foi aprovada por modal e implementada em 3 fatias (worker, TDD) mais uma leva de correções da revisão final (code-reviewer, Opus, 5 achados altos e médios corrigidos com teste). Suíte: 263 testes verdes.
+
+Feito também: limpeza única da `.noite/` do PathWise (111 itens; logs guardados a pedido do Gomes) e tetos da fila do PathWise em 90/150/3 (cópia anterior em `.noite/noite-fila-antes-tetos-20261126.json`). `noite.py --validar` responde "fila válida".
+
+Recomendações baixas da revisão, não feitas: espera por limite de uso conta no teto de 4 sessões; o "pronto para merge" do `## Para você` não olha pendência aberta nem checks; PDF grande lido com `pages` é negado pelo hook. Não verificado numa noite real: hook de leitura, `--strict-mcp-config` e a limpeza automática.
+
+
 ## 19/11/2026: spec 002 (trem com pulo), depois da primeira noite real do PathWise
 
 A primeira noite real (19/11, 00:02 a 03:29) fez só 3 de 12 fatias. Diagnóstico em `/home/gomes/dev/plataforma_financeiro/.noite/diagnostico-fila-20261119.md`: fila em cadeia linear (contorno de uma base mal escolhida pelo `noite.py`), pacotes em texto livre sem o `@better-auth/passkey`, fatias com regra em rascunho na fila e validador que não conferia nada disso.
