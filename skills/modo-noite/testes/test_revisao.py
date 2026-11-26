@@ -337,7 +337,7 @@ class TestFormatoResposta(Base):
         self.assertIn("P1", r.stdout + r.stderr)
 
     def test_pendencia_desistida_gerada_segue_o_template(self):
-        self.a = a = Ambiente([tarefa(11)], tentativas_max=10)
+        self.a = a = Ambiente([tarefa(11)], tentativas_max=10, motivo_tetos="teste do template")
         a.cenario({EXEC % 11: [{"status": "continuar", "resumo": "nada"}]})
         a.rodar_py()
         self.assertRegex(a.md(), TEMPLATE)

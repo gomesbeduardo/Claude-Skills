@@ -79,7 +79,7 @@ class TestAchados(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         t = a.tar(11)
         self.assertEqual(t["status"], "feita")
-        self.assertTrue(t["ajuste_pendente"])
+        self.assertFalse(t["ajuste_pendente"])  # spec 003 R-01: ajuste que para desliga; resposta nova liga
         self.assertEqual(len(a.sessoes(AJUSTAR % 11)), 3)
         self.assertIn("· #11 ·", a.md())
         self.assertEqual(len(a.sessoes(EXEC % 12)), 1)

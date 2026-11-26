@@ -64,9 +64,8 @@ class TestTrem(Base):
         feitas = [i for i, _ in GRAFO if i != 13]
         for i in feitas:
             self.assertEqual(a.tar(i)["status"], "feita", i)
-        trem = [i for i in feitas]  # ordem da fila sem a 13: 11,12,29,14,15,16,17,18,20,22,30
-        for ant, i in zip(trem, trem[1:]):
-            self.assertTrue(contem(a, branch_de(ant), branch_de(i)), "%s deve conter %s" % (i, ant))
+        # spec 003 (R-04): sem trem por ordem da fila; a #22 depende só da #12 e não herda a #29
+        self.assertFalse(contem(a, branch_de(29), branch_de(22)))
         for i, deps in GRAFO:
             if i == 13:
                 continue
@@ -85,7 +84,7 @@ class TestTrem(Base):
             self.assertEqual(len(a.sessoes(EXEC % i)), 0)
         for i in (11, 12, 13, 29, 22):
             self.assertEqual(a.tar(i)["status"], "feita", i)
-        self.assertTrue(contem(a, branch_de(29), branch_de(22)))
+        self.assertFalse(contem(a, branch_de(29), branch_de(22)))  # spec 003 (R-04): sem trem por ordem da fila
 
     def test_c3_feita_em_noite_anterior_serve_de_base(self):
         self.a = a = Ambiente([tarefa(11, status="feita", branch=branch_de(11)),
@@ -110,13 +109,13 @@ class TestTrem(Base):
         self.assertNotIn("parte da branch", a.md())
 
     def test_c5_base_sem_dependencia_bloqueia_sem_sessao(self):
-        # a #12 e a #11 foram feitas em noites anteriores, cada uma saida de origin/staging;
-        # a ponta do trem e a #11 e nao contem a #12, de quem a #14 depende.
+        # spec 003 (R-04): a #12 e a #11 foram feitas em noites anteriores, cada uma saida de origin/staging;
+        # a base da #14 e a #11 (ultima na fila) e o merge da #12 conflita: aborta e bloqueia sem sessao.
         self.a = a = Ambiente([tarefa(12, status="feita", branch=branch_de(12)),
                                tarefa(11, status="feita", branch=branch_de(11)),
                                tarefa(14, depende_de=[11, 12])])
-        criar_branch(a, branch_de(12), arquivo="a12.txt")
-        criar_branch(a, branch_de(11), arquivo="a11.txt")
+        criar_branch(a, branch_de(12), arquivo="x.txt", texto="da 12\n")
+        criar_branch(a, branch_de(11), arquivo="x.txt", texto="da 11\n")
         a.cenario({EXEC % 14: [ok(toca={"f14.txt": "x"})]})
         a.rodar_py()
         self.assertEqual(a.tar(14)["status"], "bloqueada")

@@ -65,7 +65,7 @@ class TestC16C17(ValBase):
         r = rodar(self, a, 11)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         t = a.tar(11)
-        self.assertTrue(t["ajuste_pendente"])
+        self.assertFalse(t["ajuste_pendente"])  # spec 003 R-01: ajuste que desiste desliga
         self.assertGreaterEqual(t["tentativas"], 1)
         self.assertEqual([x for x in a.sessoes() if "publicar" in x["prompt"]], [])
 

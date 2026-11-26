@@ -61,7 +61,7 @@ class TestC7Ajuste(Base):
         a.rodar_py()
         t = a.tar(11)
         self.assertEqual(t["status"], "feita")
-        self.assertTrue(t["ajuste_pendente"])
+        self.assertFalse(t["ajuste_pendente"])  # spec 003 R-01: bloqueada desliga o ajuste
         self.assertEqual(prompts(a), [AJUSTAR % 11])
         self.assertIn("· #11 ·", a.md())
 
@@ -76,7 +76,7 @@ class TestC7Ajuste(Base):
         self.assertEqual(a.sessoes(PUBLICAR % 11), [])
         self.assertEqual(a.sessoes(REV), [])
         if t["status"] == "feita":
-            self.assertTrue(t["ajuste_pendente"])
+            self.assertFalse(t["ajuste_pendente"])  # spec 003 R-01: ajuste que desiste desliga
 
     def test_c7_continuar_abre_nova_sessao_ajustar(self):
         self.a = a = self._amb()
