@@ -233,7 +233,7 @@ class TestR6Retomada(Base):
 
 class TestRevisorOpus(Base):
     SUF = (" (revisor no Opus com esforço médio em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
-           "semanal do Fable; use o code-reviewer sem model: fable, com effort: medium)")
+           "semanal do Fable; use o code-reviewer com model: opus, com effort: medium)")
 
     def _rodar(self, aut, prompt):
         self.a = a = Ambiente([tarefa(11)], autorizacoes=dict({"push_branch": True, "abrir_pr": True}, **aut))

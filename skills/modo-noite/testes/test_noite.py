@@ -295,8 +295,8 @@ class TestOrquestrador(Base):
         self.assertEqual(argv[argv.index("-n") + 1], "noite-11")
         self.assertEqual(argv[argv.index("--permission-mode") + 1], "auto")
         self.assertEqual(argv[argv.index("--permission-prompts") + 1], "none")
-        self.assertTrue(argv[argv.index("--settings") + 1].endswith("noite-settings.json"))
-        self.assertEqual(argv[argv.index("--advisor") + 1], "fable")
+        self.assertTrue(argv[argv.index("--settings") + 1].endswith("/settings.json"))  # spec 004 R-05: o da noite
+        self.assertNotIn("--advisor", argv)  # spec 004 R-02
         self.assertEqual(argv[argv.index("--output-format") + 1], "stream-json")
         self.assertIn("--verbose", argv)
         self.assertEqual(argv[argv.index("--max-turns") + 1], "77")
