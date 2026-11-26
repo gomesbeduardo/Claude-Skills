@@ -843,6 +843,7 @@ class Noite:
                 continue
             t.setdefault("respostas", []).append(
                 {"pendencia": "P%d" % p["n"], "pergunta": p["pergunta"], "resposta": resp})
+            t["teto_seq"], t["teto_todas"] = 0, False  # spec 004: resposta zera a contagem de noites no teto
             if t["status"] == "desistida" or norm == "tentar de novo":
                 t["tentativas"] = 0
             if t["status"] == "feita":
@@ -1036,6 +1037,32 @@ class Noite:
             gravar(destino, json.dumps(cfg_noite, indent=2, ensure_ascii=False) + "\n")
         return destino
 
+    def contar_teto(self, issue, res):
+        """Spec 004 (revisão): tarefa que bateu o teto de US$ em todas as sessões de 2 noites seguidas vira
+        pendência e para até a resposta. Persiste na tarefa: teto_noite (id da noite do registro), teto_base
+        (noites seguidas antes desta), teto_todas (todas as sessões desta noite bateram) e teto_seq."""
+        t = self.tarefa(issue)
+        if t is None:
+            return
+        bateu = res.get("subtype") == "error_max_budget_usd"
+        noite = str(self.inicio_epoch)  # id próprio da execução; igual após reinício (vem do noite-inicio.json)
+        if t.get("teto_noite") != noite:
+            t["teto_base"] = t.get("teto_seq", 0) if t.get("teto_todas") else 0
+            t["teto_noite"], t["teto_todas"] = noite, True
+        if not bateu:
+            t["teto_todas"] = False
+        t["teto_seq"] = t["teto_base"] + 1 if t["teto_todas"] else 0
+        self.salvar()
+        if t["teto_seq"] >= 2 and issue not in self.abertas():
+            teto = cfg(self.fila, "teto_usd_sessao")
+            self.inserir_pendencia(
+                issue, t.get("titulo", ""),
+                "a #%s bateu o teto de US$ %g em todas as sessões de 2 noites seguidas: dividir a tarefa ou "
+                "subir teto_usd_sessao?" % (issue, teto),
+                "tarefa grande demais para uma sessão de US$ %g" % teto,
+                "dividir a tarefa em fatias menores", "a tarefa #%s" % issue)
+            self.parou_teto.add(issue)
+
     def sessao(self, prompt, issue, base_log, tipo, extra_env=None):
         logs = os.path.join(self.tmp, "logs")
         os.makedirs(logs, exist_ok=True)
@@ -1057,6 +1084,7 @@ class Noite:
         res = parse_log(log)
         res["rc"] = rc
         res["log"] = log
+        self.contar_teto(issue, res)
         if rc == 124:
             res["is_error"] = True
             if ds >= 60:
@@ -1517,7 +1545,9 @@ class Noite:
             if self.checar_parada(res, issue):
                 return
             cb = self.cb.setdefault(issue, {"sem": 0, "sig": {}})
-            if res["is_error"] or res["rc"] == 124 or res["status"] is None:
+            if res.get("subtype") == "error_max_budget_usd":  # spec 004 R-03: como no executar, sem falha
+                self.anotar("#%s parou no teto de US$ %g da sessão." % (issue, cfg(self.fila, "teto_usd_sessao")))
+            elif res["is_error"] or res["rc"] == 124 or res["status"] is None:
                 espera = espera_limite(res)
                 if espera is not None and esperas < 5:
                     esperas += 1
@@ -1671,7 +1701,11 @@ class Noite:
                 if rev["is_error"] or rev["rc"] != 0:
                     t["publicar_pendente"] = True
                     self.salvar()
-                    self.anotar("A revisão (/pr-reviewer) da #%s falhou; o PR não foi aberto." % issue)
+                    if rev.get("subtype") == "error_max_budget_usd":
+                        self.anotar("#%s parou no teto de US$ %g da sessão (revisão); o PR não foi aberto."
+                                    % (issue, cfg(self.fila, "teto_usd_sessao")))
+                    else:
+                        self.anotar("A revisão (/pr-reviewer) da #%s falhou; o PR não foi aberto." % issue)
                     return
                 t["revisao_feita"] = True
                 self.salvar()
@@ -1687,7 +1721,10 @@ class Noite:
             if pub["is_error"] or pub["rc"] != 0:
                 t["publicar_pendente"] = True
                 self.salvar()
-                self.anotar("A sessão de publicar da #%s falhou; confira o log." % issue)
+                if pub.get("subtype") == "error_max_budget_usd":
+                    self.anotar("#%s parou no teto de US$ %g da sessão (publicar)." % (issue, cfg(self.fila, "teto_usd_sessao")))
+                else:
+                    self.anotar("A sessão de publicar da #%s falhou; confira o log." % issue)
                 return
             t["publicar_pendente"] = False
             m = RE_PR.findall(pub["result"] or "")
