@@ -26,7 +26,7 @@ def main():
         if not isinstance(caminho, str) or not caminho:
             return 0
         nega = caminho.lower().endswith(IMAGENS)
-        if not nega and not (entrada.get("offset") is not None and entrada.get("limit") is not None):
+        if not nega and entrada.get("limit") is None:
             nega = os.path.getsize(caminho) > LIMITE
     except Exception:
         return 0

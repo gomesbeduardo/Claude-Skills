@@ -84,12 +84,15 @@ class TestR10Hook(unittest.TestCase):
         r = rodar(leitura(self.arq("grande.txt", 50 * 1024)))
         self.assertTrue(negou(r), (r.stdout, r.stderr))
 
-    def test_003_c13_hook_leitura_grande_so_com_offset_ou_so_limit_nega(self):
+    def test_003_revisao_achado3_hook_leitura_so_limit_passa_so_offset_nega(self):
         c = self.arq("grande.txt", 50 * 1024)
-        for extra in ({"offset": 1}, {"limit": 200}):
-            d = leitura(c)
-            d["tool_input"].update(extra)
-            self.assertTrue(negou(rodar(d)), extra)
+        d = leitura(c)
+        d["tool_input"].update({"offset": 1})
+        self.assertTrue(negou(rodar(d)), "so offset")
+        d = leitura(c)
+        d["tool_input"].update({"limit": 200})
+        r = rodar(d)
+        self.assertEqual((r.returncode, r.stdout), (0, ""), "so limit")
 
     def test_003_c13_hook_leitura_grande_com_offset_e_limit_passa(self):
         d = leitura(self.arq("grande.txt", 50 * 1024))

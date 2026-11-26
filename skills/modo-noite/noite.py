@@ -1033,8 +1033,8 @@ class Noite:
         abertas = self.abertas() if abertas is None else abertas
         if t["issue"] in abertas:
             return abertas[t["issue"]]
-        for d in self.dependencias_total(t):  # dependência já feita não segura quem depende dela
-            if d["issue"] in abertas and d["status"] != "feita":
+        for d in self.dependencias_total(t):  # R-07: pendência aberta trava quem depende, mesmo de tarefa feita
+            if d["issue"] in abertas:
                 return abertas[d["issue"]]
         return None
 
