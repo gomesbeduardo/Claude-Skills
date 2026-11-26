@@ -4,14 +4,14 @@ import os
 import subprocess
 import unittest
 
-from ambiente import Ambiente, md_com, tarefa
+from ambiente import Ambiente, md_com, tarefa, SUFIXO_OPUS
 from test_hooks import rodar_py, Base as HookBase
 from test_noite import Base, EXEC, ok
 from test_trem import criar_branch
 
 AJUSTAR = "/modo-noite ajustar #%d"
 PUBLICAR = "/modo-noite publicar #%d"
-REV = "/pr-reviewer noite/11-tarefa-11"
+REV = "/pr-reviewer noite/11-tarefa-11" + SUFIXO_OPUS
 AUT = {"push_branch": True, "abrir_pr": True}
 
 
@@ -124,7 +124,7 @@ class TestC7Ajuste(Base):
         criar_branch(a, "noite/11-tarefa-11", arquivo="f11.txt")
         a.cenario({REV: [{"texto": "revisado"}], PUBLICAR % 11: [{"pr": 38}]})
         a.rodar_py()
-        self.assertEqual(prompts(a), ["/pr-reviewer noite/11-tarefa-11", PUBLICAR % 11])
+        self.assertEqual(prompts(a), [REV, PUBLICAR % 11])
         self.assertFalse(a.tar(11).get("ajuste_pendente"))
 
 

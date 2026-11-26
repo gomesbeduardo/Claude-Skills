@@ -12,6 +12,9 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(AQUI)
 NOITE_PY = os.path.join(SKILL, "noite.py")
 LAUNCHER = os.path.join(SKILL, "noite")
+# spec 004: à noite o prompt do /pr-reviewer sempre leva o sufixo do revisor no Opus
+SUFIXO_OPUS = (" (revisor no Opus com esforço médio em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
+               "semanal do Fable; use o code-reviewer com model: opus, com effort: medium)")
 
 
 def sh(args, cwd, env=None):

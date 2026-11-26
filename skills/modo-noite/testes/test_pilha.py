@@ -3,7 +3,7 @@ import json
 import re
 import unittest
 
-from ambiente import Ambiente, tarefa
+from ambiente import Ambiente, tarefa, SUFIXO_OPUS
 from test_noite import Base, EXEC, ok
 from test_trem import criar_branch
 
@@ -29,7 +29,7 @@ class TestC13(Base):
     def test_c13_pr_empilhado_usa_branch_da_fatia_de_baixo(self):
         self.a = a = Ambiente([feita11(), tarefa(12, depende_de=[11])], autorizacoes=AUT)
         criar_branch(a, B11, arquivo="f11.txt")
-        rev = "/pr-reviewer base=%s %s" % (B11, B12)
+        rev = "/pr-reviewer base=%s %s" % (B11, B12) + SUFIXO_OPUS
         a.cenario({EXEC % 12: [ok(toca={"f12.txt": "1"})], rev: [{"texto": "revisado"}],
                    PUB % 12: [{"texto": "aberto", "pr": 39}]})
         r = a.rodar_py()
@@ -93,7 +93,7 @@ class TestC14(Base):
 class TestC15(Base):
     def test_c15_sem_pai_usa_base_da_fila(self):
         self.a = a = Ambiente([tarefa(11)], autorizacoes=AUT)
-        rev = "/pr-reviewer %s" % B11
+        rev = "/pr-reviewer %s" % B11 + SUFIXO_OPUS
         a.cenario({EXEC % 11: [ok(toca={"f11.txt": "1"})], rev: [{"texto": "revisado"}],
                    PUB % 11: [{"pr": 38}]})
         r = a.rodar_py()
@@ -129,7 +129,7 @@ class TestRevisaoFeita(Base):
 
     def test_revisao_falhou_repete_revisao(self):
         self.a = a = Ambiente([tarefa(11)], autorizacoes=AUT)
-        rev = "/pr-reviewer %s" % B11
+        rev = "/pr-reviewer %s" % B11 + SUFIXO_OPUS
         a.cenario({EXEC % 11: [ok(toca={"f11.txt": "1"})], rev: [{"is_error": True, "subtype": "error"}]})
         a.rodar_py()
         t = a.tar(11)

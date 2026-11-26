@@ -5,7 +5,7 @@ import re
 import subprocess
 import unittest
 
-from ambiente import Ambiente, md_com, tarefa
+from ambiente import Ambiente, md_com, tarefa, SUFIXO_OPUS
 from test_ajuste import AJUSTAR, PUBLICAR, AUT, prompts
 from test_noite import Base, EXEC, ok
 from test_validador import Base as ValBase, issue
@@ -99,7 +99,7 @@ class TestAchados(Base):
         self.assertIn("#29 pulada: dependência #13 tirada da fila", a.md())
 
 
-REV11 = "/pr-reviewer " + B11
+REV11 = "/pr-reviewer " + B11 + SUFIXO_OPUS
 
 
 class TestAchados2358(ValBase):

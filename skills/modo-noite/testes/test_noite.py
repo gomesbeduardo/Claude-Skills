@@ -3,7 +3,7 @@ import os
 import time
 import unittest
 
-from ambiente import Ambiente, md_com, tarefa, NOITE_PY
+from ambiente import Ambiente, md_com, tarefa, NOITE_PY, SUFIXO_OPUS
 
 EXEC = "/modo-noite executar #%d"
 
@@ -269,16 +269,17 @@ class TestOrquestrador(Base):
     def test_C8_abrir_pr_true_roda_revisor_e_publicar_e_guarda_o_pr(self):
         self.a = a = Ambiente([tarefa(11)], autorizacoes={"push_branch": True, "abrir_pr": True})
         a.cenario({EXEC % 11: [ok(toca={"s.txt": "1"})],
-                   "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],
+                   "/pr-reviewer noite/11-tarefa-11" + SUFIXO_OPUS: [{"texto": "revisado"}],
                    "/modo-noite publicar #11": [{"texto": "aberto", "pr": 31}]})
         a.rodar_py()
         prompts = [s["prompt"] for s in a.sessoes()]
-        self.assertEqual(prompts, [EXEC % 11, "/pr-reviewer noite/11-tarefa-11", "/modo-noite publicar #11"])
+        self.assertEqual(prompts, [EXEC % 11, "/pr-reviewer noite/11-tarefa-11" + SUFIXO_OPUS,
+                                   "/modo-noite publicar #11"])
         self.assertEqual(a.tar(11)["pr"], 31)
         for r in a.registros("gh"):
             self.assertNotIn("merge", r["argv"])
         self.assertEqual(a.sessoes(EXEC % 11)[0]["env"]["NOITE_SESSAO"], "executar")
-        self.assertEqual(a.sessoes("/pr-reviewer noite/11-tarefa-11")[0]["env"]["NOITE_SESSAO"], "revisao")
+        self.assertEqual(a.sessoes("/pr-reviewer noite/11-tarefa-11" + SUFIXO_OPUS)[0]["env"]["NOITE_SESSAO"], "revisao")
         self.assertEqual(a.sessoes("/modo-noite publicar #11")[0]["env"]["NOITE_SESSAO"], "publicar")
         pub = a.sessoes("/modo-noite publicar #11")[0]
         self.assertEqual(os.path.realpath(pub["cwd"]), os.path.realpath(a.wt))
