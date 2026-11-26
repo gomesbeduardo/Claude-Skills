@@ -55,7 +55,7 @@ class TestAchados(Base):
         self.assertEqual(diff, ["f13.txt"])
         self.assertEqual(a.tar(12)["status"], "feita")
 
-    def test_achado4_excecao_no_ajuste_mantem_feita_e_dependente_roda(self):
+    def test_achado4_excecao_no_ajuste_mantem_feita_e_dependente_fica_parada(self):
         self.a = a = Ambiente([tarefa(11, status="feita", pr=38, branch=B11, ajuste_pendente=True),
                                tarefa(12, depende_de=[11])], autorizacoes=AUT)
         criar_branch(a, B11, arquivo="f11.txt")
@@ -67,8 +67,9 @@ class TestAchados(Base):
         self.assertEqual(t["status"], "feita")
         self.assertTrue(t["ajuste_pendente"])
         self.assertIn("· #11 ·", a.md())
-        self.assertEqual(len(a.sessoes(EXEC % 12)), 1)
-        self.assertEqual(a.tar(12)["status"], "feita")
+        # spec 003 R-07: a pendência aberta da #11 (feita) trava quem depende dela
+        self.assertEqual(len(a.sessoes(EXEC % 12)), 0)
+        self.assertEqual(a.tar(12)["status"], "pendente")
 
     def test_achado4_tres_ajustes_sem_mudanca_nao_desistem_da_feita(self):
         self.a = a = Ambiente([tarefa(11, status="feita", pr=38, branch=B11, ajuste_pendente=True),
@@ -82,8 +83,9 @@ class TestAchados(Base):
         self.assertFalse(t["ajuste_pendente"])  # spec 003 R-01: ajuste que para desliga; resposta nova liga
         self.assertEqual(len(a.sessoes(AJUSTAR % 11)), 3)
         self.assertIn("· #11 ·", a.md())
-        self.assertEqual(len(a.sessoes(EXEC % 12)), 1)
-        self.assertEqual(a.tar(12)["status"], "feita")
+        # spec 003 R-07: a pendência aberta da #11 (feita) trava quem depende dela
+        self.assertEqual(len(a.sessoes(EXEC % 12)), 0)
+        self.assertEqual(a.tar(12)["status"], "pendente")
 
     def test_achado6_dependente_de_tarefa_tirada_da_fila_e_listada(self):
         self.a = a = Ambiente([tarefa(11), tarefa(13), tarefa(29, depende_de=[13])])

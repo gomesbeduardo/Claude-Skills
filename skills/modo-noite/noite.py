@@ -570,7 +570,6 @@ class Noite:
         self.tentou_aj = set()
         self.removidas = set()
         self.conflitos_trem = set()
-        self.sessoes_n = {}  # spec 003 R-02: sessões executar+ajustar por tarefa nesta noite
         self.parou_teto = set()
         self.pub_noite = set()  # spec 003 R-01: revisão e publicar no máximo uma vez por tarefa e noite
         self.noite_id = None
@@ -706,12 +705,13 @@ class Noite:
         for t in tarefas:
             for r in t.get("respostas") or []:
                 chaves.setdefault((r.get("pendencia"), r.get("pergunta"), r.get("resposta")), set()).add(t["issue"])
-        comuns = [k for k, v in chaves.items() if len(v) >= 2]
+        # só resposta do preparar sobe para `contexto`: o P<n> da noite recomeça a cada noite e se repete entre tarefas
+        comuns = [k for k, v in chaves.items() if len(v) >= 2 and not re.fullmatch(r"P\d+", str(k[0] or ""))]
         if comuns:
             ctx = self.fila.setdefault("contexto", [])
             for k in comuns:
-                par = {"pergunta": k[1], "resposta": k[2]}
-                if par not in ctx:
+                par = {"pendencia": k[0], "pergunta": k[1], "resposta": k[2]}
+                if not any(c.get("pergunta") == k[1] and c.get("resposta") == k[2] for c in ctx):
                     ctx.append(par)
             for t in tarefas:
                 if "respostas" in t:
@@ -966,8 +966,6 @@ class Noite:
         logs = os.path.join(self.tmp, "logs")
         os.makedirs(logs, exist_ok=True)
         log = os.path.join(logs, base_log + ".jsonl")
-        if tipo in ("executar", "ajustar"):
-            self.sessoes_n[issue] = self.sessoes_n.get(issue, 0) + 1
         teto = cfg(self.fila, "teto_sessao_min")
         argv = ["timeout", "-k", "60", "%gm" % teto, "claude", "-p", prompt,
                 "--session-id", str(uuid.uuid4()), "-n", "noite-%s" % issue,
@@ -992,6 +990,9 @@ class Noite:
                 res["repouso_s"] = ds
         return res
 
+    def log_da_noite(self, base_log):
+        return os.path.exists(os.path.join(self.tmp, "logs", base_log + ".jsonl"))
+
     def numero_sessao(self, issue):
         logs = os.path.join(self.tmp, "logs")
         pref = "%s-" % issue
@@ -1013,7 +1014,7 @@ class Noite:
         if issue in self.parou_teto:
             return True
         teto = cfg(self.fila, "teto_sessoes_tarefa")
-        if self.sessoes_n.get(issue, 0) < teto:
+        if self.numero_sessao(issue) - 1 < teto:  # contado pelos logs da noite: sobrevive a reinício
             return False
         self.parou_teto.add(issue)
         self.anotar("#%d parou no teto de %d sessões nesta noite." % (issue, teto))
@@ -1046,6 +1047,7 @@ class Noite:
         abertas = self.abertas()
         for t in self.fila["tarefas"]:  # R-08: ajustes antes das tarefas novas
             if (t["status"] == "feita" and t.get("ajuste_pendente") and t["issue"] not in self.tentou_aj
+                    and not os.path.exists(os.path.join(self.tmp, "ajustou-%s" % t["issue"]))
                     and t["issue"] not in self.parou_teto and self.parada_por(t, abertas) is None):
                 return t
         for t in self.fila["tarefas"]:
@@ -1322,10 +1324,12 @@ class Noite:
 
     def conferir_base(self, t, existia):
         faltam = []
+        diretas = {x["issue"] for x in self.deps_nao_mergeadas(t)}
         for d in self.dependencias_total(t):
             if not self.nao_mergeada(d) or self.contido(d["branch"], "HEAD"):
                 continue
-            if existia:
+            # spec 003 R-04: o merge é só das outras dependências DIRETAS; a transitiva que falta na base vira pendência
+            if existia and d["issue"] in diretas:
                 r = self.git("merge", "--no-edit", d["branch"], check=False)
                 if r.returncode != 0:
                     self.git("merge", "--abort", check=False)
@@ -1426,6 +1430,7 @@ class Noite:
         """R-08: tarefa feita com resposta pendente. Sessão `ajustar` na branch existente, sem mudar o status."""
         issue = t["issue"]
         self.tentou_aj.add(issue)
+        gravar(os.path.join(self.tmp, "ajustou-%s" % issue), "")  # R-01 durável: vale após reinício
         self.tentou_pub.add(issue)  # spec 003 R-01: ajustar sem sucesso não leva a publicar na mesma noite
         esperas = 0
         while t["status"] == "feita" and t.get("ajuste_pendente") and not self.parou:
@@ -1573,12 +1578,14 @@ class Noite:
     def publicar(self, t, revisar=True):
         issue, branch = t["issue"], t["branch"]
         self.tentou_pub.add(issue)
-        if issue in self.pub_noite:  # spec 003 R-01: revisão e publicar rodam uma vez por tarefa e noite
-            return
+        if issue in self.pub_noite or self.log_da_noite("publicar-%s" % issue):
+            return  # spec 003 R-01: revisão e publicar rodam uma vez por tarefa e noite (os logs valem após reinício)
         self.pub_noite.add(issue)
         if self.aut.get("push_branch") and self.aut.get("abrir_pr"):
             base_pr, ctx = self.contexto_pr(t)
             if revisar and not self.revisada(t):  # R-08: sem nova rodada depois de ajuste ou de revisão ok
+                if self.log_da_noite("revisao-%s" % issue):
+                    return  # a revisão desta noite já rodou (antes de um reinício): não repete
                 prompt = ("/pr-reviewer base=%s %s" % (base_pr, branch)
                           if base_pr != self.fila["base"] else "/pr-reviewer %s" % branch)
                 if self.aut.get("revisor_opus") is True:

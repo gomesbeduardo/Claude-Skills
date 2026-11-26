@@ -216,6 +216,7 @@ class TestR6Retomada(Base):
         self.assertTrue(t["publicar_pendente"])
         self.assertIn("· #11 ·", a.md())
         a.escrever_md(a.md().replace("**Resposta:** \n", "**Resposta:** staging\n", 1))
+        a.virar_noite()  # noite seguinte: revisão e publicar rodam uma vez por noite (spec 003 R-01)
         # achado 2 (19/11): a resposta em tarefa feita com publicar_pendente roda `ajustar` antes de publicar
         a.cenario({EXEC % 11: [ok()], "/modo-noite ajustar #11": [ok(toca={"aj.txt": "1"})],
                    "/pr-reviewer noite/11-tarefa-11": [{"texto": "revisado"}],

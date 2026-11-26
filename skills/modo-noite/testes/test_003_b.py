@@ -166,12 +166,18 @@ class TestR09(Base):
         r = a.rodar_py()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         fila = a.fila()
-        esperado = {(g["pergunta"], g["resposta"]) for g in d["respostas_gerais"]}
+        # achado 4 da revisão: resposta com P<n> (pendência de noite) não sobe para `contexto`; fica nas tarefas
+        noturnas = [g for g in d["respostas_gerais"] if re.fullmatch(r"P\d+", g["pendencia"])]
+        gerais = [g for g in d["respostas_gerais"] if g not in noturnas]
         self.assertEqual(len(d["respostas_gerais"]), 17)
+        self.assertEqual(len(noturnas), 1)
+        esperado = {(g["pergunta"], g["resposta"]) for g in gerais}
         self.assertEqual({(c["pergunta"], c["resposta"]) for c in fila["contexto"]}, esperado)
-        self.assertEqual(len(fila["contexto"]), 17)
+        self.assertEqual(len(fila["contexto"]), 16)
         for t in fila["tarefas"]:
-            self.assertEqual(t["respostas"], [], "tarefa #%d" % t["issue"])
+            fica = [{"pendencia": g["pendencia"], "pergunta": g["pergunta"], "resposta": g["resposta"]}
+                    for g in noturnas if t["issue"] in g["tarefas"]]
+            self.assertEqual(t["respostas"], fica, "tarefa #%d" % t["issue"])
         mergeadas = {t["issue"] for t in d["tarefas"] if t.get("mergeado")}
         self.assertEqual(len(mergeadas), 14)
         self.assertEqual({t["issue"] for t in fila["tarefas"]}, {t["issue"] for t in d["tarefas"]} - mergeadas)
@@ -180,13 +186,13 @@ class TestR09(Base):
         self.assertLess(os.path.getsize(a.fila_path), 60 * 1024)
 
     def test_003_c11_resposta_igual_so_em_uma_tarefa_fica_na_tarefa(self):
-        resp = {"pendencia": "P1", "pergunta": "q?", "resposta": "r"}
+        resp = {"pendencia": "preparar", "pergunta": "q?", "resposta": "r"}
         outra = {"pendencia": "P2", "pergunta": "q2?", "resposta": "r2"}
         self.a = a = Ambiente([tarefa(11, respostas=[dict(resp), dict(outra)]), tarefa(12, respostas=[dict(resp)]),
                                tarefa(13)], teto_noite_horas=0)
         a.rodar_py()
         f = a.fila()
-        self.assertEqual(f["contexto"], [{"pergunta": "q?", "resposta": "r"}])
+        self.assertEqual(f["contexto"], [resp])
         self.assertEqual(a.tar(11)["respostas"], [outra])
         self.assertEqual(a.tar(12)["respostas"], [])
 

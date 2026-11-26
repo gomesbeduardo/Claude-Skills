@@ -151,6 +151,14 @@ class Ambiente:
     def git(self, *args, cwd=None):
         return sh(["git", *args], cwd or self.repo, self.env())
 
+    def virar_noite(self):
+        """Simula a noite seguinte: o rodar_py seguinte reaproveita o mesmo noite_id (mesmo minuto), mas
+        sem os logs da noite anterior (spec 003 R-01/R-02 contam sessões pelos logs da noite)."""
+        raiz = os.path.join(self.repo, ".noite", "noites")
+        for nome in os.listdir(raiz):
+            if not nome.endswith("-anterior"):
+                os.rename(os.path.join(raiz, nome), os.path.join(raiz, nome + "-anterior"))
+
     def worktrees(self):
         return self.git("worktree", "list", "--porcelain")
 

@@ -137,6 +137,7 @@ class TestRevisaoFeita(Base):
         self.assertTrue(t["publicar_pendente"])
         self.assertEqual(a.sessoes(PUB % 11), [])
         # noite seguinte: o estado gravado segue para a revisao de novo
+        a.virar_noite()
         a.cenario({rev: [{"texto": "revisado"}], PUB % 11: [{"pr": 38}]})
         a.rodar_py()
         self.assertEqual(len(a.sessoes(rev)), 2, [s["prompt"] for s in a.sessoes()])
