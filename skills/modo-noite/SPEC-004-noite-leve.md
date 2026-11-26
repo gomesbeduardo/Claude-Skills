@@ -80,3 +80,10 @@ Em `testes/test_004.py`, com os falsos de sempre: T1 (C1), T3 (C3), T4 (C4), T5 
 ## Perguntas respondidas (26/11)
 
 1. Teto de gasto (R-03): US$ 10 vale para todo tipo de sessão, inclusive a revisão final e o `publicar`.
+2. Teto de gasto seguido (26/11, depois da revisão final): tarefa que bate o teto de US$ em todas as sessões que rodou, em 2 noites seguidas, vira pendência ("dividir a tarefa ou subir `teto_usd_sessao`?") e para até a resposta. Uma sessão abaixo do teto zera a contagem.
+
+## Notas da revisão final (26/11)
+
+- Skills embutidas do Claude Code (`simplify`, `loop`, `schedule`, `claude-api` e outras) ficam ligadas à noite: não há lista confiável delas para o `noite.py` desligar, e o C7 foi atingido sem isso (39,1 mil tokens).
+- Skills de plugin saem por `enabledPlugins: false` no settings da noite, porque o `skillOverrides` não as alcança (medido em sessão real).
+- Com o Fable barrado (R-02), a noite não roda o `spec-writer`: spec de regra, cálculo ou modelo de dados vira pendência e se resolve no `preparar`. A revisão final pede sempre o `code-reviewer` no Opus, com ou sem `revisor_opus`.
