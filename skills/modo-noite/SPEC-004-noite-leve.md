@@ -1,6 +1,6 @@
 # Spec 004 do modo noite: noite mais leve e `.noite/` só da noite
 
-Status: rascunho de 26/11/2026, aguardando aprovação do Gomes. Vale por cima da `SPEC.md`, da SPEC-002 e da SPEC-003 nos pontos que toca.
+Status: aprovada pelo Gomes em 26/11/2026, por modal. Vale por cima da `SPEC.md`, da SPEC-002 e da SPEC-003 nos pontos que toca.
 
 ## Pedido literal
 
@@ -77,6 +77,6 @@ Em `testes/test_004.py`, com os falsos de sempre: T1 (C1), T3 (C3), T4 (C4), T5 
 - Cache de 1 hora para subagentes.
 - Trocar o modelo do `worker` ou o modelo de dia.
 
-## Perguntas abertas
+## Perguntas respondidas (26/11)
 
-1. **Teto de gasto da revisão e do `publicar` (R-03).** Valem os mesmos US$ 10. Recomendação: sim; na noite de 22 a 23/11, a revisão mais cara ficou abaixo disso.
+1. Teto de gasto (R-03): US$ 10 vale para todo tipo de sessão, inclusive a revisão final e o `publicar`.
