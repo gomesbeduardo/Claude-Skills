@@ -103,7 +103,9 @@ class Ver:
         print(h + texto, flush=True)
 
     def mais_novo(self):
-        fs = [f for f in glob.glob(os.path.join(self.logs_dir, "*.jsonl"))
+        # spec 003 R-11: os logs ficam em .noite/noites/<id>/logs; a pasta antiga .noite/logs ainda vale
+        pastas = [self.logs_dir] + glob.glob(os.path.join(self.repo, ".noite", "noites", "*", "logs"))
+        fs = [f for d in pastas for f in glob.glob(os.path.join(d, "*.jsonl"))
               if not os.path.basename(f).startswith("verificar-")]
         if not fs:
             return None

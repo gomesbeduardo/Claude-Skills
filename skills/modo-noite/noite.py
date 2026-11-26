@@ -774,7 +774,9 @@ class Noite:
             if not t:
                 continue
             resp = p["resposta"]
-            norm = re.sub(r"[\s.,;!\"']+$|^[\s\"']+", "", resp.lower())
+            if not resp:  # spec 003 R-07: sem resposta, a pendência passa adiante e a tarefa fica como está
+                continue
+            norm =re.sub(r"[\s.,;!\"']+$|^[\s\"']+", "", resp.lower())
             if norm == "tirar da fila":
                 self.fila["tarefas"].remove(t)
                 self.removidas.add(t["issue"])
@@ -798,7 +800,10 @@ class Noite:
         else:
             situacao = "fim %s. Parou por: %s." % (fim.strftime("%H:%M"), self.parou)
         linhas = ["# Noite de %s" % ini.strftime("%d/%m/%Y"), "<!-- noite-id: %s -->" % self.noite_id, "",
-                  "Início %s, %s" % (ini.strftime("%H:%M"), situacao), "", "## Resumo",
+                  "Início %s, %s" % (ini.strftime("%H:%M"), situacao), ""]
+        if fim is not None:
+            linhas += self.para_voce()
+        linhas += ["## Resumo",
                   "| Issue | Status | Branch | PR | Base do PR | Prova |", "|---|---|---|---|---|---|"]
         for t in self.fila["tarefas"]:
             pr = "#%s" % t["pr"] if t.get("pr") else ""
@@ -808,6 +813,33 @@ class Noite:
             linhas.append("| #%s | %s | %s | %s | %s | %s |" % (
                 t["issue"], t["status"], t.get("branch") or "", pr, base_pr, self.provas.get(t["issue"], "")))
         return "\n".join(linhas) + "\n\n"
+
+    def para_voce(self):
+        """Spec 003 R-08: o que o responsável precisa ver primeiro, uma linha por item."""
+        md = ler(self.md_path)
+        brutos = blocos_pendencia(md)
+        prs = ["- #%d: PR #%s (%s)" % (t["issue"], t["pr"], t.get("branch") or "sem branch")
+               for t in self.fila["tarefas"] if t["status"] == "feita" and t.get("pr") and not t.get("mergeado")]
+        novas = []
+        for p in sorted(parse_pendencias(md), key=lambda x: x["n"]):
+            if MARCA_HERDADA not in brutos.get(p["n"], ""):
+                pergunta = (p["pergunta"].splitlines() or [""])[0][:140]
+                novas.append("- P%d · #%d · %s: %s" % (p["n"], p["issue"], p["titulo"], pergunta))
+        paradas, abertas = [], self.abertas()
+        teto = cfg(self.fila, "teto_sessoes_tarefa")
+        for t in self.fila["tarefas"]:
+            if t["issue"] in self.parou_teto:
+                paradas.append("- #%d parou no teto de %d sessões nesta noite." % (t["issue"], teto))
+            n = abertas.get(t["issue"])
+            if n is None and t["status"] == "pendente":
+                n = self.parada_por(t, abertas)
+            if n is not None:
+                paradas.append("- #%d parada pela P%d" % (t["issue"], n))
+        out = ["## Para você", ""]
+        for titulo, itens in (("PRs prontos para merge", prs), ("Pendências novas desta noite", novas),
+                              ("Tarefas paradas", paradas)):
+            out += ["**%s**" % titulo] + (itens or ["- nenhum"]) + [""]
+        return out
 
     @staticmethod
     def corpo_sem_cabecalho(md):
@@ -999,8 +1031,8 @@ class Noite:
         abertas = self.abertas() if abertas is None else abertas
         if t["issue"] in abertas:
             return abertas[t["issue"]]
-        for d in self.dependencias_total(t):
-            if d["issue"] in abertas:
+        for d in self.dependencias_total(t):  # dependência já feita não segura quem depende dela
+            if d["issue"] in abertas and d["status"] != "feita":
                 return abertas[d["issue"]]
         return None
 

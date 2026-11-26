@@ -15,27 +15,25 @@ def ok(extra=None, **kw):
 
 
 class Base(unittest.TestCase):
+    @staticmethod
+    def tmp_da_noite(a):
+        """.noite/noites/<noite_id> da noite que acabou de rodar (o id está no cabeçalho do noite.md)."""
+        import re
+        return os.path.join(a.repo, ".noite", "noites", re.search(r"noite-id:\s*(\S+)", a.md()).group(1))
+
     def tearDown(self):
         if getattr(self, "a", None):
             self.a.limpar()
 
 
 class TestLauncher(Base):
-    def test_C10_trava_pendencia_aberta_recusa_e_nada_muda(self):
+    def test_C10_pendencia_aberta_nao_recusa_mais_a_noite(self):
+        # spec 003 R-07 (antes o lançador recusava com código 2): a noite abre e só a tarefa da pendência espera
         self.a = a = Ambiente([tarefa(11), tarefa(12, titulo="Saldo")])
         a.escrever_md(md_com([(1, 12, "Saldo inicial", ""), (2, 11, "Outra", "para cima")]))
-        antes = a.fotografia()
         r = a.rodar_launcher()
-        self.assertNotEqual(r.returncode, 0)
-        saida = r.stdout + r.stderr
-        self.assertIn("P1", saida)
-        self.assertIn("#12", saida)
-        self.assertIn("arredondar para cima ou para baixo?", saida)
-        self.assertNotIn("P2", saida)
-        self.assertIn("responda no docs/noite.md e rode de novo", saida)
-        self.assertEqual(antes, a.fotografia())
-        self.assertEqual(a.registros("systemd-run"), [])
-        self.assertEqual(a.sessoes(), [])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(a.registros("systemd-run")), 1)
 
     def test_C9_lock_com_pid_vivo_recusa(self):
         self.a = a = Ambiente()
@@ -121,7 +119,7 @@ class TestOrquestrador(Base):
         self.assertEqual(t["tentativas"], 2)
         self.assertEqual(t["status"], "desistida")
         self.assertEqual(len(a.sessoes(EXEC % 11)), 2)
-        log = open(os.path.join(a.repo, ".noite", "logs", "verificar-11-1.log")).read()
+        log = open(os.path.join(self.tmp_da_noite(a), "logs", "verificar-11-1.log")).read()  # spec 003 R-11
         self.assertIn("quebrou", log)
 
     def test_pronto_com_verificar_ok_fica_feita(self):
@@ -196,14 +194,15 @@ class TestOrquestrador(Base):
         self.assertEqual(a.tar(12)["status"], "feita")
         self.assertEqual(a.tar(12)["tentativas"], 0)
 
-    def test_backstop_noite_py_recusa_com_pendencia_aberta(self):
+    def test_backstop_noite_py_nao_recusa_mais_com_pendencia_aberta(self):
+        # spec 003 R-07 (antes recusava com código 2): a pendência só trava a tarefa dela
         self.a = a = Ambiente([tarefa(12, status="bloqueada")])
         a.escrever_md(md_com([(1, 12, "Saldo", "")]))
-        antes = a.fotografia()
         r = a.rodar_py()
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(a.sessoes(), [])
-        self.assertEqual(antes, a.fotografia())
+        self.assertEqual(a.tar(12)["status"], "bloqueada")
+        self.assertIn("### P1 · #12 · Saldo", a.md())
 
     def test_restart_da_mesma_noite_mantem_o_noite_md(self):
         self.a = a = Ambiente([tarefa(11)], noite_atual="20261118-2302")
@@ -316,7 +315,7 @@ class TestOrquestrador(Base):
         self.assertEqual(e["CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS"], "21600000")
         self.assertEqual(e["BASH_DEFAULT_TIMEOUT_MS"], "1800000")
         self.assertEqual(e["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"], "1800000")
-        self.assertTrue(os.path.exists(os.path.join(a.repo, ".noite", "logs", "11-1.jsonl")))
+        self.assertTrue(os.path.exists(os.path.join(self.tmp_da_noite(a), "logs", "11-1.jsonl")))  # spec 003 R-11
 
     def test_sem_advisor_quando_advisor_fable_falso(self):
         self.a = a = Ambiente([tarefa(11)], autorizacoes={"advisor_fable": False})

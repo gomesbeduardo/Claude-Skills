@@ -156,7 +156,10 @@ class TestMergeadaNaoAjusta(Base):
         r = a.rodar_py()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual([p for p in prompts(a) if p.endswith(" #11")], [])
-        t = a.tar(11)
+        # spec 003 R-09: a #11 está mergeada, então sai da fila e vai para .noite/fila-arquivo.json
+        self.assertIsNone(a.tar(11))
+        arq = json.load(open(os.path.join(a.repo, ".noite", "fila-arquivo.json")))
+        t = [x for x in arq if x["issue"] == 11][0]
         self.assertEqual(t["status"], "feita")
         self.assertFalse(t["ajuste_pendente"])
         self.assertIn("use 2 casas", json.dumps(t["respostas"], ensure_ascii=False))

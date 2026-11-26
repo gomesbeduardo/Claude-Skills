@@ -41,17 +41,27 @@ class TestR1FalhaFechado(Base):
         a, s = self._recusa("### P1 · Issue #12 · Saldo\nPergunta: x\nResposta: cima\n")
         self.assertIn("linha", s)
 
+    def _continua_aberta(self, corpo):
+        """Spec 003 R-07: pendência sem resposta não recusa mais a noite; ela passa adiante, sem resposta,
+        e a tarefa dela fica como está (antes o lançador recusava com código 2)."""
+        self.a = a = Ambiente([tarefa(12, status="bloqueada")])
+        a.escrever_md(CAB + corpo + DET)
+        r = a.rodar_launcher()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = a.rodar_py()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(a.tar(12)["status"], "bloqueada")
+        self.assertEqual(a.sessoes(), [])
+        self.assertIn("### P1 · #12 · Saldo", a.md())
+
     def test_R1_resposta_seguida_de_obs_continua_aberta(self):
-        a, s = self._recusa("### P1 · #12 · Saldo\nPergunta: x\nResposta:\nObs: nada\n")
-        self.assertIn("P1", s)
+        self._continua_aberta("### P1 · #12 · Saldo\nPergunta: x\nResposta:\nObs: nada\n")
 
     def test_R1_resposta_seguida_de_parado_continua_aberta(self):
-        a, s = self._recusa("### P1 · #12 · Saldo\nPergunta: x\nResposta:\nParado: x\n")
-        self.assertIn("P1", s)
+        self._continua_aberta("### P1 · #12 · Saldo\nPergunta: x\nResposta:\nParado: x\n")
 
     def test_R1_resposta_com_so_comentario_html_continua_aberta(self):
-        a, s = self._recusa("### P1 · #12 · Saldo\nPergunta: x\nResposta:\n<!-- responda -->\n")
-        self.assertIn("P1", s)
+        self._continua_aberta("### P1 · #12 · Saldo\nPergunta: x\nResposta:\n<!-- responda -->\n")
 
     def test_R1_resposta_fora_de_bloco_valido_recusa(self):
         self.a = a = Ambiente([tarefa(12, status="bloqueada")])
@@ -156,7 +166,8 @@ class TestR4Systemd(Base):
 
     def test_R4_recusas_do_noite_py_usam_codigos_sem_restart(self):
         self.a = a = Ambiente([tarefa(12, status="bloqueada")])
-        a.escrever_md(md_com([(1, 12, "Saldo", "")]))
+        # spec 003 R-07: pendência aberta não recusa mais; o formato ilegível continua saindo com código 2
+        a.escrever_md(md_com([(1, 12, "Saldo", "")]).replace("### P1 · #12", "### P1 - #12"))
         self.assertEqual(a.rodar_py().returncode, 2)
         f = a.fila()
         del f["tarefas"][0]["verificar"]
@@ -294,10 +305,17 @@ class TestFormatoResposta(Base):
                       + corpo + DET)
         return a, a.rodar_launcher()
 
-    def test_formato_novo_aberto_recusa(self):
-        a, r = self._launcher("**Resposta:** \n\n---\n")
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("P1", r.stdout + r.stderr)
+    def _aberta(self, corpo):
+        """Spec 003 R-07: sem resposta lida, a noite abre e a pendência P1 passa adiante, ainda aberta."""
+        a, r = self._launcher(corpo)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(a.rodar_py().returncode, 0)
+        self.assertEqual(a.tar(12)["status"], "bloqueada")
+        self.assertEqual(a.sessoes(), [])
+        self.assertIn("### P1 · #12 · Saldo", a.md())
+
+    def test_formato_novo_aberto_continua_aberto(self):
+        self._aberta("**Resposta:** \n\n---\n")
 
     def test_formato_novo_respondido_na_mesma_linha(self):
         a, r = self._launcher("**Resposta:** para cima\n\n---\n")
@@ -312,13 +330,10 @@ class TestFormatoResposta(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_separador_logo_depois_do_marcador_nao_e_resposta(self):
-        a, r = self._launcher("**Resposta:**\n---\ntexto solto depois do separador\n")
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("P1", r.stdout + r.stderr)
+        self._aberta("**Resposta:**\n---\ntexto solto depois do separador\n")
 
     def test_asteriscos_sozinhos_nao_sao_resposta(self):
-        a, r = self._launcher("**Resposta:** **\n\n---\n")
-        self.assertNotEqual(r.returncode, 0)
+        self._aberta("**Resposta:** **\n\n---\n")
 
     def test_marcador_novo_fora_de_bloco_recusa(self):
         self.a = a = Ambiente([tarefa(12, status="bloqueada")])
@@ -332,9 +347,8 @@ class TestFormatoResposta(Base):
         a.cenario({EXEC % 12: [{"status": "bloqueada", "resumo": "sem decisao"}]})
         a.rodar_py()
         self.assertRegex(a.md(), TEMPLATE)
-        r = a.rodar_launcher()
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("P1", r.stdout + r.stderr)
+        r = a.rodar_launcher()  # spec 003 R-07: a pendência aberta não recusa mais a noite
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_pendencia_desistida_gerada_segue_o_template(self):
         self.a = a = Ambiente([tarefa(11)], tentativas_max=10, motivo_tetos="teste do template")
