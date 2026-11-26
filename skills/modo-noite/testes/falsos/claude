@@ -32,6 +32,7 @@ CHAVES = [
     "NOITE_ISSUE", "NOITE_WORKTREE", "NOITE_HANDOFF", "CLAUDE_CODE_RETRY_WATCHDOG",
     "CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS", "BASH_DEFAULT_TIMEOUT_MS",
     "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", "NOITE_SESSAO", "NOITE_PR_BASE", "NOITE_PR_PAI",
+    "NOITE_TMP",
 ]
 rec({"tool": "claude", "argv": argv, "cwd": os.getcwd(), "prompt": prompt,
      "env": {k: os.environ.get(k) for k in CHAVES},

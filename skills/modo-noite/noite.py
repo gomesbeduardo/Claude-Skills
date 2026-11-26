@@ -5,7 +5,7 @@ Uso: python3 -I noite.py <repo>          roda a noite
      python3 -I noite.py --preflight <repo>   travas do lancador
 
 Codigos de saida deliberados (o systemd nao reinicia com 2, 4 e 64):
-2 = pendencia em aberto ou noite.md ilegivel; 3 = noite em curso; 4 = fila invalida;
+2 = noite.md ilegivel (pendencia sem resposta nao recusa mais a noite: so trava a tarefa); 3 = noite em curso; 4 = fila invalida;
 5 = claude ausente ou antigo; 64 = uso errado.
 """
 import datetime
@@ -113,6 +113,41 @@ def analisar_md(texto):
 
 def parse_pendencias(texto):
     return analisar_md(texto)[0]
+
+
+MARCA_HERDADA = "<!-- da noite anterior -->"
+ARQUIVO_FILA = "fila-arquivo.json"
+# spec 003 R-11: o que a limpeza nunca apaga, mesmo velho. Raiz da .noite/: qualquer .json ou .env*
+# também é protegido, salvo as exceções explícitas da lista de apagáveis (noite-fila-antes-*).
+PROTEGIDOS = {"google-oauth.json", "pnpm-store", "cache", "xdg-cache", "lock", "noite-inicio.json", ARQUIVO_FILA}
+RE_HANDOFF = re.compile(r"^handoff-(\d+)\.md$")
+RE_RELATORIO = re.compile(r"^noite-.+\.md$")
+IDADE_MAX_DIAS = 14
+NOITES_GUARDADAS = 3
+
+
+def blocos_pendencia(texto):
+    """n -> trecho cru de cada bloco `### P<n> · #<issue> · <título>`, do cabeçalho até o próximo título."""
+    blocos, atual = {}, None
+    for linha in texto.splitlines():
+        m = RE_PEND.match(linha)
+        if m:
+            atual = blocos[int(m.group(1))] = [linha]
+        elif RE_TITULO.match(linha) or RE_LOOSE.match(linha):
+            atual = None
+        elif atual is not None:
+            atual.append(linha)
+    return {n: "\n".join(ls).rstrip("\n") for n, ls in blocos.items()}
+
+
+def carregar_arquivadas(repo):
+    """Números das tarefas que saíram da fila por já estarem mergeadas (.noite/fila-arquivo.json)."""
+    try:
+        lista = json.loads(ler(os.path.join(repo, ".noite", ARQUIVO_FILA)) or "[]")
+    except ValueError:
+        return set()
+    return {t["issue"] for t in lista if isinstance(t, dict) and isinstance(t.get("issue"), int)} \
+        if isinstance(lista, list) else set()
 
 
 SUFIXO_REVISOR_OPUS = (" (revisor no Opus com esforço médio em qualquer risco: pedido do Gomes de 20/11/2026 para poupar a cota "
@@ -234,9 +269,15 @@ def dividas_esquecidas(fila, issues, repo):
     return erros
 
 
-def validar_fila(fila, issues=None):
-    """Puro. Com issues (número -> {state, body}) confere também issue fora da fila, R-02 e R-03."""
+def validar_fila(fila, issues=None, arquivadas=()):
+    """Puro. Com issues (número -> {state, body}) confere também issue fora da fila, R-02 e R-03.
+    `arquivadas`: tarefas mergeadas que saíram da fila (spec 003 R-09); depender delas não é erro."""
     erros = []
+    ctx = fila.get("contexto")
+    if ctx is not None and (not isinstance(ctx, list) or not all(
+            isinstance(c, dict) and isinstance(c.get("pergunta"), str) and isinstance(c.get("resposta"), str)
+            for c in ctx)):
+        erros.append("fila: 'contexto' deve ser uma lista de {pergunta, resposta}")
     for k in ("projeto", "base", "tarefas"):
         if not fila.get(k):
             erros.append("fila: falta o campo '%s'" % k)
@@ -273,6 +314,8 @@ def validar_fila(fila, issues=None):
             continue
         cit = bloqueada_por(issues.get(n, {}).get("body"))
         for d in dd:
+            if d in arquivadas:
+                continue
             if d not in pos and d not in (cit or []) and issues.get(d, {}).get("state") != "CLOSED":
                 if d not in issues:
                     erros.append("tarefa #%s: depende da #%s, que não existe nas issues" % (n, d))
@@ -285,7 +328,7 @@ def validar_fila(fila, issues=None):
                 erros.append("tarefa #%s: bloqueada pela #%s, aberta e fora da fila" % (n, c))
         contam = [c for c in cit if c in pos or issues.get(c, {}).get("state") == "OPEN"]
         for d in dd:
-            if d not in contam and not t.get("motivo_dependencia"):
+            if d not in contam and d not in arquivadas and not t.get("motivo_dependencia"):
                 erros.append("tarefa #%s: #%s não está em Bloqueada por da issue; "
                              "tire ou explique em motivo_dependencia" % (n, d))
         for c in contam:
@@ -302,7 +345,7 @@ def validar_completo(fila, repo=None):
     issues, falha = buscar_issues(fila["repo"])
     if falha:
         return erros + [falha]
-    erros = validar_fila(fila, issues)
+    erros = validar_fila(fila, issues, carregar_arquivadas(repo) if repo else ())
     if repo:
         erros += dividas_esquecidas(fila, issues, repo)
     return erros
@@ -363,19 +406,11 @@ def err(*a):
 def preflight(repo):
     md = ler(os.path.join(repo, "docs", "noite.md"))
     pend, problemas = analisar_md(md)
-    abertas = [p for p in pend if not p["resposta"]]
-    if problemas:
+    if problemas:  # spec 003 R-07: pendência sem resposta só trava a tarefa dela; formato ilegível recusa tudo
         err("O docs/noite.md tem trechos que não consigo ler com segurança:")
         for p in problemas:
             err("  " + p)
-    if abertas:
-        err("Há pendências da noite anterior sem resposta:")
-        for p in abertas:
-            err("  P%d · #%d · %s — %s" % (p["n"], p["issue"], p["titulo"], p["pergunta"]))
-        err("responda no docs/noite.md e rode de novo")
-    if problemas and not abertas:
         err("corrija o formato no docs/noite.md e rode de novo")
-    if problemas or abertas:
         return 2
     lock_path = os.path.join(repo, ".noite", "lock")
     if os.path.exists(lock_path):
@@ -542,6 +577,13 @@ class Noite:
         self.deslocamento = 0.0
         self.susp_inicio = suspenso_total()
         self.aut = self.fila.get("autorizacoes") or {}
+        self.arquivadas = carregar_arquivadas(self.repo)  # spec 003 R-09
+        self.nova = False  # noite nova (não é retomada da mesma noite): enxuga a fila e limpa a .noite/
+
+    @property
+    def tmp(self):
+        """Spec 003 R-11: tudo que a sessão da noite cria fica aqui (NOITE_TMP)."""
+        return os.path.join(self.dir, "noites", self.noite_id or "sem-id")
 
     # ---- util
     def git(self, *args, cwd=None, check=True):
@@ -628,7 +670,100 @@ class Noite:
             t["issue"], t.get("titulo", ""),
             "A sessão terminou bloqueada sem registrar a pergunta: %s" % (resumo or "(sem resumo)"),
             "Fim do log:\n```\n%s\n```" % "\n".join(ultimas),
-            "ver o log em .noite/logs e orientar", "a tarefa #%d" % t["issue"])
+            "ver o log em .noite/noites/%s/logs e orientar" % self.noite_id, "a tarefa #%d" % t["issue"])
+
+    def herdadas(self, texto):
+        """Spec 003 R-07: blocos das pendências sem resposta do noite.md antigo, com o mesmo número,
+        para o noite.md da noite nova."""
+        blocos = blocos_pendencia(texto)
+        saida = []
+        for p in sorted(parse_pendencias(texto), key=lambda x: x["n"]):
+            if p["resposta"] or p["n"] not in blocos:
+                continue
+            linhas = blocos[p["n"]].splitlines()
+            if MARCA_HERDADA not in linhas:
+                linhas.insert(1, MARCA_HERDADA)
+            if linhas[-1].strip() != "---":
+                linhas += ["", "---"]
+            saida.append("\n".join(linhas) + "\n\n")
+        return "".join(saida)
+
+    # ---- fila enxuta e limpeza (spec 003 R-09 e R-11)
+    def na_base(self, t):
+        """A branch da tarefa existe (local ou em origin) e já está em origin/<base>."""
+        b = t.get("branch")
+        if not (isinstance(b, str) and b):
+            return False
+        for ref in ("refs/heads/" + b, "refs/remotes/origin/" + b):
+            if self.git("rev-parse", "--verify", "-q", ref, check=False).returncode == 0:
+                return self.contido(ref, "origin/" + self.fila["base"])
+        return False
+
+    def enxugar_fila(self):
+        tarefas = self.fila["tarefas"]
+        chaves = {}
+        for t in tarefas:
+            for r in t.get("respostas") or []:
+                chaves.setdefault((r.get("pendencia"), r.get("pergunta"), r.get("resposta")), set()).add(t["issue"])
+        comuns = [k for k, v in chaves.items() if len(v) >= 2]
+        if comuns:
+            ctx = self.fila.setdefault("contexto", [])
+            for k in comuns:
+                par = {"pergunta": k[1], "resposta": k[2]}
+                if par not in ctx:
+                    ctx.append(par)
+            for t in tarefas:
+                if "respostas" in t:
+                    t["respostas"] = [r for r in t["respostas"]
+                                      if (r.get("pendencia"), r.get("pergunta"), r.get("resposta")) not in comuns]
+        saem = [t for t in tarefas if t["status"] == "feita" and self.na_base(t)]
+        if saem:
+            caminho = os.path.join(self.dir, ARQUIVO_FILA)
+            try:
+                antigo = json.loads(ler(caminho) or "[]")
+                if not isinstance(antigo, list):
+                    raise ValueError("não é uma lista")
+            except ValueError as e:
+                self.anotar("O .noite/%s está ilegível (%s); não arquivei as tarefas mergeadas." % (ARQUIVO_FILA, e))
+                saem = []
+            else:
+                ja = {x.get("issue") for x in antigo if isinstance(x, dict)}
+                gravar(caminho, json.dumps(antigo + [t for t in saem if t["issue"] not in ja],
+                                           indent=2, ensure_ascii=False) + "\n")
+                for t in saem:
+                    tarefas.remove(t)
+                    self.arquivadas.add(t["issue"])
+        if comuns or saem:
+            self.salvar()
+
+    def limpar_noite(self, agora=None):
+        """Apaga só: pastas de noites/ além das 3 mais recentes; handoff-<N>.md de tarefa que saiu da fila ou
+        está feita; relatórios noite-<id>.md e cópias noite-fila-antes-* com mais de 14 dias. Mais nada."""
+        if agora is None:
+            agora = float(os.environ.get("NOITE_AGORA") or time.time())
+        limite = agora - IDADE_MAX_DIAS * 86400
+        guardar = {t["issue"] for t in self.fila["tarefas"] if t["status"] != "feita"}
+        pasta = os.path.join(self.dir, "noites")
+        dirs = []
+        for n in (os.listdir(pasta) if os.path.isdir(pasta) else []):
+            p = os.path.join(pasta, n)
+            if n != self.noite_id and os.path.isdir(p) and not os.path.islink(p):
+                dirs.append((os.lstat(p).st_mtime, n, p))
+        for _, _, p in sorted(dirs, reverse=True)[NOITES_GUARDADAS:]:
+            shutil.rmtree(p, ignore_errors=True)
+        for n in os.listdir(self.dir) if os.path.isdir(self.dir) else []:
+            p = os.path.join(self.dir, n)
+            if n in PROTEGIDOS or n.startswith(".env") or os.path.islink(p) or not os.path.isfile(p):
+                continue
+            h = RE_HANDOFF.match(n)
+            if h:
+                apagar = int(h.group(1)) not in guardar
+            elif n.startswith("noite-fila-antes-") or RE_RELATORIO.match(n):
+                apagar = os.lstat(p).st_mtime < limite
+            else:
+                apagar = False
+            if apagar:
+                os.remove(p)
 
     # ---- retomada e cabecalho
     def retomada(self, texto):
@@ -734,6 +869,7 @@ class Noite:
         e.update(extra or {})
         e.update({
             "CLAUDE_NOITE": "1", "NOITE_SESSAO": tipo, "NOITE_REPO": self.repo, "NOITE_DIR": self.dir,
+            "NOITE_TMP": self.tmp,
             "NOITE_MD": self.md_path, "NOITE_FILA": self.fila_path, "NOITE_ISSUE": str(issue),
             "NOITE_WORKTREE": self.wt, "NOITE_HANDOFF": os.path.join(self.dir, "handoff-%s.md" % issue),
             "CLAUDE_CODE_RETRY_WATCHDOG": "1",
@@ -794,7 +930,7 @@ class Noite:
                     pass
 
     def sessao(self, prompt, issue, base_log, tipo, extra_env=None):
-        logs = os.path.join(self.dir, "logs")
+        logs = os.path.join(self.tmp, "logs")
         os.makedirs(logs, exist_ok=True)
         log = os.path.join(logs, base_log + ".jsonl")
         if tipo in ("executar", "ajustar"):
@@ -823,7 +959,7 @@ class Noite:
         return res
 
     def numero_sessao(self, issue):
-        logs = os.path.join(self.dir, "logs")
+        logs = os.path.join(self.tmp, "logs")
         pref = "%s-" % issue
         n = [f for f in (os.listdir(logs) if os.path.isdir(logs) else []) if f.startswith(pref) and f.endswith(".jsonl")]
         return len(n) + 1
@@ -849,20 +985,43 @@ class Noite:
         self.anotar("#%d parou no teto de %d sessões nesta noite." % (issue, teto))
         return True
 
+    # ---- pendência trava só a tarefa (spec 003 R-07)
+    def abertas(self):
+        """issue -> menor P<n> com pendência sem resposta no noite.md."""
+        out = {}
+        for p in parse_pendencias(ler(self.md_path)):
+            if not p["resposta"]:
+                out[p["issue"]] = min(p["n"], out.get(p["issue"], p["n"]))
+        return out
+
+    def parada_por(self, t, abertas=None):
+        """Número da pendência sem resposta que trava a tarefa (a dela ou a de uma dependência), ou None."""
+        abertas = self.abertas() if abertas is None else abertas
+        if t["issue"] in abertas:
+            return abertas[t["issue"]]
+        for d in self.dependencias_total(t):
+            if d["issue"] in abertas:
+                return abertas[d["issue"]]
+        return None
+
+    def dep_pronta(self, n):
+        d = self.tarefa(n)
+        return (d is None and n in self.arquivadas) or (d is not None and d["status"] == "feita")
+
     def proxima(self):
+        abertas = self.abertas()
         for t in self.fila["tarefas"]:  # R-08: ajustes antes das tarefas novas
             if (t["status"] == "feita" and t.get("ajuste_pendente") and t["issue"] not in self.tentou_aj
-                    and t["issue"] not in self.parou_teto):
+                    and t["issue"] not in self.parou_teto and self.parada_por(t, abertas) is None):
                 return t
         for t in self.fila["tarefas"]:
-            if t["issue"] in self.parou_teto:
+            if t["issue"] in self.parou_teto or self.parada_por(t, abertas) is not None:
                 continue
             if t["status"] == "feita" and t.get("publicar_pendente") and t["issue"] not in self.tentou_pub:
                 return t
             if t["status"] != "pendente":
                 continue
-            deps = [self.tarefa(d) for d in t.get("depende_de") or []]
-            if all(d and d["status"] == "feita" for d in deps):
+            if all(self.dep_pronta(n) for n in t.get("depende_de") or []):
                 return t
         return None
 
@@ -1163,6 +1322,8 @@ class Noite:
             vistos.add(n)
             d = self.tarefa(n)
             if d is None:
+                if n in self.arquivadas:  # mergeada e arquivada: a dependência está cumprida
+                    continue
                 return n
             pend.extend(d.get("depende_de") or [])
         return None
@@ -1335,7 +1496,7 @@ class Noite:
             self.desistir(t, "3 sessões seguidas sem mudar nenhum arquivo")
 
     def verificar(self, t, n):
-        log = os.path.join(self.dir, "logs", "verificar-%s-%s.log" % (t["issue"], n))
+        log = os.path.join(self.tmp, "logs", "verificar-%s-%s.log" % (t["issue"], n))
         env = self.env_sessao(t["issue"], "executar")
         with open(log, "w") as f:
             p = subprocess.Popen(t["verificar"], shell=True, cwd=self.wt, env=env, stdin=subprocess.DEVNULL,
@@ -1494,6 +1655,12 @@ class Noite:
         self.inibir()
         self.preparar_worktree()
         self.descartar_ajustes_mergeados()
+        if self.nova:
+            self.enxugar_fila()
+            try:
+                self.limpar_noite()
+            except OSError as e:  # a limpeza nunca derruba a noite
+                self.anotar("A limpeza da .noite/ falhou: %s" % e)
         self.religar_prs()
         while not self.parou:
             if self.estourou():
@@ -1563,19 +1730,17 @@ class Noite:
         atual = self.fila.get("noite_atual")
         mesma = (not nova) and bool(atual) and (md_id == atual or (md_id is None and ini.get("noite_id") == atual))
         if not mesma:
-            pend, problemas = analisar_md(md)
-            abertas = [p for p in pend if not p["resposta"]]
-            if abertas or problemas:
-                err("noite.md com pendência sem resposta ou formato ilegível; nada foi rodado:")
-                for p in abertas:
-                    err("  P%d · #%d · %s" % (p["n"], p["issue"], p["titulo"]))
+            problemas = analisar_md(md)[1]
+            if problemas:  # spec 003 R-07: pendência sem resposta não recusa; formato ilegível sim
+                err("noite.md com formato ilegível; nada foi rodado:")
                 for p in problemas:
                     err("  " + p)
                 return 2
             self.noite_id = datetime.datetime.now().strftime("%Y%m%d-%H%M")
         else:
             self.noite_id = atual
-        os.makedirs(os.path.join(self.dir, "logs"), exist_ok=True)
+        self.nova = not mesma
+        os.makedirs(os.path.join(self.tmp, "logs"), exist_ok=True)
         if mesma and ini.get("noite_id") == self.noite_id:
             self.inicio_epoch = ini["epoch"]
             if ini.get("susp") is not None:
@@ -1600,7 +1765,8 @@ class Noite:
                     if os.path.exists(destino):
                         destino = destino[:-3] + "-%d.md" % int(time.time())
                     shutil.copy2(self.md_path, destino)
-                gravar(self.md_path, "## Pendências (responda no campo Resposta)\n\n## Detalhe por tarefa\n")
+                gravar(self.md_path, "## Pendências (responda no campo Resposta)\n\n" + self.herdadas(md)
+                       + "## Detalhe por tarefa\n")
                 self.escrever_cabecalho()
                 self.fila["noite_atual"] = self.noite_id
                 self.salvar()
