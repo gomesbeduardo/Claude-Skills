@@ -1,5 +1,17 @@
 # Estado da construção do modo noite
 
+## 26/11/2026, tarde: spec 004 (noite leve)
+
+Implementada pelo worker com TDD e revisada uma vez (code-reviewer, Opus): 6 achados e 3 baixos corrigidos com teste. Suíte: 298 testes verdes. `--validar` do PathWise: "fila válida".
+- Sessões da noite em Sonnet, esforço medium; `availableModels` só Opus e Sonnet (Haiku pedido cai no Opus, medido); advisor desligado; revisão final sempre pede o code-reviewer no Opus; spec-writer não roda à noite.
+- Teto de US$ 10 por sessão (`--max-budget-usd`); bater o teto conta como `continuar`; 2 noites seguidas no teto viram pendência.
+- Compactação em 200 mil; skills e plugins que a noite não usa desligados no settings gerado por noite; início da sessão de 45,2 mil para 39,1 mil tokens (medido).
+- Resumo da tarefa em `.noite/resumo-<N>.md` entre sessões.
+- Hook global `noite-reservada.sh` nega escrever em `.noite/` fora da noite. Checklist da E1 em `.trabalho/` do PathWise, fora do git.
+- Fila do PathWise sem `claude_args_extra` (tinha `--model opus`).
+
+Não verificado numa noite real: tudo acima.
+
 ## 26/11/2026: spec 003 (sem laço, sem trem, sem parar no meio)
 
 Diagnóstico da noite de 22 a 23/11 (cerca de US$ 200): laço de 97 sessões `ajustar #18`, trem que prendeu #20 e #19 atrás da #18, perguntas descobertas depois de horas de worker e contexto grande no Opus principal. A `SPEC-003-noite-enxuta.md` foi aprovada por modal e implementada em 3 fatias (worker, TDD) mais uma leva de correções da revisão final (code-reviewer, Opus, 5 achados altos e médios corrigidos com teste). Suíte: 263 testes verdes.
