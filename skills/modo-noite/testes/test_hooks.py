@@ -12,8 +12,10 @@ HOOKS = SKILL / "hooks"
 GLOBAL = Path("/home/gomes/.claude/hooks")
 
 # sha256 da saída do dia, capturada ANTES da edição (baseline vermelho/verde).
-DIA_TDA_DEV = "7dd53f70647534fcf31e926eca0cfd93e44938ed3b7b90d64e45f3ece433bda6"
-DIA_TDA_DEV_BIG = "c8c316170b4859bfaa1d91455f44c0eb69cae261be8ccc6f5945f793f6efe67c"
+# DIA_TDA_DEV e DIA_TDA_DEV_BIG atualizados em 26/11 (spec 003, C15): o dono mudou o texto do hook
+# global time-de-agentes.sh depois de 18/11 (commit 99521d7, entre outros).
+DIA_TDA_DEV = "711a4a5559197831011eb49e76104a2762a0c5ace3f5446caf6daa6115e8dca2"
+DIA_TDA_DEV_BIG = "e1f6c82da84aa083be503e72e3f292499ac9205b3cafa061fa42d942a5764861"
 DIA_TDA_NAODEV_BIG = "0eea8ebdc55f7450f9540b30b9ea4f3478aead27172954422613227eb81e4b9c"
 DIA_AUTO_HANDOFF = "4c5a7c70cdcce287ca5de5b8106fe6fc1730b25a4f957ef5328b6ef0a518b42f"
 

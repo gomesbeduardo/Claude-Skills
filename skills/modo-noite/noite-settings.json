@@ -7,6 +7,9 @@
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read", "hooks": [{"type": "command", "command": "python3 -I /home/gomes/.claude/skills/modo-noite/hooks/leitura.py", "timeout": 10}]}
+    ],
     "PreCompact": [
       {"hooks": [{"type": "command", "command": "python3 -I /home/gomes/.claude/skills/modo-noite/hooks/compactacao.py", "timeout": 10}]}
     ],

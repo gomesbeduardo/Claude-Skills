@@ -22,6 +22,7 @@ import uuid
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = os.path.join(AQUI, "noite-settings.json")
+MCP_VAZIO = os.path.join(AQUI, "mcp-vazio.json")
 CLAUDE_MIN = (2, 1, 319)
 STATUS_FILA = {"pendente", "feita", "bloqueada", "desistida"}
 RISCOS = {"alto", "comum"}
@@ -906,7 +907,7 @@ class Noite:
             "NOITE_WORKTREE": self.wt, "NOITE_HANDOFF": os.path.join(self.dir, "handoff-%s.md" % issue),
             "CLAUDE_CODE_RETRY_WATCHDOG": "1",
             "CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS": "21600000",
-            "BASH_DEFAULT_TIMEOUT_MS": "1800000", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "1800000",
+            "BASH_MAX_OUTPUT_LENGTH": "12000", "BASH_DEFAULT_TIMEOUT_MS": "1800000", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "1800000",
         })
         return e
 
@@ -971,6 +972,7 @@ class Noite:
         argv = ["timeout", "-k", "60", "%gm" % teto, "claude", "-p", prompt,
                 "--session-id", str(uuid.uuid4()), "-n", "noite-%s" % issue,
                 "--permission-mode", "auto", "--permission-prompts", "none", "--settings", SETTINGS,
+                "--strict-mcp-config", "--mcp-config", MCP_VAZIO,
                 "--add-dir", os.path.join(self.repo, "docs"), "--add-dir", self.dir]
         if self.aut.get("advisor_fable"):
             argv += ["--advisor", "fable"]
