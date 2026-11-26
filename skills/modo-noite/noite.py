@@ -70,7 +70,8 @@ def nome_unidade(projeto):
 
 
 def cfg(fila, chave):
-    padrao = {"teto_noite_horas": 9, "teto_sessao_min": 90, "teto_turnos": 150, "tentativas_max": 3}
+    padrao = {"teto_noite_horas": 9, "teto_sessao_min": 90, "teto_turnos": 150, "tentativas_max": 3,
+              "teto_sessoes_tarefa": 4}
     return fila.get(chave, padrao[chave])
 
 
@@ -250,6 +251,11 @@ def validar_fila(fila, issues=None):
             erros.append("%s: status inválido '%s'" % (nome, t["status"]))
         if t.get("risco") and t["risco"] not in RISCOS:
             erros.append("%s: risco inválido '%s'" % (nome, t["risco"]))
+    if not fila.get("motivo_tetos"):  # spec 003 R-03
+        for chave in ("teto_sessao_min", "teto_turnos", "tentativas_max"):
+            v, padrao = fila.get(chave), cfg({}, chave)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > padrao:
+                erros.append("%s %s acima do padrão %s: explique em motivo_tetos" % (chave, v, padrao))
     aut = fila.get("autorizacoes")
     deps = aut.get("dependencias") if isinstance(aut, dict) else None
     for item in deps or []:
@@ -528,6 +534,9 @@ class Noite:
         self.tentou_aj = set()
         self.removidas = set()
         self.conflitos_trem = set()
+        self.sessoes_n = {}  # spec 003 R-02: sessões executar+ajustar por tarefa nesta noite
+        self.parou_teto = set()
+        self.pub_noite = set()  # spec 003 R-01: revisão e publicar no máximo uma vez por tarefa e noite
         self.noite_id = None
         self.inicio_epoch = time.time()
         self.deslocamento = 0.0
@@ -788,6 +797,8 @@ class Noite:
         logs = os.path.join(self.dir, "logs")
         os.makedirs(logs, exist_ok=True)
         log = os.path.join(logs, base_log + ".jsonl")
+        if tipo in ("executar", "ajustar"):
+            self.sessoes_n[issue] = self.sessoes_n.get(issue, 0) + 1
         teto = cfg(self.fila, "teto_sessao_min")
         argv = ["timeout", "-k", "60", "%gm" % teto, "claude", "-p", prompt,
                 "--session-id", str(uuid.uuid4()), "-n", "noite-%s" % issue,
@@ -826,11 +837,26 @@ class Noite:
         return self.parou is not None
 
     # ---- tarefas
+    def no_teto(self, t):
+        """Spec 003 R-02: a tarefa já usou o teto de sessões de trabalho nesta noite; anota uma vez."""
+        issue = t["issue"]
+        if issue in self.parou_teto:
+            return True
+        teto = cfg(self.fila, "teto_sessoes_tarefa")
+        if self.sessoes_n.get(issue, 0) < teto:
+            return False
+        self.parou_teto.add(issue)
+        self.anotar("#%d parou no teto de %d sessões nesta noite." % (issue, teto))
+        return True
+
     def proxima(self):
         for t in self.fila["tarefas"]:  # R-08: ajustes antes das tarefas novas
-            if t["status"] == "feita" and t.get("ajuste_pendente") and t["issue"] not in self.tentou_aj:
+            if (t["status"] == "feita" and t.get("ajuste_pendente") and t["issue"] not in self.tentou_aj
+                    and t["issue"] not in self.parou_teto):
                 return t
         for t in self.fila["tarefas"]:
+            if t["issue"] in self.parou_teto:
+                continue
             if t["status"] == "feita" and t.get("publicar_pendente") and t["issue"] not in self.tentou_pub:
                 return t
             if t["status"] != "pendente":
@@ -885,23 +911,22 @@ class Noite:
                 self.anotar("As respostas da #%d chegaram depois do merge; "
                             "o que pedir código vira trabalho de dia." % t["issue"])
 
+    def deps_nao_mergeadas(self, t):
+        """Spec 003 R-04: dependências diretas feitas, com branch fora de origin/<base>, na ordem da fila."""
+        diretas = set(t.get("depende_de") or [])
+        return [x for x in self.fila["tarefas"] if x["issue"] in diretas and x is not t and self.nao_mergeada(x)]
+
     def ponta_trem(self, t):
-        ponta = None
-        for x in self.fila["tarefas"]:
-            if x is t:
-                break
-            if self.nao_mergeada(x):
-                ponta = x
-        return ponta
+        """A base da branch da tarefa: a dependência direta não mergeada que vem por último na fila."""
+        deps = self.deps_nao_mergeadas(t)
+        return deps[-1] if deps else None
 
     def pai_pr(self, t):
         """R-11: última tarefa anterior, feita, cuja branch está dentro da desta e fora de origin/<base>."""
         pai = None
-        for x in self.fila["tarefas"]:
-            if x is t:
-                break
+        for x in self.deps_nao_mergeadas(t):  # spec 003 R-04: só dependência direta empilha
             b = x.get("branch")
-            if self.nao_mergeada(x) and b != t.get("branch") and self.empilhada(b, t["branch"]):
+            if b != t.get("branch") and self.empilhada(b, t["branch"]):
                 pai = x
         return pai
 
@@ -1177,11 +1202,11 @@ class Noite:
         if t["status"] == "feita" and t.get("ajuste_pendente"):
             self.ajustar(t)
             return
-        if t["status"] == "pendente" and not self.conferir_base(t, existia):
+        if t["status"] == "pendente" and not self.conferir_base(t, True):  # R-04: merge das outras deps diretas
             return
         esperas = 0
         while t["status"] == "pendente" and not self.parou:
-            if self.estourou():
+            if self.estourou() or self.no_teto(t):
                 break
             n = self.numero_sessao(issue)
             antes = self.snapshot()
@@ -1206,9 +1231,10 @@ class Noite:
         """R-08: tarefa feita com resposta pendente. Sessão `ajustar` na branch existente, sem mudar o status."""
         issue = t["issue"]
         self.tentou_aj.add(issue)
+        self.tentou_pub.add(issue)  # spec 003 R-01: ajustar sem sucesso não leva a publicar na mesma noite
         esperas = 0
         while t["status"] == "feita" and t.get("ajuste_pendente") and not self.parou:
-            if self.estourou():
+            if self.estourou() or self.no_teto(t):
                 return
             n = self.numero_sessao(issue)
             antes = self.snapshot()
@@ -1235,6 +1261,7 @@ class Noite:
                     sig, motivo = "sem-status", "a sessão terminou sem o bloco NOITE_STATUS"
                 self.falha(t, sig, motivo)
             elif res["status"] == "bloqueada":
+                t["ajuste_pendente"] = False  # spec 003 R-01: só resposta nova liga de novo
                 self.salvar()
                 self.garantir_pendencia_bloqueada(t, res["log"], res["resumo"])
                 return
@@ -1248,9 +1275,12 @@ class Noite:
                     return
                 self.falha(t, sig, "o verificar falhou (%s)" % sig)
             if t["status"] != "feita" or cb.get("parou"):
+                t["ajuste_pendente"] = False  # R-01: a pendência "tentar de novo" liga de novo
+                self.salvar()
                 return
             cb["sem"] = 0 if mudou else cb["sem"] + 1
             if cb["sem"] >= 3:
+                t["ajuste_pendente"] = False
                 self.desistir(t, "3 sessões seguidas sem mudar nenhum arquivo")
                 return
 
@@ -1348,6 +1378,9 @@ class Noite:
     def publicar(self, t, revisar=True):
         issue, branch = t["issue"], t["branch"]
         self.tentou_pub.add(issue)
+        if issue in self.pub_noite:  # spec 003 R-01: revisão e publicar rodam uma vez por tarefa e noite
+            return
+        self.pub_noite.add(issue)
         if self.aut.get("push_branch") and self.aut.get("abrir_pr"):
             base_pr, ctx = self.contexto_pr(t)
             if revisar and not self.revisada(t):  # R-08: sem nova rodada depois de ajuste ou de revisão ok
