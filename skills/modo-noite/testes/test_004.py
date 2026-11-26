@@ -169,26 +169,27 @@ class TestC6Settings(Base):
     def test_004_c6_settings_gerado_desliga_so_o_que_a_noite_nao_usa(self):
         tmp, user, repo = self._raizes()
         base = json.load(open(SKILL / "noite-settings.json"))
-        cfg = N.gerar_settings(base, [user], repo, ["vercel:deploy", "frontend-design:frontend-design"])
+        cfg = N.gerar_settings(base, [user], repo, ["vercel@mkt", "frontend-design@x"])
         ov = cfg["skillOverrides"]
         self.assertEqual(ov["graphify"], "off")
         self.assertEqual(ov["impeccable"], "off")
-        self.assertEqual(ov["vercel:deploy"], "off")
+        self.assertFalse([k for k in ov if ":" in k])  # chave plugin:skill não tem efeito
         for n in ("forja", "tdd", "modo-noite", "stop-slop", "pathwise-tdd", "synced", "sem-skill"):
             self.assertNotIn(n, ov)
         self.assertEqual(cfg["hooks"], base["hooks"])
         self.assertEqual(cfg["permissions"], base["permissions"])
         self.assertEqual(cfg["availableModels"], ["opus", "sonnet"])
 
-    def test_004_c6_skills_de_plugin_a_partir_do_installed_plugins(self):
+    def test_004_c6_plugins_desligados_por_enabledplugins(self):
         tmp = tempfile.mkdtemp(prefix="noite-plug-", dir=os.environ.get("TMPDIR"))
-        inst = os.path.join(tmp, "plugins", "x", "1.0")
-        _skill(os.path.join(inst, "skills"), "deploy")
-        _skill(os.path.join(inst, "skills"), "logs")
         js = os.path.join(tmp, "installed_plugins.json")
-        json.dump({"version": 2, "plugins": {"vercel@mkt": [{"installPath": inst}]}}, open(js, "w"))
-        self.assertEqual(sorted(N.skills_de_plugins(js)), ["vercel:deploy", "vercel:logs"])
-        self.assertEqual(N.skills_de_plugins(os.path.join(tmp, "nao-existe.json")), [])
+        json.dump({"version": 2, "plugins": {"vercel@mkt": [{"installPath": "/x"}],
+                                              "impeccable@impeccable": [{"installPath": "/y"}]}}, open(js, "w"))
+        self.assertEqual(sorted(N.plugins_instalados(js)), ["impeccable@impeccable", "vercel@mkt"])
+        self.assertEqual(N.plugins_instalados(os.path.join(tmp, "nao-existe.json")), [])
+        base = {"enabledPlugins": {"outro@y": True}}
+        cfg = N.gerar_settings(base, [], os.path.join(tmp, "sem"), N.plugins_instalados(js))
+        self.assertEqual(cfg["enabledPlugins"], {"outro@y": True, "vercel@mkt": False, "impeccable@impeccable": False})
 
     def test_004_c6_noite_grava_settings_na_pasta_da_noite_e_usa_no_argv(self):
         tmp, user, repo_skills = self._raizes()

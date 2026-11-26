@@ -164,19 +164,12 @@ def listar_skills(raiz):
         return []
 
 
-def skills_de_plugins(instalados):
-    """Spec 004 R-05: nomes `plugin:skill` das skills dos plugins instalados (installed_plugins.json)."""
+def plugins_instalados(instalados):
+    """Spec 004 R-05: chaves `plugin@marketplace` do installed_plugins.json."""
     try:
-        plugins = json.loads(ler(instalados) or "{}").get("plugins") or {}
+        return sorted((json.loads(ler(instalados) or "{}").get("plugins") or {}))
     except (ValueError, AttributeError):
         return []
-    nomes = []
-    for chave, itens in plugins.items():
-        for it in itens if isinstance(itens, list) else []:
-            if isinstance(it, dict) and isinstance(it.get("installPath"), str):
-                nomes += ["%s:%s" % (chave.split("@")[0], n)
-                          for n in listar_skills(os.path.join(it["installPath"], "skills"))]
-    return nomes
 
 
 def gerar_settings(base, raizes_user, raiz_repo, plugins):
@@ -184,12 +177,16 @@ def gerar_settings(base, raizes_user, raiz_repo, plugins):
     noite não usa. Ficam ligadas as de MANTER_SKILLS e todas as do projeto."""
     cfg = json.loads(json.dumps(base))
     do_projeto = set(listar_skills(raiz_repo))
-    todas = {n for r in raizes_user for n in listar_skills(r)} | set(plugins)
+    todas = {n for r in raizes_user for n in listar_skills(r)}
     ov = dict(cfg.get("skillOverrides") or {})
     for n in sorted(todas):
         if n not in MANTER_SKILLS and n not in do_projeto:
             ov[n] = "off"
     cfg["skillOverrides"] = ov
+    # skillOverrides não alcança skill de plugin (medido em 26/11): plugin se desliga por enabledPlugins
+    habilitados = dict(cfg.get("enabledPlugins") or {})
+    habilitados.update({p: False for p in plugins})
+    cfg["enabledPlugins"] = habilitados
     return cfg
 
 RE_DEP = re.compile(r"^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*"
@@ -1025,7 +1022,7 @@ class Noite:
                 "~/.claude/plugins/installed_plugins.json")
             base = json.loads(ler(SETTINGS))
             cfg_noite = gerar_settings(base, [user], os.path.join(self.repo, ".claude", "skills"),
-                                       skills_de_plugins(plugins))
+                                       plugins_instalados(plugins))
             gravar(destino, json.dumps(cfg_noite, indent=2, ensure_ascii=False) + "\n")
         return destino
 
