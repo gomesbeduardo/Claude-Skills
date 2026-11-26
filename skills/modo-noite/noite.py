@@ -410,7 +410,7 @@ def validar_cli(repo):
         return 1
     erros = validar_completo(fila, repo)
     for a in avisos_fila(fila):
-        print("aviso: " + a)
+        err("aviso: " + a)  # stderr: o stdout do --validar continua com um erro por linha
     if erros:
         print("\n".join(erros))
         return 1
