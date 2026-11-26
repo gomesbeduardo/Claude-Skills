@@ -51,7 +51,7 @@ class TestC9(unittest.TestCase):
 
     def test_004_c9_registrado_no_settings_global(self):
         cfg = json.load(open(SETTINGS))
-        regs = [h for g in cfg["hooks"]["PreToolUse"] if g.get("matcher") == "Write|Edit|NotebookEdit"
+        regs = [h for g in cfg["hooks"]["PreToolUse"] if "NotebookEdit" in g.get("matcher", "")
                 for h in g["hooks"]]
         self.assertTrue(any(h["command"].endswith("hooks/noite-reservada.sh") for h in regs), regs)
         self.assertIn("time-de-agentes-edicao.sh", json.dumps(cfg["hooks"]["PreToolUse"]))  # o resto segue

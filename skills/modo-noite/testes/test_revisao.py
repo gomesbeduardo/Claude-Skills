@@ -248,12 +248,13 @@ class TestRevisorOpus(Base):
         a = self._rodar({"revisor_opus": True}, base + self.SUF)
         self.assertEqual(len(a.sessoes(base + self.SUF)), 1)
 
-    def test_sem_revisor_opus_o_prompt_da_revisao_nao_muda(self):
+    def test_sem_revisor_opus_o_prompt_da_revisao_leva_o_sufixo_mesmo_assim(self):
+        # spec 004 (revisão): à noite o Fable está barrado, então o sufixo do Opus vale sempre
         base = "/pr-reviewer noite/11-tarefa-11"
-        a = self._rodar({}, base)
-        self.assertEqual(len(a.sessoes(base)), 1)
-        a = self._rodar({"revisor_opus": False}, base)
-        self.assertEqual(len(a.sessoes(base)), 1)
+        a = self._rodar({}, base + self.SUF)
+        self.assertEqual(len(a.sessoes(base + self.SUF)), 1)
+        a = self._rodar({"revisor_opus": False}, base + self.SUF)
+        self.assertEqual(len(a.sessoes(base + self.SUF)), 1)
 
 
 class TestR7Cabecalho(Base):

@@ -123,7 +123,9 @@ ARQUIVO_FILA = "fila-arquivo.json"
 PROTEGIDOS = {"google-oauth.json", "pnpm-store", "cache", "xdg-cache", "lock", "noite-inicio.json", ARQUIVO_FILA}
 RE_HANDOFF = re.compile(r"^(?:handoff|resumo)-(\d+)\.md$")  # spec 004 R-06: o resumo some junto com o handoff
 ARGS_PROIBIDOS = {"--model", "--effort", "--advisor"}
-MANTER_SKILLS = {"modo-noite", "time-de-agentes", "review-pr", "pr-reviewer", "forja", "tdd", "stop-slop"}
+ARGS_PROIBIDOS_2 = {"--settings", "--agents", "--fallback-model"}
+MANTER_SKILLS = {"modo-noite", "time-de-agentes", "review-pr", "pr-reviewer", "forja", "tdd", "stop-slop",
+                 "write-spec"}
 RE_RELATORIO = re.compile(r"^noite-.+\.md$")
 IDADE_MAX_DIAS = 14
 NOITES_GUARDADAS = 3
@@ -345,6 +347,13 @@ def validar_fila(fila, issues=None, arquivadas=()):
     if isinstance(extra, list) and any(
             isinstance(x, str) and x.split("=", 1)[0] in ARGS_PROIBIDOS for x in extra):  # spec 004 R-01
         erros.append("claude_args_extra não pode escolher modelo, esforço ou advisor")
+    if isinstance(extra, list) and any(
+            isinstance(x, str) and x.split("=", 1)[0] in ARGS_PROIBIDOS_2 for x in extra):
+        erros.append("claude_args_extra não pode trocar settings, agentes nem modelo de reserva")
+    if "teto_usd_sessao" in fila:
+        v = fila["teto_usd_sessao"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
+            erros.append("teto_usd_sessao precisa ser um número maior que 0")
     aut = fila.get("autorizacoes")
     deps = aut.get("dependencias") if isinstance(aut, dict) else None
     for item in deps or []:
@@ -792,7 +801,8 @@ class Noite:
         if agora is None:
             agora = float(os.environ.get("NOITE_AGORA") or time.time())
         limite = agora - IDADE_MAX_DIAS * 86400
-        guardar = {t["issue"] for t in self.fila["tarefas"] if t["status"] != "feita"}
+        guardar = {t["issue"] for t in self.fila["tarefas"]
+                   if t["status"] != "feita" or t.get("ajuste_pendente") or t.get("publicar_pendente")}
         pasta = os.path.join(self.dir, "noites")
         dirs = []
         for n in (os.listdir(pasta) if os.path.isdir(pasta) else []):
@@ -1653,8 +1663,7 @@ class Noite:
                     return  # a revisão desta noite já rodou (antes de um reinício): não repete
                 prompt = ("/pr-reviewer base=%s %s" % (base_pr, branch)
                           if base_pr != self.fila["base"] else "/pr-reviewer %s" % branch)
-                if self.aut.get("revisor_opus") is True:
-                    prompt += SUFIXO_REVISOR_OPUS
+                prompt += SUFIXO_REVISOR_OPUS  # spec 004: o Fable está barrado à noite, a revisão é sempre no Opus
                 rev = self.sessao(prompt, issue, "revisao-%s" % issue, "revisao", ctx)
                 self.wip(issue, "rev")
                 if self.checar_parada(rev, issue):
