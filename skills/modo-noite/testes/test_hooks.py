@@ -270,7 +270,8 @@ class TestSettings(unittest.TestCase):
         cfg = json.loads((SKILL / "noite-settings.json").read_text())
         self.assertIs(cfg["permissions"]["denyInsteadOfPrompting"], True)
         h = cfg["hooks"]
-        esperado = {"PreCompact": ("compactacao.py", None),
+        esperado = {"PreToolUse": ("leitura.py", "Read"),  # spec 003 R-10
+                    "PreCompact": ("compactacao.py", None),
                     "SessionStart": ("retoma.py", "compact"),
                     "Stop": ("saida.py", None)}
         self.assertEqual(set(h), set(esperado))
