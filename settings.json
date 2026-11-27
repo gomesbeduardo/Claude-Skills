@@ -1,6 +1,7 @@
 {
   "env": {
-    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    "PLAYWRIGHT_MCP_CONFIG": "/home/gomes/.claude/playwright-mcp.json"
   },
   "permissions": {
     "allow": [
