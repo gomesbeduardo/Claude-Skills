@@ -29,7 +29,7 @@ Instruções globais, lidas em toda sessão de todo projeto. As seções, na ord
 |---|---|---|
 | `model` | `opus[1m]` | Sessão principal no Opus com janela de 1 milhão de tokens. |
 | `effortLevel` | `high` | Esforço padrão da sessão principal. |
-| `advisorModel` | ausente | A ferramenta `advisor` vem desligada; eu ligo na hora e escolho o modelo. Ligada, entra uma vez por entrega (ver [fluxo.md](fluxo.md)). |
+| `advisorModel` | ausente | Sem a chave, a ferramenta `advisor` fica desligada. Para uma sessão só: `claude --advisor fable` (ou `opus`). O `/advisor <modelo>` dentro da sessão grava a escolha aqui e vale para as próximas sessões; `/advisor off` desliga de novo. Ligada, entra uma vez por entrega (ver [fluxo.md](fluxo.md)). |
 | `outputStyle` | `Concise` | Respostas curtas, com o resultado primeiro. |
 | `autoCompactWindow` | `400000` | Compacta antes de a sessão ficar cara; o handoff dos 350 mil vem antes disso. |
 | `env.CLAUDE_CODE_DISABLE_AUTO_MEMORY` | `1` | Sem memória automática: o que vale fica escrito no `CLAUDE.md` e nas skills. |
