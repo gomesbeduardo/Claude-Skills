@@ -246,7 +246,9 @@
       "git ls-remote *",
       "docker *",
       "~/pad-teste/bin/pad *",
-      "/home/gomes/pad-teste/bin/pad *"
+      "/home/gomes/pad-teste/bin/pad *",
+      "code",
+      "code *"
     ]
   },
   "effortLevel": "high",
