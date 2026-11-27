@@ -122,7 +122,8 @@ recomendação, suposições). Lembre o teto: ~25 KB por arquivo e ~30 chamadas.
 skill `pr-reviewer`. Entrega comum não tem revisão no meio: a final já é dele. Achado crítico, alto ou médio:
 confira no código se é real (o de confiança média, pela premissa que o revisor declarou; o que
 veio sem `arquivo:linha` e prova volta como suspeita), mande a lista inteira ao `worker` (você em área sensível) para
-corrigir com um teste por achado e a bateria inteira rodando, e confira você pelo diff. Não há
+corrigir com um teste por achado e os testes da área rodando (a suíte completa segue o passo 7 do
+fluxo), e confira você pelo diff. Não há
 segunda rodada de revisor. Achado errado → responda com a prova; o responsável decide. Baixo
 vira recomendação.
 
@@ -178,11 +179,18 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
    - **Testes de aceite intactos:** cada caso do brief está no arquivo de teste com a mesma
      entrada e o mesmo resultado esperado, e nenhum ficou de fora ou ganhou `skip`/`only`/`todo`
      (`grep` no arquivo). Teste afrouxado para passar → volta, mesmo com tudo verde.
+   - **Ressalvas de `DONE_WITH_CONCERNS`:** confira cada uma você mesmo, rodando o comando e
+     lendo a saída. Ressalva explicada e inofensiva fica registrada no plano com a explicação; a
+     que você não consegue explicar volta ao `worker` como correção. Nenhuma ressalva sem
+     explicação entra em PR/MR.
 
    Brief ruim gera código ruim: corrija o brief e despache de novo, não remende à mão. Mudança
    de UI: revisão visual.
 6. Entrega de alto risco com 2+ fatias: `code-reviewer`, uma vez (§ Revisões).
-7. Você roda os portões do projeto (lint, typecheck, teste, build).
+7. Você roda os portões do projeto (lint, typecheck, teste, build). Antes da suíte completa de
+   testes, ou de comando que a inclua (`pnpm check`, e2e, testes mobile), pergunte por modal
+   dizendo o escopo, o motivo e o tempo estimado. No modo noite vale a autorização da fila; sem
+   ela, a suíte vira pendência em `docs/noite.md`. Sem a suíte, o PR/MR diz que ela não rodou.
 8. Skill `review-pr`: revisão final pela skill `pr-reviewer` (de preferência numa sessão nova),
    corpo no padrão de empresa, PR/MR aberto.
    Merge de PR importante só com o rótulo `revisado-por-humano`, posto pelo responsável.
@@ -292,3 +300,8 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 - Contexto passou de ~350 mil e você vai seguir → handoff e `/clear`.
 - Começou a executar sem os critérios de aceite, ou a resposta final não marca cada critério com
   prova.
+- Vai abrir PR/MR com ressalva de `DONE_WITH_CONCERNS` que você não conferiu, ou com erro que
+  ninguém explicou.
+- Vai rodar a suíte completa (ou `pnpm check`, e2e, testes mobile) sem perguntar por modal, ou
+  mandou o `worker` rodá-la sem a autorização no brief.
+- Terminou a etapa pedida e começou a próxima sem o responsável pedir.

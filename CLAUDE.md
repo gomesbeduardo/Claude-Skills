@@ -26,7 +26,7 @@ Antes de começar trabalho novo (tarefa, spec, fatia ou "continuar de onde param
 Toda tarefa (não pergunta simples) começa com critérios de aceite na primeira mensagem: checklist binário em que cada item diz como será verificado (comando, teste, observação de UI); Given/When/Then para regra de negócio. Diga também o que fica fora do escopo. Os critérios vão no brief do worker ("Pronto quando"). Critério que mudar no caminho é avisado.
 
 # Regra de negócio e design system
-Não assuma regra de negócio: na dúvida, pergunte com um exemplo concreto e a sua recomendação, e diga quando estiver estendendo uma regra a um caso que ela não cobria. Tela nova ou alterada usa o design system do projeto (componentes prontos e tokens); nada de `<select>`, `<button>` ou `<input>` nativo estilizado à mão nem cor ou tamanho literal quando há token.
+Não assuma regra de negócio: na dúvida, pergunte com um exemplo concreto e a sua recomendação, e diga quando estiver estendendo uma regra a um caso que ela não cobria. Tela nova ou alterada usa o design system do projeto (componentes prontos e tokens); nada de `<select>`, `<button>` ou `<input>` nativo estilizado à mão nem cor ou tamanho literal quando há token. Recomendação de skill genérica (frontend, shadcn, React) não passa por cima do design system, da arquitetura nem das regras do projeto, e skill não autoriza instalar pacote nem rodar gerador (`init`, `add --all`).
 
 # Respostas
 Tom humano e direto: frases completas, sem jargão interno (setas, rótulos inventados, fragmentos); cada arquivo, commit ou flag citado ganha uma cláusula dizendo o que é. Código citado (D65, #45, spec 003) vem com uma cláusula dizendo o que ele é.
@@ -45,7 +45,7 @@ Resposta final de uma tarefa, nesta ordem, pulando item vazio:
 9. **Decisões suas**, cada uma com a minha recomendação. De dia, toda decisão que espera o responsável vai por modal (`AskUserQuestion`) no mesmo turno, uma decisão por pergunta, com a recomendação como primeira opção e um exemplo concreto; o texto só resume o que foi perguntado. Lista de decisões em texto, sem modal, só no modo noite (`CLAUDE_NOITE=1`), onde vira pendência em `docs/noite.md` (18/11).
 10. **Recapitulação** e o próximo passo recomendado.
 
-Pergunta ou ajuste pequeno: abertura e o essencial. Nunca declarar pronto sem evidência vista nesta sessão, listar opções que não vou seguir nem encerrar com promessa em vez do trabalho feito.
+Pergunta ou ajuste pequeno: abertura e o essencial. Nunca declarar pronto sem evidência vista nesta sessão nem com erro ou aviso que ninguém explicou, listar opções que não vou seguir nem encerrar com promessa em vez do trabalho feito.
 
 # Commits, PR/MR e forja
 - Antes de qualquer comando de forja, `git remote get-url origin`: `github.com` usa `gh`; outro host (GitLab corporativo) usa `glab`, e o PR se chama MR. Vale por cima de skill de terceiros que mande usar `gh`. As equivalências estão na skill `forja`.
@@ -55,9 +55,10 @@ Pergunta ou ajuste pequeno: abertura e o essencial. Nunca declarar pronto sem ev
 
 # Processos e memória (22/10)
 A RAM é da máquina inteira e dividida com o navegador e as outras sessões: só fica rodando o que a tarefa está usando agora.
-- Servidor ou watch (dev, preview, `--watch`, `tail -f`) roda com `run_in_background` e `timeout 60m` ou menos na frente, e é encerrado assim que a conferência acaba, não no fim da sessão. Nada de `nohup`, `setsid`, `disown`, `screen`, `tmux` nem `&` solto (paralelo curto termina em `wait`).
+- Servidor ou watch (dev, preview, `--watch`, `tail -f`) roda com `run_in_background` e `timeout 60m` ou menos na frente, e é encerrado assim que a conferência acaba, não no fim da sessão, com os processos filhos e conferindo que a porta ficou livre. Nada de `nohup`, `setsid`, `disown`, `screen`, `tmux` nem `&` solto (paralelo curto termina em `wait`).
 - Antes de subir servidor, veja se já há um na porta e reaproveite; antes de comando pesado (e2e, build), encerre o que a sessão deixou rodando.
 - Ao entregar, liste no **Estado** o que ainda está no ar; o normal é nada.
+- Suíte completa de testes, ou comando que a inclua (`pnpm check`, e2e, testes mobile), só depois de perguntar por modal, com escopo, motivo e tempo estimado (27/11). No modo noite vale a autorização da fila.
 - Subagente segue o mesmo: o brief do `worker` pede para encerrar o que ele subiu antes de responder.
 - Processo de outra sessão viva não é seu: não mate, avise. Sessão do Claude nunca é encerrada pelo agente.
 - Travas: o hook `~/.claude/hooks/recursos.sh` nega servidor sem `timeout` (teto 60 min) e processo solto, e avisa quando há menos de 2 GB livres antes de comando pesado; o `~/.claude/hooks/recursos-orfaos.sh`, ao abrir sessão, encerra os órfãos (processos com `CLAUDE_PID` de sessão morta, fora serviço do systemd) e lista as sessões abertas há mais de 24 h. Registro em `~/.cache/claude-lembrete/recursos.log`.

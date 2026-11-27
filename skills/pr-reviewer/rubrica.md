@@ -39,7 +39,8 @@ Sem nota numérica.
 
 ## Bug, preferência, teste e preexistente
 
-- Estilo, nome e complexidade só com regra escrita do projeto ou prejuízo concreto.
+- Estilo, nome e complexidade só com regra escrita do projeto, da skill `principios-de-codigo`
+  (abstração sem motivo, código defensivo redundante, PATCH) ou prejuízo concreto.
 - Não cobre abstração, generalidade nem escala futura que o contexto não pede.
 - Falta de teste não é bug sozinha. Vira achado quando: a spec tem o teste de aceite e ele não
   existe; ou um cenário de risco específico (diga qual) fica sem nenhuma verificação.

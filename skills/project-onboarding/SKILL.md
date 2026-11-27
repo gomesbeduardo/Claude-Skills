@@ -142,6 +142,10 @@ Map the code and its configuration.
   very large files, code marked deprecated or legacy.
 - AGENT FILES: every AGENTS.md (including nested ones), .codex/, codex.md, .agents/,
   .cursorrules, CONTRIBUTING.md, linter and formatter configs. Summarize what each one requires.
+- EXECUTION LIMITS: every rule in those files that restricts what an agent may run or touch
+  without asking: full test suite or aggregate check, e2e, mobile tests, browser or emulator,
+  dev servers, protected files (README, lockfile, generated code), push, merge, deploy,
+  destructive infra commands (volumes, data reset). Quote each one with path:line.
 ```
 
 **Frente 2: histórico git (~6 meses, na branch de integração)**
@@ -259,6 +263,8 @@ A primeira linha segue o Passo 0, item 4: `@AGENTS.md` ou nada.
 - Armadilhas: ...
 
 ## Meu processo (fica local)
+- Restrições de execução (da fonte, com arquivo:linha): o que só roda ou só se toca com o ok do
+  responsável. Vão copiadas no brief de todo `worker` e `code-reviewer`.
 - Área sensível deste projeto: ... (o worker para e devolve se tocar)
 - Portões antes do MR: ...
 - Specs em .claude/specs/ (local).
