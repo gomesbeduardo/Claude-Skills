@@ -14,6 +14,7 @@ um está em `settings.json`, na chave `hooks`. Voltar ao [README](../README.md).
 | [`time-de-agentes-edicao.sh`](../hooks/time-de-agentes-edicao.sh) | Antes de Write e Edit | Nega que a sessão principal edite código fora dos caminhos que o projeto declara em `.claude/time-de-agentes.json` (`opusCodaDireto`). Prosa, JSON e YAML passam; subagentes passam sempre. |
 | [`recursos.sh`](../hooks/recursos.sh) | Antes de Bash | Nega processo que se solta da sessão (`nohup`, `setsid`, `disown`, `screen`, `tmux`, `&` sem `wait`) e servidor ou watch sem `timeout` de até 60 minutos. Avisa quando há menos de 2 GB livres antes de comando pesado. |
 | [`noite-reservada.sh`](../hooks/noite-reservada.sh) | Antes de Write e Edit | Fora do modo noite, nega escrever em qualquer caminho com `/.noite/`. |
+| [`explorer-haiku.py`](../hooks/explorer-haiku.py) | Antes de chamar um agente | Trava de custo do `explorer-haiku`: nega o brief sem alvo concreto (nome entre crases, caminho, texto entre aspas ou identificador), o que pede entendimento, regra, cálculo ou área sensível (vai para o `explorer`) e o brief com mais de 2.000 caracteres. Os outros agentes passam. Entrada ilegível passa. Testes em `hooks/testes/test_explorer_haiku.py`. |
 
 ## Lembretes: injetam contexto
 

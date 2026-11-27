@@ -1,6 +1,6 @@
 ---
 name: explorer-haiku
-description: Busca de alvo claro, barata e rápida. Use SEMPRE que a tarefa já diz o que procurar e a resposta é um lugar ou uma lista, não uma explicação - "onde fica o arquivo/função/rota/componente X", "quem chama Y", "liste os arquivos que usam Z", "qual config define W", "em que linha está tal texto", inventário de pastas ou de cabeçalhos. Evita que a sessão principal (Opus) gaste contexto com Grep, Glob e Read em sequência. Não serve para "como X funciona", fluxo entre camadas, regra de negócio, cálculo ou área sensível; isso é do explorer (Sonnet). Só leitura.
+description: Busca de alvo claro que levaria duas ou mais buscas. Use quando a tarefa já diz o que procurar (nome entre crases, caminho, texto exato) e a resposta é um lugar ou uma lista, não uma explicação - "onde fica o arquivo/função/rota/componente X", "quem chama Y", "liste os arquivos que usam Z", "em que linha está tal texto", inventário de pastas. Uma busca só, com padrão conhecido (um Grep ou um Glob), a sessão principal faz direto: abrir um agente custa mais que ela. Não serve para "como X funciona", fluxo entre camadas, regra de negócio, cálculo ou área sensível; isso é do explorer (Sonnet). Um hook nega o brief sem alvo concreto ou que pede explicação. Só leitura.
 model: haiku
 effort: low
 disallowedTools: [Edit, Write, NotebookEdit]

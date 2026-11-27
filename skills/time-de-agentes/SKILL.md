@@ -280,8 +280,10 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 ## Sinais de que você saiu do esquema
 
 - 4º `Read` seguido para entender o código → era do `explorer`.
-- 2º `Grep`/`Glob` seguido para achar onde algo está → era do `explorer-haiku`. Uma busca direta
-  num arquivo que você já sabe qual é continua sua.
+- 2º `Grep`/`Glob` seguido para achar onde algo está → era do `explorer-haiku`. Uma busca só,
+  com padrão conhecido, continua sua: abrir um agente custa mais que ela.
+- O hook `explorer-haiku.py` negou o brief → diga o alvo concreto (nome entre crases, caminho,
+  texto exato) ou mande ao `explorer`; não reescreva o brief só para passar no filtro.
 - Mandou ao `explorer-haiku` pergunta de "como funciona", regra ou área sensível, ou ele devolveu
   `NEEDS EXPLORER:` e você seguiu com o palpite → é do `explorer`.
 - Editando código e rodando teste em loop numa área segura → era do `worker`.
