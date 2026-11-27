@@ -62,6 +62,13 @@ fronteira responsável por ela. Sem motivo concreto, estes não entram:
 
 Invariante de negócio e checagem de segurança ficam, mesmo quando parecem repetidas.
 
+## Nunca simular sucesso
+
+Fora de arquivo de teste, nada de sessão, token, usuário ou resposta de sucesso falsos, nem
+atrás de flag de desenvolvimento. Caminho que ainda não existe falha de forma explícita. Token
+secreto que chega pela URL (redefinição de senha, confirmação, convite) não é copiado para
+storage, cookie, log, telemetria nem mensagem de erro.
+
 ## Atualização parcial (PATCH)
 
 - Campo omitido ou `undefined` mantém o valor atual.
@@ -83,6 +90,7 @@ Só é achado o que o diff acrescentou ou piorou:
 
 - Abstração sem nenhum dos cinco motivos acima: médio.
 - Item da lista de código defensivo demais: médio.
+- Sucesso simulado fora de teste, ou token da URL gravado em storage, log ou telemetria: crítico.
 - PATCH que confunde omitido com `null`, ou que grava `false`, `0` ou `""` como vazio: alto, e
   crítico quando apaga ou corrompe dado.
 
