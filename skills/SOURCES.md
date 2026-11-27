@@ -69,6 +69,17 @@ gravado pelo instalador (`npx skills`). Levantamento de 27/11/2026.
 | `writing-great-skills` | mattpocock/skills | `skills/productivity/writing-great-skills/SKILL.md` | `0875ef784d` | 2026-07-05 | igual à origem | não |
 | `writing-shape` | mattpocock/skills | `skills/in-progress/writing-shape/SKILL.md` | `2ca73419c5` | 2026-07-05 | igual à origem | não |
 
+## Outras origens
+
+Instaladas à mão, fora do `npx skills`, sem hash de origem registrado:
+
+| Skill | Origem | Observação |
+|---|---|---|
+| `stop-slop` | Hardik Pandya (hvpandya.com), segundo o `metadata` da skill | Entrou em 09/11/2026. |
+| `web-design-guidelines` | Vercel, segundo o `metadata` da skill | Busca as diretrizes atualizadas na URL de origem a cada uso. |
+| `graphify` | Pacote graphify | Instalada pelo próprio graphify. |
+| `cleanup-merged-local` | Copiada do projeto `lms-centraleng-v2` em 16/10/2026 e adaptada para GitHub e GitLab | Hoje é minha. |
+
 ## Como conferir o estado
 
 "Igual à origem" quer dizer que o hash de árvore git da pasta em `~/.agents/skills/<skill>` bate

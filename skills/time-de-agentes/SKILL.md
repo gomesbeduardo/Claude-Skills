@@ -55,8 +55,10 @@ O `worker` para e devolve se a fatia tocar uma delas.
 
 Se o projeto tem `.claude/agents/` com os mesmos nomes, os dele vencem os globais.
 
-**Advisor:** a ferramenta `advisor` roda no Fable e relê a conversa inteira a cada chamada (até
-~400 mil tokens). Na sessão principal ela entra uma vez por entrega com `worker`: depois do plano
+**Advisor:** a ferramenta `advisor` vem desligada (27/11): o `settings.json` não fixa
+`advisorModel`, e o responsável liga na hora, escolhendo o modelo. Desligada, a sessão segue sem
+ela e não a pede. Ligada, relê a conversa inteira a cada chamada (até ~400 mil tokens) e, na
+sessão principal, entra uma vez por entrega com `worker`: depois do plano
 e dos critérios de aceite, antes do primeiro brief ao `worker`, para conferir a abordagem e o
 corte das fatias. Entrega de uma fatia só, de tela ou ajuste pequeno, dispensa. Fora desse ponto
 não se chama: nem para se orientar, nem em pergunta, spec, doc ou processo, nem no "pronto",
@@ -288,7 +290,7 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
   revisão final basta.
 - Vai rodar a skill `pr-reviewer` duas vezes no mesmo PR/MR, com o Fable num PR/MR comum, num
   PR/MR sem código, ou passando ao revisor o seu resumo do que foi feito.
-- Vai chamar o `advisor` (Fable) fora do ponto antes do primeiro brief ao `worker` (para se
+- Vai chamar o `advisor` (quando ligado) fora do ponto antes do primeiro brief ao `worker` (para se
   orientar, numa pergunta, spec ou doc, ou no "pronto"), ou o `advisor-opus` numa tarefa que não
   é muito longa.
 - Escreveu você mesmo spec de regra, cálculo ou dado → era do `spec-writer`; ou chamou o
