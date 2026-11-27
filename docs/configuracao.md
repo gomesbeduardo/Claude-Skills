@@ -34,7 +34,7 @@ Instruções globais, lidas em toda sessão de todo projeto. As seções, na ord
 | `autoCompactWindow` | `400000` | Compacta antes de a sessão ficar cara; o handoff dos 350 mil vem antes disso. |
 | `env.CLAUDE_CODE_DISABLE_AUTO_MEMORY` | `1` | Sem memória automática: o que vale fica escrito no `CLAUDE.md` e nas skills. |
 | `sandbox` | ligado | Cada comando Bash roda isolado. `gh`, `glab`, `git fetch`/`pull`/`push`/`clone`/`ls-remote` e `docker` estão em `excludedCommands`, para usar a credencial do keyring, e só saem do sandbox quando rodam sozinhos na linha. |
-| `hooks` | 13 entradas | Ver [hooks.md](hooks.md). |
+| `hooks` | 14 entradas | Ver [hooks.md](hooks.md). |
 | `statusLine` | `statusline.sh` a cada 10 s | Ver abaixo. |
 | `enabledPlugins` | 18 plugins | Ver abaixo. |
 

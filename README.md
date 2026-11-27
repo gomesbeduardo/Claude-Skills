@@ -28,7 +28,7 @@ versionar tudo aqui, com um commit automático a cada turno.
 | Fluxo de trabalho | Como uma tarefa anda do pedido ao PR/MR: critérios de aceite, spec, fatias, revisão, modo noite | [docs/fluxo.md](docs/fluxo.md) |
 | Agentes | Os 7 agentes de `agents/`: modelo, função e o que cada um não pode fazer | [docs/agentes.md](docs/agentes.md) |
 | Skills | As skills próprias por assunto, as de terceiros e como chamar cada uma | [docs/skills.md](docs/skills.md) |
-| Hooks | As 13 travas e lembretes ligados no `settings.json`, com o evento e o que bloqueiam | [docs/hooks.md](docs/hooks.md) |
+| Hooks | As 14 travas e lembretes ligados no `settings.json`, com o evento e o que bloqueiam | [docs/hooks.md](docs/hooks.md) |
 | Configuração | `CLAUDE.md`, `settings.json`, barra de status, plugins, versionamento e instalação numa máquina nova | [docs/configuracao.md](docs/configuracao.md) |
 | Procedência | De onde veio cada skill de terceiro e quais foram alteradas aqui | [skills/SOURCES.md](skills/SOURCES.md) |
 
