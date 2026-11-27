@@ -44,12 +44,17 @@ REASONS = {
 }
 
 
+CONJUNCTIONS = re.compile(r"\b(?:e/ou|ou/e|and/or|or/and)\b", re.IGNORECASE)
+
+
 def verdict(prompt):
+    prompt_len = len(prompt)
+    prompt = CONJUNCTIONS.sub(" ", prompt)
     if not ANCHORS.search(prompt):
         return "no_target"
     if NEEDS_EXPLORER.search(ANCHORS.sub(" ", prompt)):
         return "needs_explorer"
-    if len(prompt) > MAX_LEN:
+    if prompt_len > MAX_LEN:
         return "too_long"
     return None
 

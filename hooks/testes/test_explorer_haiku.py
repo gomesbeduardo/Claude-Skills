@@ -75,6 +75,15 @@ class ExplorerHaikuTest(unittest.TestCase):
     def test_pass_invalid_json(self):
         self.assert_allow("not json")
 
+    def test_deny_no_target_e_ou(self):
+        self.assert_deny(payload("Procura onde fica pagamentos e/ou cobrança"), "não tem alvo concreto")
+
+    def test_deny_no_target_and_or(self):
+        self.assert_deny(payload("Find the billing AND/OR invoice code"), "não tem alvo concreto")
+
+    def test_allow_e_ou_between_anchors(self):
+        self.assert_allow(payload("Onde fica `filtrarPorMes` e/ou `filtrarPorAno`?"))
+
     def test_cli_example_denies(self):
         self.assert_deny(payload("procura pagamentos"), "não tem alvo concreto")
 
