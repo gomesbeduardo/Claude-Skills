@@ -122,8 +122,8 @@ recomendação, suposições). Lembre o teto: ~25 KB por arquivo e ~30 chamadas.
 skill `pr-reviewer`. Entrega comum não tem revisão no meio: a final já é dele. Achado crítico, alto ou médio:
 confira no código se é real (o de confiança média, pela premissa que o revisor declarou; o que
 veio sem `arquivo:linha` e prova volta como suspeita), mande a lista inteira ao `worker` (você em área sensível) para
-corrigir com um teste por achado e os testes da área rodando (a suíte completa segue o passo 7 do
-fluxo), e confira você pelo diff. Não há
+corrigir com um teste por achado e os testes da área rodando (e a suíte completa, se autorizada no
+passo 4 do fluxo), e confira você pelo diff. Não há
 segunda rodada de revisor. Achado errado → responda com a prova; o responsável decide. Baixo
 vira recomendação.
 
@@ -140,7 +140,10 @@ seção), nunca "leia o PRD inteiro". Não peça relatório mais longo que o tet
 
 **Revisão visual é sua:** o revisor lê código, não vê a tela. Em mudança de UI, abra o dev
 server, tire o screenshot e confira contra a spec (e a prancha, se houver) e o design system
-antes da revisão final. Prancha só em redesenho grande (tela nova ou layout de página inteira);
+antes da revisão final. Em cada tela conferida: a página é a certa (título ou rota), não está em
+branco, não tem overlay de erro do framework, o console não tem erro novo, e uma interação
+(clique, envio de formulário) muda o estado como a spec diz, conferido depois da ação. O que não
+deu para ver no navegador é dito como não verificado. Prancha só em redesenho grande (tela nova ou layout de página inteira);
 mudança visual menor não tem prancha.
 
 ## Pre-mortem (só alto risco)
@@ -170,7 +173,12 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
    passos TDD (teste que falha, vermelho, mínimo, verde), a estimativa de chamadas do worker e o
    teto do diff, sem placeholder. Anote o SHA de início (`BASE`). Entrega de alto risco: o plano
    passa pelo pre-mortem (§ Pre-mortem) antes do primeiro despacho.
-4. Cada fatia em área segura vai para um `worker` com o brief abaixo; fatias que não tocam os
+4. **Antes do primeiro brief ao `worker`**, pergunte por modal se a suíte completa de testes (ou
+   comando que a inclua: `pnpm check`, e2e, testes mobile) pode rodar no fim das fatias, dizendo
+   o escopo, o motivo e o tempo estimado. A resposta vale para a entrega e vai em cada brief
+   ("Suíte completa: autorizada" ou "não autorizada"). No modo noite vale a autorização da fila;
+   sem ela, a suíte vira pendência em `docs/noite.md`.
+   Cada fatia em área segura vai para um `worker` com o brief abaixo; fatias que não tocam os
    mesmos arquivos vão em paralelo, numa mensagem só. **Escopo fechado:** pedido novo com o
    worker rodando vira a próxima fatia, não `SendMessage`.
 5. Você abre o diff do worker e confere vermelho e verde, e mais duas coisas antes de aceitar:
@@ -187,10 +195,8 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
    Brief ruim gera código ruim: corrija o brief e despache de novo, não remende à mão. Mudança
    de UI: revisão visual.
 6. Entrega de alto risco com 2+ fatias: `code-reviewer`, uma vez (§ Revisões).
-7. Você roda os portões do projeto (lint, typecheck, teste, build). Antes da suíte completa de
-   testes, ou de comando que a inclua (`pnpm check`, e2e, testes mobile), pergunte por modal
-   dizendo o escopo, o motivo e o tempo estimado. No modo noite vale a autorização da fila; sem
-   ela, a suíte vira pendência em `docs/noite.md`. Sem a suíte, o PR/MR diz que ela não rodou.
+7. Você roda os portões do projeto (lint, typecheck, teste, build). A suíte completa só roda com
+   a autorização pedida no passo 4; sem ela, o PR/MR diz que a suíte não rodou.
 8. Skill `review-pr`: revisão final pela skill `pr-reviewer` (de preferência numa sessão nova),
    corpo no padrão de empresa, PR/MR aberto.
    Merge de PR importante só com o rótulo `revisado-por-humano`, posto pelo responsável.
@@ -212,6 +218,7 @@ Em inglês (gasta menos token); o relatório volta em inglês. Tem, nesta ordem:
   **congelados**: ele não muda asserção, entrada nem resultado esperado, não apaga caso e não
   marca `skip`/`only`/`todo`. Achou que o teste está errado: devolve `NEEDS_CONTEXT`.
 - **Pronto quando:** testes que devem existir e passar, e os comandos de verificação.
+- **Suíte completa:** "autorizada" ou "não autorizada", conforme o modal do passo 4 do fluxo.
 - **Devolva:** status (`DONE`, `DONE_WITH_CONCERNS`, `NEEDS_CONTEXT`, `BLOCKED`), arquivos
   tocados com o `git diff --stat`, vermelho e verde observados, comandos rodados, dúvidas.
 - **Commit:** sim ou não (padrão: não), com o trailer `Co-Authored-By: Claude <noreply@anthropic.com>`.
@@ -302,6 +309,6 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
   prova.
 - Vai abrir PR/MR com ressalva de `DONE_WITH_CONCERNS` que você não conferiu, ou com erro que
   ninguém explicou.
-- Vai rodar a suíte completa (ou `pnpm check`, e2e, testes mobile) sem perguntar por modal, ou
-  mandou o `worker` rodá-la sem a autorização no brief.
+- Despachou o primeiro `worker` sem perguntar por modal se a suíte completa (ou `pnpm check`,
+  e2e, testes mobile) pode rodar, ou mandou rodá-la sem "Suíte completa: autorizada" no brief.
 - Terminou a etapa pedida e começou a próxima sem o responsável pedir.

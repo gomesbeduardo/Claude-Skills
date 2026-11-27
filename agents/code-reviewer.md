@@ -38,7 +38,7 @@ O brief pede quando a mudança mexe em cálculo, contagem ou classificação de 
 
 ## Como QA
 
-- **Rode** os testes, o typecheck e o lint do projeto. Falha é achado, com a saída real. A suíte completa (ou comando que a inclua, como `pnpm check`) só roda se o brief disser que o responsável autorizou; sem isso, rode os testes dos arquivos do diff e diga em "Not reviewed" que a suíte não rodou.
+- **Rode** os testes, o typecheck e o lint do projeto. Falha é achado, com a saída real. A suíte completa (ou comando que a inclua, como `pnpm check`) só roda se o brief trouxer "Suíte completa: autorizada"; sem isso, rode os testes dos arquivos do diff e diga em "Not reviewed" que a suíte não rodou.
 - Teste que passa sem provar o comportamento: mock demais, asserção fraca, só caminho feliz, teste que passaria com a implementação apagada.
 - Tente quebrar: vazio, nulo, duplicado, limite, ordem diferente, dado antigo ou malformado, entrada enorme, fuso e data, concorrência, erro de rede. Para cada critério da spec, pergunte "qual entrada faz isso falhar?".
 - Caso de borda sem teste é achado, mesmo que o código pareça tratar.

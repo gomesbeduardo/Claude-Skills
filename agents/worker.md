@@ -41,8 +41,9 @@ Se a fatia toca qualquer uma destas, **pare e devolva** ao Opus sem editar nada:
   harness bloqueia e a chamada se perde.
 - Saída de teste curta: rode só o teste da fatia, não a suíte, e corte a saída
   (`… 2>&1 | tail -40`). Cada linha que você lê fica no seu contexto e é relida a cada passo.
-- A suíte completa (ou comando que a inclua, como `pnpm check`) não é sua: só roda se o brief
-  disser que o responsável autorizou. A sessão principal pergunta a ele antes.
+- A suíte completa (ou comando que a inclua, como `pnpm check`) roda uma vez, no fim da fatia,
+  só se o brief trouxer "Suíte completa: autorizada" (a sessão principal pergunta ao responsável
+  antes de despachar). Sem essa linha, rode só os testes da fatia e diga que a suíte não rodou.
 - Servidor ou watcher que você subiu é encerrado antes de devolver, com os processos filhos, e
   você confirma que a porta ficou livre (`ss -ltnp | grep :<porta>` sem saída). Processo que já
   rodava antes de você não é seu: não mate.

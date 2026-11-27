@@ -1,0 +1,73 @@
+# Procedência das skills de terceiros
+
+Esta tabela registra de onde veio cada skill que não é minha: o repositório de origem, o caminho
+dentro dele e o hash da pasta no momento da instalação. Os dados vêm de `~/.agents/.skill-lock.json`,
+gravado pelo instalador (`npx skills`). Levantamento de 27/11/2026.
+
+## Regras
+
+- Skill de terceiro é atualizada numa tarefa própria, nunca no meio de outra, e a linha dela aqui é
+  atualizada no mesmo commit.
+- Não reformate skill de terceiro. Mudança local fica pequena, para a próxima atualização não virar
+  conflito, e a skill passa a constar como "alterada localmente".
+- Skill que eu reescrevi por inteiro deixa de ser de terceiro: sai daqui e vira skill minha.
+- A coluna "Ligada" diz se a skill está ativa no Claude Code por link em `~/.claude/skills/`. As que
+  não estão ligadas ficam só em `~/.agents/skills/`, para o Codex e outros agentes.
+
+## Skills forkadas
+
+| Skill | Origem | Fork | Pasta local | Observação |
+|---|---|---|---|---|
+| `project-init` | `mthbgomes/skills` | `gomesbeduardo/skills` | `~/.agents/skills-mthbgomes/project-init` | `origin` aponta para o fork e o push para `upstream` está desligado (27/11). As mudanças locais não voltam para a origem sem pedido explícito. |
+
+## Skills instaladas
+
+| Skill | Origem | Caminho na origem | Hash da pasta | Atualizada em | Estado | Ligada |
+|---|---|---|---|---|---|---|
+| `ask-matt` | mattpocock/skills | `skills/engineering/ask-matt/SKILL.md` | `d08beb9425` | 2026-07-05 | igual à origem | não |
+| `claude-handoff` | mattpocock/skills | `skills/in-progress/claude-handoff/SKILL.md` | `4da139722c` | 2026-07-05 | igual à origem | sim |
+| `code-review` | mattpocock/skills | `skills/engineering/code-review/SKILL.md` | `9df6fdac9c` | 2026-07-05 | **alterada localmente** | sim |
+| `codebase-design` | mattpocock/skills | `skills/engineering/codebase-design/SKILL.md` | `c5dfc023e5` | 2026-07-05 | igual à origem | sim |
+| `design-an-interface` | mattpocock/skills | `skills/deprecated/design-an-interface/SKILL.md` | `59d5eca0fd` | 2026-07-05 | igual à origem | sim |
+| `diagnosing-bugs` | mattpocock/skills | `skills/engineering/diagnosing-bugs/SKILL.md` | `0ecacff09e` | 2026-07-05 | igual à origem | sim |
+| `domain-modeling` | mattpocock/skills | `skills/engineering/domain-modeling/SKILL.md` | `028a0e44b2` | 2026-07-05 | igual à origem | sim |
+| `edit-article` | mattpocock/skills | `skills/personal/edit-article/SKILL.md` | `d3e748a6f0` | 2026-07-05 | igual à origem | não |
+| `git-guardrails-claude-code` | mattpocock/skills | `skills/misc/git-guardrails-claude-code/SKILL.md` | `f02ae7c2de` | 2026-07-05 | igual à origem | sim |
+| `grill-me` | mattpocock/skills | `skills/productivity/grill-me/SKILL.md` | `8320e7b87f` | 2026-07-05 | igual à origem | não |
+| `grill-with-docs` | mattpocock/skills | `skills/engineering/grill-with-docs/SKILL.md` | `21adba95de` | 2026-07-05 | igual à origem | sim |
+| `grilling` | mattpocock/skills | `skills/productivity/grilling/SKILL.md` | `8b14ca9747` | 2026-07-05 | igual à origem | sim |
+| `handoff` | mattpocock/skills | `skills/productivity/handoff/SKILL.md` | `aa82ffd61d` | 2026-07-05 | igual à origem | não |
+| `higgsfield-brandkit` | higgsfield-ai/skills | `higgsfield-brandkit/SKILL.md` | `6b8210a422` | 2026-10-08 | igual à origem | cópia |
+| `higgsfield-generate` | higgsfield-ai/skills | `higgsfield-generate/SKILL.md` | `b35838df5d` | 2026-10-08 | igual à origem | cópia |
+| `implement` | mattpocock/skills | `skills/engineering/implement/SKILL.md` | `f14d5f71ea` | 2026-07-05 | igual à origem | não |
+| `improve-codebase-architecture` | mattpocock/skills | `skills/engineering/improve-codebase-architecture/SKILL.md` | `e5beae4847` | 2026-07-05 | igual à origem | sim |
+| `loop-me` | mattpocock/skills | `skills/in-progress/loop-me/SKILL.md` | `1cec9deaf4` | 2026-07-05 | igual à origem | não |
+| `migrate-to-shoehorn` | mattpocock/skills | `skills/misc/migrate-to-shoehorn/SKILL.md` | `ad722b79be` | 2026-07-05 | igual à origem | não |
+| `obsidian-vault` | mattpocock/skills | `skills/personal/obsidian-vault/SKILL.md` | `1e814d168a` | 2026-07-05 | igual à origem | não |
+| `prototype` | mattpocock/skills | `skills/engineering/prototype/SKILL.md` | `046ef7c3aa` | 2026-07-05 | igual à origem | sim |
+| `qa` | mattpocock/skills | `skills/deprecated/qa/SKILL.md` | `3eed5beeb1` | 2026-07-05 | **alterada localmente** | sim |
+| `request-refactor-plan` | mattpocock/skills | `skills/deprecated/request-refactor-plan/SKILL.md` | `b0617c9cf6` | 2026-07-05 | **alterada localmente** | sim |
+| `research` | mattpocock/skills | `skills/engineering/research/SKILL.md` | `06c848c1a1` | 2026-07-05 | igual à origem | sim |
+| `resolving-merge-conflicts` | mattpocock/skills | `skills/engineering/resolving-merge-conflicts/SKILL.md` | `b601c90446` | 2026-07-05 | igual à origem | sim |
+| `scaffold-exercises` | mattpocock/skills | `skills/misc/scaffold-exercises/SKILL.md` | `ef19ca90ec` | 2026-07-05 | igual à origem | não |
+| `setup-matt-pocock-skills` | mattpocock/skills | `skills/engineering/setup-matt-pocock-skills/SKILL.md` | `720ff07c57` | 2026-07-05 | igual à origem | sim |
+| `setup-pre-commit` | mattpocock/skills | `skills/misc/setup-pre-commit/SKILL.md` | `5e6e9301b4` | 2026-07-05 | igual à origem | sim |
+| `tdd` | mattpocock/skills | `skills/engineering/tdd/SKILL.md` | `57e1bee887` | 2026-07-05 | igual à origem | sim |
+| `teach` | mattpocock/skills | `skills/productivity/teach/SKILL.md` | `3b6a4245e2` | 2026-07-05 | igual à origem | não |
+| `to-issues` | mattpocock/skills | `skills/engineering/to-issues/SKILL.md` | `8d7393a412` | 2026-07-05 | **alterada localmente** | sim |
+| `to-prd` | mattpocock/skills | `skills/engineering/to-prd/SKILL.md` | `d74909eec8` | 2026-07-05 | igual à origem | sim |
+| `triage` | mattpocock/skills | `skills/engineering/triage/SKILL.md` | `3e7a491519` | 2026-07-05 | **alterada localmente** | sim |
+| `ubiquitous-language` | mattpocock/skills | `skills/deprecated/ubiquitous-language/SKILL.md` | `483fe10b01` | 2026-07-05 | igual à origem | não |
+| `wayfinder` | mattpocock/skills | `skills/in-progress/wayfinder/SKILL.md` | `ff40024dcc` | 2026-07-05 | igual à origem | sim |
+| `wizard` | mattpocock/skills | `skills/in-progress/wizard/SKILL.md` | `651aef4624` | 2026-07-05 | igual à origem | não |
+| `writing-beats` | mattpocock/skills | `skills/in-progress/writing-beats/SKILL.md` | `28c4a84a44` | 2026-07-05 | igual à origem | não |
+| `writing-fragments` | mattpocock/skills | `skills/in-progress/writing-fragments/SKILL.md` | `ae1380aef2` | 2026-07-05 | igual à origem | não |
+| `writing-great-skills` | mattpocock/skills | `skills/productivity/writing-great-skills/SKILL.md` | `0875ef784d` | 2026-07-05 | igual à origem | não |
+| `writing-shape` | mattpocock/skills | `skills/in-progress/writing-shape/SKILL.md` | `2ca73419c5` | 2026-07-05 | igual à origem | não |
+
+## Como conferir o estado
+
+"Igual à origem" quer dizer que o hash de árvore git da pasta em `~/.agents/skills/<skill>` bate
+com o `skillFolderHash` do lock. Para refazer a conta de uma skill: copiar a pasta para um diretório
+temporário com `git init`, rodar `git add` nela e `git write-tree --prefix=<pasta>/`, e comparar com
+o lock. Hash diferente quer dizer edição local (ou instalação incompleta).

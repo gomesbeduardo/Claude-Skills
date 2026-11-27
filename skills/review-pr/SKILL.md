@@ -76,6 +76,8 @@ Conventional Commits. Seções, nesta ordem:
 - `## O que mudou`: cada comportamento ou arquivo numa linha, antes e depois.
 - `## Como testar`: passos reproduzíveis por outra pessoa.
 - `## Evidências`: o vermelho antes do verde, portões, screenshot antes e depois quando muda tela.
+  Cada evidência diz o seu limite (o que ela não prova: serviço simulado, só build, sem navegador),
+  e a suíte completa que não rodou é dita como não rodada.
 - `## Riscos e rollback`.
 - `## Fora do escopo`.
 - `## Revisão`: a linha `- PR reviewer (Fable): **<veredito>**` (ou `(Opus)`) com **um** valor (aprovado,
