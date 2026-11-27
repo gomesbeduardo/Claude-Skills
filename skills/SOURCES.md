@@ -11,18 +11,22 @@ gravado pelo instalador (`npx skills`). Levantamento de 27/11/2026.
 - Não reformate skill de terceiro. Mudança local fica pequena, para a próxima atualização não virar
   conflito, e a skill passa a constar como "alterada localmente".
 - Skill que eu reescrevi por inteiro deixa de ser de terceiro: sai daqui e vira skill minha.
-- A coluna "Ligada" diz se a skill está ativa no Claude Code por link em `~/.claude/skills/`. As que
-  não estão ligadas ficam só em `~/.agents/skills/`, para o Codex e outros agentes.
+- A coluna "No repo" diz se a skill tem cópia real em `~/.claude/skills/` e está ativa no Claude
+  Code: "sim" foi convertida de link para cópia em 27/11, "cópia" já era cópia antes. As marcadas
+  "não" ficam só em `~/.agents/skills/`, para o Codex e outros agentes; para usar uma delas aqui,
+  copie a pasta e mude a linha.
+- A cópia em `~/.agents/skills/` não é mais a fonte para o Claude Code. Edição de skill vai sempre
+  em `~/.claude/skills/`.
 
-## Skills forkadas
+## Skills copiadas para este repo
 
-| Skill | Origem | Fork | Pasta local | Observação |
-|---|---|---|---|---|
-| `project-init` | `mthbgomes/skills` | `gomesbeduardo/skills` | `~/.agents/skills-mthbgomes/project-init` | `origin` aponta para o fork e o push para `upstream` está desligado (27/11). As mudanças locais não voltam para a origem sem pedido explícito. |
+| Skill | Origem | Base copiada | Observação |
+|---|---|---|---|
+| `project-init` | `mthbgomes/skills`, pasta `project-init` | commit `fb32954` (merge do PR #2) mais as minhas alterações locais | Copiada em 27/11 de `~/.agents/skills-mthbgomes`. Daqui em diante evolui só aqui; mudança da origem entra numa tarefa própria, comparando com `git diff` contra o repositório do Matheus. |
 
 ## Skills instaladas
 
-| Skill | Origem | Caminho na origem | Hash da pasta | Atualizada em | Estado | Ligada |
+| Skill | Origem | Caminho na origem | Hash da pasta | Atualizada em | Estado | No repo |
 |---|---|---|---|---|---|---|
 | `ask-matt` | mattpocock/skills | `skills/engineering/ask-matt/SKILL.md` | `d08beb9425` | 2026-07-05 | igual à origem | não |
 | `claude-handoff` | mattpocock/skills | `skills/in-progress/claude-handoff/SKILL.md` | `4da139722c` | 2026-07-05 | igual à origem | sim |

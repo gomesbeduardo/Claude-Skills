@@ -1,0 +1,6 @@
+{
+  "_doc": "Listas do hook global ~/.claude/hooks/pr-revisao. PR importante = vai para a branch de produção, ou toca qualquer arquivo que não seja de baixo risco; só ele exige o rótulo revisado-por-humano para o merge e não aceita revisão dispensada. sempreImportante vence baixoRisco. branchesProtegidas: o hook nega push direto nelas (o trabalho entra por PR/MR). Globs relativos à raiz do repo; * atravessa /. Os valores são o padrão do hook mais a branch base deste projeto: edite aqui para ajustar.",
+  "baixoRisco": ["*.md", "docs/*", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.svg", "*.webp"],
+  "sempreImportante": ["*CLAUDE.md", "*AGENTS.md", "PRD*", "*/PRD*", "plan*", "docs/specs/*", "docs/adr/*", "docs/agents/*", ".claude/*", ".github/*", ".gitlab/*", ".gitlab-ci.yml"],
+  "branchesProtegidas": ["main", "master", "{{BASE_BRANCH}}"]
+}

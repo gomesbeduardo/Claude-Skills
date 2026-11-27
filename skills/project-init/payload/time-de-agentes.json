@@ -1,0 +1,4 @@
+{
+  "_doc": "Trava da skill time-de-agentes: caminhos onde a sessão principal (Opus) edita código direto. Todo o resto vai para o worker — o hook ~/.claude/hooks/time-de-agentes-edicao.sh nega a edição. Espelha a lista de área sensível do AGENTS.md; mudou lá, muda aqui. Padrões relativos à raiz; sem * é literal, com * é glob que atravessa /.",
+  "opusCodaDireto": ["{{TODO:opus-coda-direto}}"]
+}

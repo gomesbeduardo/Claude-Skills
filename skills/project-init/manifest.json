@@ -1,0 +1,280 @@
+{
+  "canonicalOrder": [
+    "domain-vocabulary",
+    "stack",
+    "folder-structure",
+    "db-core",
+    "error-handling",
+    "validation",
+    "service-layer",
+    "code-conventions",
+    "engineering-principles",
+    "ui-conventions",
+    "testing-core",
+    "security-baseline",
+    "new-project-setup",
+    "env-validation",
+    "caching",
+    "spec-first",
+    "doc-governance",
+    "auth",
+    "helpers-auth",
+    "protected-action",
+    "data-access-layer",
+    "api-route-pattern",
+    "proxy-edge-gate",
+    "rbac",
+    "redis-bullmq",
+    "storage-r2",
+    "email-resend",
+    "whatsapp-brevo",
+    "ai-sdk",
+    "observability",
+    "integration-pglite",
+    "e2e-playwright",
+    "git-workflow",
+    "worktrees",
+    "ci-test-yml",
+    "quality-gate",
+    "mutation-stryker",
+    "cleanup-branch",
+    "deploy",
+    "env-secrets",
+    "security-scan",
+    "agent-workflow",
+    "skills-pipeline",
+    "review-agents",
+    "babysit-ratchet",
+    "cleanup-merged",
+    "skill-overrides"
+  ],
+  "docs": {
+    "domain-vocabulary": "Vocabulário do domínio",
+    "stack": "Stack",
+    "structure": "Estrutura de pastas",
+    "setup": "Setup do projeto",
+    "spec-first": "Spec antes do código",
+    "documentation": "Documentação",
+    "architecture": "Arquitetura",
+    "code-conventions": "Convenções de código",
+    "ui-conventions": "Convenções de UI",
+    "testing": "Testes",
+    "integrations": "Integrações externas",
+    "git-workflow": "Git workflow",
+    "ops": "Operações — CI/CD, deploy e qualidade",
+    "agent-workflow": "Workflow de agentes"
+  },
+  "toggles": {
+    "core": [
+      "domain-vocabulary",
+      "stack",
+      "folder-structure",
+      "db-core",
+      "error-handling",
+      "validation",
+      "service-layer",
+      "code-conventions",
+      "engineering-principles",
+      "ui-conventions",
+      "testing-core",
+      "security-baseline",
+      "new-project-setup",
+      "env-validation",
+      "caching",
+      "spec-first",
+      "doc-governance"
+    ],
+    "auth": [
+      "auth",
+      "helpers-auth",
+      "protected-action",
+      "data-access-layer",
+      "api-route-pattern",
+      "proxy-edge-gate"
+    ],
+    "rbac": [
+      "rbac"
+    ],
+    "redis-bullmq": [
+      "redis-bullmq"
+    ],
+    "storage": [
+      "storage-r2"
+    ],
+    "email": [
+      "email-resend"
+    ],
+    "whatsapp": [
+      "whatsapp-brevo"
+    ],
+    "ai": [
+      "ai-sdk"
+    ],
+    "observability": [
+      "observability"
+    ],
+    "integration": [
+      "integration-pglite"
+    ],
+    "e2e": [
+      "e2e-playwright"
+    ],
+    "ci-cd": [
+      "git-workflow",
+      "worktrees",
+      "ci-test-yml",
+      "cleanup-branch",
+      "deploy",
+      "env-secrets",
+      "security-scan"
+    ],
+    "quality": [
+      "quality-gate"
+    ],
+    "mutation": [
+      "mutation-stryker"
+    ],
+    "agent-tooling": [
+      "agent-workflow",
+      "skills-pipeline",
+      "review-agents",
+      "babysit-ratchet",
+      "cleanup-merged"
+    ],
+    "skill-overrides": [
+      "skill-overrides"
+    ]
+  },
+  "payload": {
+    "agents/quality-reviewer.md": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "agents/security-reviewer.md": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "agents/test-coverage-reviewer.md": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "agents/rbac-reviewer.md": {
+      "toggles": [
+        "agent-tooling",
+        "rbac"
+      ]
+    },
+    "commands/review-pr.md": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "skills/<app-name>-tdd/SKILL.md": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "skills/prisma-migration/SKILL.md": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "skills/git-workflow/SKILL.md": {
+      "toggles": [
+        "agent-tooling",
+        "ci-cd"
+      ]
+    },
+    "skills/babysit-pr/SKILL.md": {
+      "toggles": [
+        "agent-tooling",
+        "ci-cd"
+      ]
+    },
+    "skills/cleanup-merged-local/SKILL.md": {
+      "toggles": [
+        "agent-tooling",
+        "ci-cd"
+      ]
+    },
+    "time-de-agentes.json": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    },
+    "pr-review.json": {
+      "toggles": [
+        "agent-tooling"
+      ]
+    }
+  },
+  "reviewers": {
+    "agents/quality-reviewer.md": "quality-reviewer — auditoria de qualidade de código",
+    "agents/security-reviewer.md": "security-reviewer — auditoria de segurança",
+    "agents/test-coverage-reviewer.md": "test-coverage-reviewer — auditoria de lacuna de teste",
+    "agents/rbac-reviewer.md": "rbac-reviewer — auditoria de autorização"
+  },
+  "deps": {
+    "rbac": [
+      "auth"
+    ],
+    "protected-action": [
+      "helpers-auth"
+    ],
+    "data-access-layer": [
+      "helpers-auth"
+    ],
+    "api-route-pattern": [
+      "auth"
+    ],
+    "proxy-edge-gate": [
+      "helpers-auth"
+    ],
+    "quality-gate": [
+      "ci-test-yml"
+    ],
+    "mutation-stryker": [
+      "ci-test-yml"
+    ],
+    "ci-test-yml": [
+      "deploy"
+    ],
+    "skill-overrides": [
+      "skills-pipeline"
+    ]
+  },
+  "toggleDeps": {
+    "rbac": [
+      "auth"
+    ],
+    "quality": [
+      "ci-cd"
+    ],
+    "mutation": [
+      "ci-cd"
+    ],
+    "skill-overrides": [
+      "agent-tooling"
+    ]
+  },
+  "signals": {
+    "auth": "há usuários que fazem login e dados/estado por usuário ou sessão",
+    "rbac": "mais de um tier de acesso apareceu no grill — papéis com permissões diferentes (ex.: admin vs cliente)",
+    "redis-bullmq": "trabalho pesado/assíncrono que precisa viver DENTRO do repo (tipado, testado, versionado), não num orquestrador externo",
+    "storage": "o produto guarda ou serve arquivos binários (uploads, exports, assets gerados)",
+    "email": "envio de email transacional (confirmação de cadastro, notificação, recuperação de senha)",
+    "whatsapp": "envio de mensagens via WhatsApp",
+    "ai": "feature de IA rodando dentro do app (transcrição, embeddings, geração de texto) via SDK",
+    "observability": "vai pra produção com tráfego real e precisa saber o que quebrou — error tracking + logs estruturados",
+    "integration": "regras que dependem do banco de verdade (multi-tabela, JOIN, constraint, transação) valem teste",
+    "e2e": "fluxos de usuário ponta-a-ponta no browser (login → ação → resultado) valem teste automatizado",
+    "ci-cd": "mais de uma pessoa mexe ou deploy é frequente — vale pipeline automatizado (lint+typecheck+test+build+deploy)",
+    "quality": "quer barrar regressão de qualidade (duplicação/lint) em PR via baseline versionado",
+    "mutation": "existem critical paths (auth/RBAC/lógica de valor) onde a qualidade DOS TESTES precisa ser medida",
+    "agent-tooling": "o trabalho vai ser conduzido com agentes de IA e você quer o pipeline formalizado (skills locais, review, LESSONS)",
+    "skill-overrides": "o projeto cria skills locais que colidem com skills globais de plugin e precisa silenciá-las"
+  }
+}

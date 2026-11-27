@@ -47,6 +47,9 @@ Resposta final de uma tarefa, nesta ordem, pulando item vazio:
 
 Pergunta ou ajuste pequeno: abertura e o essencial. Nunca declarar pronto sem evidência vista nesta sessão nem com erro ou aviso que ninguém explicou, listar opções que não vou seguir nem encerrar com promessa em vez do trabalho feito.
 
+# Skills (27/11)
+Minhas skills moram em `~/.claude/skills`, que é parte do repo `gomesbeduardo/Claude-Skills` (a pasta `~/.claude`, versionada pelo hook `versiona-claude.sh`). Quando eu falar de skill, ler ou editar uma, é lá. Skill que ainda é link para fora (`~/.agents/...`) vira cópia real dentro do repo antes da edição, e a linha dela em `skills/SOURCES.md` é atualizada no mesmo commit. Nada de fork nem de clone de terceiro para editar skill; issue de skill vai no `Claude-Skills`.
+
 # Commits, PR/MR e forja
 - Antes de qualquer comando de forja, `git remote get-url origin`: `github.com` usa `gh`; outro host (GitLab corporativo) usa `glab`, e o PR se chama MR. Vale por cima de skill de terceiros que mande usar `gh`. As equivalências estão na skill `forja`.
 - Commit termina só com o trailer `Co-Authored-By: Claude <noreply@anthropic.com>`. Corpo de PR/MR termina com "Desenvolvido com apoio do Claude Code." Nunca `Claude-Session:`, link de sessão nem "🤖 Generated with Claude Code". Vale para os briefs de worker.
