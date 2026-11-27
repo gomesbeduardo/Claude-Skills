@@ -40,7 +40,8 @@ nele (§ Sessões) e nos reenvios.
 | Revisão visual: tela contra a spec (e a prancha, se houver) e o design system | Opus (você) |
 | Spec e ADR de regra de negócio, cálculo ou modelo de dados | `spec-writer` (Fable) |
 | Spec de tela, UI e processo; ADR sem regra de dado; plano | Opus (você) |
-| "Onde fica X / como Y funciona", leitura de mais de 2–3 arquivos | `explorer` |
+| Busca de alvo claro: "onde fica X", "quem chama Y", lista de arquivos, linha de um texto, inventário | `explorer-haiku` (Haiku) |
+| "Como Y funciona", fluxo entre camadas, convenção, regra de negócio, leitura de mais de 2–3 arquivos para entender | `explorer` |
 | Fatia planejada em área segura, com TDD; correção de achado | `worker` |
 | Doc externa, API de lib, changelog | `researcher` |
 | Área sensível do projeto | Opus coda direto, com o ok do responsável para o caso |
@@ -238,7 +239,7 @@ de 54 chamadas e 22 workers acima de 40.
 
 Toda chamada de agente leva no `description` (o rótulo que o responsável vê na lista de agentes)
 a fatia ou a tarefa, em português e em poucas palavras, nunca só o tipo do agente. Vale para
-todos (`worker`, `explorer`, `researcher`, `spec-writer`, `code-reviewer`, `advisor-opus`):
+todos (`worker`, `explorer`, `explorer-haiku`, `researcher`, `spec-writer`, `code-reviewer`, `advisor-opus`):
 
 - `worker`: número e assunto da fatia — "Fatia 2: filtro de competência", "Corrige achados do MR !41".
 - `explorer`: a pergunta — "Mapeia upload da planilha", "Onde se calcula o SLA".
@@ -279,6 +280,10 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 ## Sinais de que você saiu do esquema
 
 - 4º `Read` seguido para entender o código → era do `explorer`.
+- 2º `Grep`/`Glob` seguido para achar onde algo está → era do `explorer-haiku`. Uma busca direta
+  num arquivo que você já sabe qual é continua sua.
+- Mandou ao `explorer-haiku` pergunta de "como funciona", regra ou área sensível, ou ele devolveu
+  `NEEDS EXPLORER:` e você seguiu com o palpite → é do `explorer`.
 - Editando código e rodando teste em loop numa área segura → era do `worker`.
 - Aceitou o relatório do worker sem abrir o diff, sem conferir o `--stat` contra o escopo ou
   sem conferir que os testes de aceite seguem iguais aos do brief.
