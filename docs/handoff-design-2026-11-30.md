@@ -15,3 +15,8 @@
 1. Cópias de código fora do Claude Design, que agora divergem: `~/dev/pathwise-kit-18-11/project/tokens.json` e `.../components/src/src/styles/pathwise.css`, e a skill `~/dev/plataforma_financeiro/.claude/skills/pathwise-design-system/SKILL.md`. O plataforma_financeiro está em main (f0ba49b) com a worktree suja de outra sessão (ESTADO-SESSAO.md, .agents/, .impeccable/). Propagar exige branch, worker e PR.
 2. Escolher quais regras da pesquisa entram na skill e em que arquivos (sugestão: `movimento.md` adaptado de emilkowalski/skills, MIT; `interacao.md` com alvo de toque, foco, hover, desabilitado, formulários; `tipografia-e-espaco.md`; `sombra.md`). Registrar cada origem em `skills/SOURCES.md`. Refazer o zip e lembrar do upload.
 3. Atualizar a nota verde da prancha para "aplicado na versão 63".
+
+## Decisões do responsável (30/11, por modal)
+- Cópias de código: propagar em branch nova e PR no plataforma_financeiro (e no kit), pelo worker, com critérios de aceite antes e uma revisão final. Não tocar a worktree suja da outra sessão: usar worktree separada.
+- Skill: os quatro grupos (interação e formulários, movimento, tipografia e espaço, sombra e layout) entram em análise, mas antes o responsável quer **pranchas no Claude Design mostrando cada grupo aplicado** (antes e depois, com o PathWise como exemplo), porque ainda não sabe se quer todos nem se estão certos. Nada entra na skill antes de ele ver as pranchas e aprovar.
+- Ordem sugerida para a próxima sessão: pranchas primeiro (não depende de código), depois a propagação em PR.
