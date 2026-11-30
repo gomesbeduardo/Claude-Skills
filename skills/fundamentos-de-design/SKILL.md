@@ -63,6 +63,16 @@ Cor
 
 Tópico novo (tipografia, espaçamento, elevação, movimento) vira um arquivo ao lado, no mesmo formato: regra, por quê, como aplicar no código e no Claude Design, fontes com a força da evidência. Acrescente uma linha em "Arquivos", as regras curtas e os itens da checklist.
 
+## Manutenção
+
+A fonte é esta pasta (`~/.claude/skills/fundamentos-de-design/`, versionada no Claude-Skills). O claude.ai guarda uma cópia, que é a que o Claude Design lê, e o Claude Code também a lista como `anthropic-skills:fundamentos-de-design`. As cópias não se atualizam sozinhas. Ao mudar qualquer arquivo daqui, gere o zip e avise o responsável para subir no claude.ai (Customize > Skills), porque o Claude in Chrome não abre essa tela:
+
+```sh
+cd ~/.claude/skills && zip -qr "$TMPDIR/fundamentos-de-design.zip" fundamentos-de-design -x 'fundamentos-de-design/.claude/*'
+```
+
+Nunca edite a cópia sincronizada em `skills/synced/`: o próximo sync sobrescreve.
+
 ## Origem
 
 Pesquisa de 30/11/2026. Partiu de dois reels (@ariakitjs sobre raio aninhado, @pierredelcourr sobre paleta) e foi conferida em fontes primárias, listadas no fim de cada arquivo. Complementa o `lp-design-principles`, que trata de landing page.
