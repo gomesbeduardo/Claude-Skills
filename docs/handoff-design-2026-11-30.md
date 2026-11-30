@@ -25,3 +25,12 @@
 Pranchas 5 a 8 (interação e formulários, movimento, tipografia e espaço, sombra e layout) publicadas abaixo das antigas, com antes e depois, força da evidência e o selo "PathWise hoje". Ninguém viu renderizado ainda: alturas, sobreposição e as demos de hover e clique estão sem conferência. Achados do "PathWise hoje" que viram candidatos a correção no design system: ease-exit é ease-in (regra 31); `.gs-pick::before` e `.goal` animam de scale(0) (32); peso muda na aba e no segmentado selecionados (11); sem text-wrap (9); sem scrollbar-gutter (36); alfa das sombras sobe com a elevação (19); line-height e tamanhos em px (6, 12). Esperando o responsável marcar quais regras quer.
 
 **30/11: o responsável aprovou todas as 44 regras** para a skill (os quatro grupos). Pediu mais uma pesquisa sobre PWA e apps mobile: uma geral para todos os projetos e uma focada no PathWise. Resultado em `~/.claude/docs/pesquisa-pwa-mobile-2026-11-30.md`.
+
+**Decisões de 30/11 sobre a pesquisa PWA:**
+- As 43 regras gerais de PWA e mobile passam pelo mesmo caminho: pranchas de antes e depois no PathWise (prancha 9 em diante, mesmo artefato), aprovação do responsável, depois um arquivo `pwa-mobile.md` na skill. Regras de memória ou sem fonte ficam marcadas.
+- Lacunas do PathWise viraram issues no plataforma_financeiro: #149 (Enviar atrás do teclado), #150 (push com valor no design system), #151 (ocultar valores), #152 (voltar do Android), #153 (manifest), #154 (lançamento rápido), #155 (menos no teclado do iOS); comentários em #25 (persist e desfazer offline) e #26 (estado do service worker). P3 ficou só no doc de pesquisa.
+
+## Próxima sessão, em ordem
+1. Pôr as 44 regras aprovadas na skill (quatro arquivos novos, SOURCES.md, zip e lembrete de upload).
+2. Pranchas das 43 regras de PWA e mobile.
+3. PR no plataforma_financeiro propagando danger-mark e raio aninhado (worktree separada).
