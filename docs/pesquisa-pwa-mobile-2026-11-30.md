@@ -4,7 +4,7 @@ Duas partes: lacunas do PathWise (abaixo) e regras gerais para qualquer projeto 
 
 ## 1. PathWise: lacunas por prioridade
 
-Base: plataforma_financeiro, main f0ba49b, caminhos relativos a `apps/web/`. DS = design system no Claude Design, versão 63.
+Base: plataforma_financeiro, `staging` local em f0ba49b (o relatório chamou de main por engano), atrás da `origin/staging` cedfc1f. Conferido depois na `origin/staging`: o Valor não foca sozinho em tela de toque (003-1 R-09), já existe voltar dentro do app (emenda de 23/11), e o manifest omite `theme_color` com `background_color` escuro. Correções postadas nas issues #149, #152, #153 e #154; #150, #151, #155, #25 e #26 seguem válidas. Caminhos relativos a `apps/web/`. DS = design system no Claude Design, versão 63.
 
 ### P1
 1. **Botão Enviar atrás do teclado no Lançar** (S/M). O Enviar fica `sticky` acima da TabBar (`src/app/(app)/lancar/formulario-lancamento.tsx:500`), a TabBar é `fixed bottom-0` (`src/components/pathwise/navigation.tsx:53`) e o campo Valor abre o teclado na hora (`autoFocus`, linha 363). O DS e um comentário dizem que a barra some com o teclado, mas nenhum código faz isso, e o viewport não tem `interactive-widget`. Desde o Chrome 108, elemento `fixed` pode ficar coberto pelo teclado (https://developer.chrome.com/blog/viewport-resize-behavior). Testar no PWA instalado antes de corrigir. Correção provável: esconder a TabBar quando o `visualViewport` encolhe e prender o Enviar acima do teclado.
