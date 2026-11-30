@@ -35,8 +35,19 @@ O que as fontes fazem:
 - **Reel da Ariakit:** uma curva em três trechos, que tomamos como ponto de partida. Força: **heurística**. Os números não têm fonte publicada, e a pesquisa não achou nada da Ariakit, de outros autores ou de design systems com eles.
   1. Concêntrico enquanto R − folga ≥ R/2.
   2. Piso em R/2 (metade do raio externo).
-  3. Quando a folga cresce, o filho sobe aos poucos até o raio próprio dele e o alcança com folga = 2R. Pelo gráfico do vídeo, a subida começa por volta de 1,25R; esse número não aparece na fala.
-  O motivo dado no vídeo: com a folga grande, pai e filho deixam de ser lidos como par, e o filho vira um objeto independente.
+  3. A partir de folga ≈ 1,25R, o raio sobe em linha reta até o raio próprio do filho, alcançado com folga = 2R. Pontos lidos no gráfico do vídeo (R = 12, raio próprio 12): folga 16 dá 7, 19 dá 9, 23 dá 11, 24 dá 12. A fala não dá o 1,25R; ele vem do gráfico.
+  O motivo dado no vídeo: a subtração só funciona para padding pequeno; com a folga grande, pai e filho deixam de ser lidos como par, e o filho vira um objeto independente.
+
+Fórmula completa, com d = borda + padding, R = raio do pai e p = raio próprio do filho:
+
+| trecho | raio do filho |
+|---|---|
+| d ≤ R/2 | R − d (concêntrico) |
+| R/2 < d ≤ 1,25R | R/2 (piso) |
+| 1,25R < d < 2R | R/2 + (p − R/2) · (d − 1,25R) / 0,75R |
+| d ≥ 2R | p |
+
+No trecho do piso, o canto fica mais largo que a lateral de propósito. Não "corrija" isso de volta para a subtração.
 
 Como decidir:
 
