@@ -23,3 +23,5 @@
 
 ## Pranchas das regras (feitas em 30/11, versão 11 da prancha)
 Pranchas 5 a 8 (interação e formulários, movimento, tipografia e espaço, sombra e layout) publicadas abaixo das antigas, com antes e depois, força da evidência e o selo "PathWise hoje". Ninguém viu renderizado ainda: alturas, sobreposição e as demos de hover e clique estão sem conferência. Achados do "PathWise hoje" que viram candidatos a correção no design system: ease-exit é ease-in (regra 31); `.gs-pick::before` e `.goal` animam de scale(0) (32); peso muda na aba e no segmentado selecionados (11); sem text-wrap (9); sem scrollbar-gutter (36); alfa das sombras sobe com a elevação (19); line-height e tamanhos em px (6, 12). Esperando o responsável marcar quais regras quer.
+
+**30/11: o responsável aprovou todas as 44 regras** para a skill (os quatro grupos). Pediu mais uma pesquisa sobre PWA e apps mobile: uma geral para todos os projetos e uma focada no PathWise. Resultado em `~/.claude/docs/pesquisa-pwa-mobile-2026-11-30.md`.
