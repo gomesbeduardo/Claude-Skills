@@ -1,0 +1,17 @@
+# Handoff: design system PathWise e skill fundamentos-de-design (30/11/2026)
+
+## Feito
+- Skill `~/.claude/skills/fundamentos-de-design/` (SKILL.md, raio.md, cor.md), commitada pelo hook (último commit bd035bf). O zip para o claude.ai fica em `/tmp/claude-1000/-home-gomes/a6b50185-fd57-4356-ac09-ce8927d613e3/scratchpad/fundamentos-de-design.zip`; o responsável ainda precisa subir em Customize > Skills (o scratchpad pode sumir: refaça o zip com o comando da seção Manutenção da SKILL.md).
+- Design system PathWise no Claude Design (https://claude.ai/artifact/L8tE6xFvEDo5yvF4ctroa5), versão 63:
+  - token `danger-mark` (claro #c8323b, escuro #e45b61) para barra estourada, linha de teto e borda de erro; `orcamento-estourado` e `limite-critico` apontam para ele; botão e toast seguem em `danger-solid`;
+  - raio aninhado: campo e botão dentro de FieldGroup e diálogo com radius-sm (12), item de menu com calc(radius-md − 6px) = 10;
+  - README com a subseção Forma e a tabela de pares de contraste (recalculada, sem divergência);
+  - README do SummaryCard descreve shadow-card sem borda; READMEs de FieldGroup, Button e ConfirmDialog citam radius-sm aninhado;
+  - a cópia `components/src/src/styles/pathwise.css` dentro do sistema também ganhou `--danger-mark`.
+- Prancha da proposta: https://claude.ai/artifact/6ersRjXYbfnB9Re1tHsJtu (não atualizada; a nota verde ainda diz "aplicar quando houver código").
+- Pesquisa bruta (44 regras novas e 10 skills prontas com licença): `~/.claude/docs/pesquisa-design-2026-11-30.md`.
+
+## Pendente
+1. Cópias de código fora do Claude Design, que agora divergem: `~/dev/pathwise-kit-18-11/project/tokens.json` e `.../components/src/src/styles/pathwise.css`, e a skill `~/dev/plataforma_financeiro/.claude/skills/pathwise-design-system/SKILL.md`. O plataforma_financeiro está em main (f0ba49b) com a worktree suja de outra sessão (ESTADO-SESSAO.md, .agents/, .impeccable/). Propagar exige branch, worker e PR.
+2. Escolher quais regras da pesquisa entram na skill e em que arquivos (sugestão: `movimento.md` adaptado de emilkowalski/skills, MIT; `interacao.md` com alvo de toque, foco, hover, desabilitado, formulários; `tipografia-e-espaco.md`; `sombra.md`). Registrar cada origem em `skills/SOURCES.md`. Refazer o zip e lembrar do upload.
+3. Atualizar a nota verde da prancha para "aplicado na versão 63".
