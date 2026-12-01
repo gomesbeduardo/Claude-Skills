@@ -1,4 +1,9 @@
 {
+  "git.avmb.com.br/asten/assinatura": {
+    "data": "2026-12-01",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/asten/assinatura"
+  },
   "git.avmb.com.br/asten/super-app": {
     "data": "2026-11-27",
     "fluxo": "com",
