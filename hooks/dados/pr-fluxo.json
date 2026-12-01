@@ -14,6 +14,11 @@
     "fluxo": "com",
     "pasta": "/home/gomes/dev/arq_sis/arq_sis_micro-servico"
   },
+  "github.com/gomesbeduardo/bot-reze": {
+    "data": "2026-12-01",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/bot_reze/docs/superpowers/specs"
+  },
   "github.com/gomesbeduardo/claude-skills": {
     "data": "2026-11-12",
     "fluxo": "sem",
