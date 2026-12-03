@@ -288,3 +288,16 @@ leitura.
    risco dos reels e os dois casos novos em `evals.md`.
 5. Uma semana de uso e `medir-tokens`.
 6. Pesquisa da Unslop e dos seis termos novos; `pwa-mobile.md` quando houver pranchas aprovadas.
+
+## Pesquisa a fundo (03/12): movimento e conflitos
+
+Cinco pesquisadores leram normas (WCAG 2.3.3 e 2.2.2), estudos (Miller 1968, Heer e Robertson 2007, Tversky 2002, Parhi 2006), design systems oficiais (Material 1 e 3, Apple, Carbon, Fluent, Atlassian, Salesforce), o código de 14 sistemas no GitHub (Primer, Polaris, Radix, shadcn, GOV.UK, USWDS, Bootstrap 3, 5 e 6) e praticantes (Emil Kowalski, Rauno Freiberg, Josh Comeau, Vercel, Sonner, Vaul, cmdk, guias de acessibilidade de jogos). As notas, com links, estão em `docs/pesquisa-movimento-2026-12-03.md`.
+
+O que mudou no quadro:
+
+- A prática real converge em 200 a 300 ms para a rotina e 50 a 150 ms para resposta curta. Quase todos os sistemas aceleram na saída, o que contradiz a regra 31.
+- Nenhum design system restringe a animação a transform e opacity, e nenhum usa #121212 exato (a faixa vai de #0D1117 a #292929).
+- No código, movimento reduzido quase sempre vira "nenhum"; a WCAG permite manter cor e opacidade e conta o blur como movimento.
+- Regras novas: teste do Atlassian (se tirar não perde informação, não anima), nunca bloquear a entrada, duração cresce com a área, quique só com impulso, ação de teclado sem animação, gestos (confirmar ao soltar), dica de ferramenta com 700 ms e janela de 300 ms, padrões de toast, gaveta e busca.
+
+Os conflitos passaram de 6 para 10 (curva da saída, movimento reduzido, duração máxima, mola e quique). A decisão é feita por checkbox no documento visual, seção "Decida os conflitos". Nenhuma skill muda antes dela.
