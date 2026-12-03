@@ -81,7 +81,8 @@ A noite também roda pelo Paperclip (`paperclip.service`, em 127.0.0.1:3100), se
 - **23h, rotina "Noite":** o Cérebro lê a `docs/noite-fila.json` com `jq` e cria até 6 tickets `Noite: #N <título>`, com `Modo: noite` e as autorizações de cada tarefa. Cada ticket segue o fluxo do time no Paperclip: fatias pelos Workers, uma revisão final, e push e PR sem pedir. Merge nunca.
 - **7h, rotina "Resumo da noite":** o Cérebro abre o ticket de resumo (feitas, bloqueadas, aguardando) e grava as pendências no `docs/noite.md`, no formato acima.
 - **`preparar` não muda.** A fila é montada de dia, como sempre.
-- **A fila não ganha `status` nesse modo.** O Cérebro pula a tarefa que já tem ticket no Paperclip. Não rode o `noite` local numa noite em que a rotina esteja ativa: os dois pegam a mesma fila.
+- **A fila não ganha `status` nesse modo.** O Cérebro pula a tarefa que já tem ticket no Paperclip e confere a dependência no `staging` e no Paperclip, não pelo `status` da fila. Dependência com PR aberto pelo Paperclip vira PR empilhado. Não rode o `noite` local numa noite em que a rotina esteja ativa: os dois pegam a mesma fila, e o `noite.py` refaria o que o Paperclip entregou.
+- **A máquina precisa ficar acordada às 23h.** Com ela suspensa, o Paperclip dispara a rotina ao acordar; fora da janela de 22h às 6h o Cérebro fecha a rotina sem criar ticket.
 - **Respostas:** comentar no ticket do Paperclip acorda o Cérebro. A resposta escrita só no `docs/noite.md` não acorda ninguém; nesse caso, comente no ticket "respondido no noite.md".
 - **Plano B:** `executar`, `ajustar` e `publicar` continuam valendo pelo `noite.py`. Para voltar a ele, pause a rotina "Noite" no painel e rode `noite`.
 - Montagem, decisões e resultado dos testes: `~/dev/time-de-agentes-evolucao/PAPERCLIP-SPEC.md`.

@@ -780,6 +780,10 @@ def checa_create(forja, args, ctx, repo=None):
 
 
 def checa_merge(forja, args, repo, ctx, xargs):
+    # Agentes do Paperclip rodam sem isolamento e com a credencial do responsável (01/12/2026):
+    # nenhum merge, nem de PR só de doc. O Paperclip passa PAPERCLIP_RUN_ID/AGENT_ID a toda execução.
+    if os.environ.get("PAPERCLIP_RUN_ID") or os.environ.get("PAPERCLIP_AGENT_ID"):
+        nega("Sessão de agente do Paperclip: merge nunca, nem de PR/MR só de doc. O merge é do responsável.")
     cwd, env = ctx["cwd"], ctx["env"]
     if forja == "gh":
         flags, pos = opcoes(args, {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"})
