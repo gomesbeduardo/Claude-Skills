@@ -25,3 +25,12 @@ Resolver as 15 issues abertas em 03/12. Primeiro as skills (Claude-Skills #2 a #
 - `~/.claude/skills` não aceita escrita pelo Bash no sandbox; use Edit e Write.
 - O PathWise é de UI, sem regra de negócio: um PR por grupo, revisão final pelo `code-reviewer` no Opus. Suíte completa e e2e só com autorização pedida por modal.
 - A worktree principal do PathWise (`/home/gomes/dev/plataforma_financeiro`) está na branch `staging`; trabalhar em worktree própria.
+
+## Estado às 03/12, fim da tarde
+
+- Claude-Skills: #2 a #7 e #9 fechadas; #8 aberta só porque os evals R23 e R24 da pr-reviewer ainda não rodaram (rodar na revisão final do PR de movimento). Ajuste da decisão 2: pressão no padrão iOS (movimento.md 1.2a).
+- PathWise, PR #165 (só doc, branch docs/movimento-decisoes-03-12) aberto, já com a pressão iOS; espera aprovação do responsável.
+- PathWise, código sem push, branches empilhadas: feat/movimento-decisoes (#159 5fbf75e+ec4d554, #160 f298636+fe22437, #161 82c598f+ab9f8de; worktree .claude/worktrees/agent-a44318bc1184aa8bc) → feat/botoes-desabilitado (#162 5f737d5, #163 38cbe01) → feat/toque-linha (#164 88dac40, Closes #60; worktree .claude/worktrees/agent-a23206f7d4db4778d). Suíte completa verde em cada fatia, sem e2e.
+- Em andamento: e2e único sobre feat/toque-linha e screenshots em scratchpad/shots para a conferência visual.
+- Falta: conferência visual; revisão final (code-reviewer Opus via pr-reviewer) de cada PR de código, com os casos R23/R24 da #8 no PR de movimento; corrigir achados; push e PRs (movimento base staging depois do #165; os outros empilhados); security-review depois da revisão final.
+- Outra sessão (gomes-f7) valida rascunhos #123, #126, #127, #85, #94, #87; o #123 deve conflitar com actions.tsx, inputs.tsx, overlays.tsx e pathwise.css. Ordem de merge com o responsável.
