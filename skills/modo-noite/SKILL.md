@@ -76,7 +76,7 @@ Só com `push_branch` e `abrir_pr` autorizados, depois do `/pr-reviewer <branch>
 
 ## Modo `paperclip` (desde 01/12)
 
-A noite também roda pelo Paperclip (`paperclip.service`, em 127.0.0.1:3100), sem o `noite.py`:
+A noite também roda pelo Paperclip (`paperclip.service`, em 127.0.0.1:23517), sem o `noite.py`:
 
 - **23h, rotina "Noite":** o Cérebro lê a `docs/noite-fila.json` com `jq` e cria até 6 tickets `Noite: #N <título>`, com `Modo: noite` e as autorizações de cada tarefa. Cada ticket segue o fluxo do time no Paperclip: fatias pelos Workers, uma revisão final, e push e PR sem pedir. Merge nunca.
 - **7h, rotina "Resumo da noite":** o Cérebro abre o ticket de resumo (feitas, bloqueadas, aguardando) e grava as pendências no `docs/noite.md`, no formato acima.
