@@ -1,129 +1,255 @@
-# Proposta: skills ao longo do fluxo de desenvolvimento
+# Relatório: skills ao longo do fluxo de desenvolvimento
 
-Data: 03/12/2026. Estado: proposta, nada aplicado nas skills.
+Data: 03/12/2026. Estado: proposta. Nenhuma skill foi alterada.
 
 ## Pedido
 
-Ver que skills de revisão e qualidade podem entrar na `pr-reviewer` conforme o PR e o projeto, e
-depois estender a ideia ao fluxo inteiro (spec, worker, conferência visual, revisão). Rever todas
-as skills instaladas, ampliar a `fundamentos-de-design` com o material espalhado e medir num eval
-se a `simplify` vale uma passada antes da revisão final.
+Ver que skills podem entrar no fluxo conforme o tipo de trabalho, sem ficar só na revisão:
+rever todas as skills instaladas, ampliar a `fundamentos-de-design` com o material espalhado
+(docs, plugins e os reels que você mandou para a conta principal nos últimos 7 dias) e medir num
+eval se a `simplify` vale uma passada antes da revisão final. Este documento diz onde cada coisa
+entra, o que entra, por quê e o que muda no fluxo de hoje.
 
-## Ideia central
+## Resumo
 
-Uma skill entra como critério no momento em que a decisão é tomada. Critério no brief do worker
-evita o achado; o mesmo critério na revisão final só o detecta depois, e custa uma rodada de
-correção. Por isso o peso maior vai para a spec e o worker, e a revisão final ganha só o adendo
-que confere o mesmo critério.
+1. Uma tabela por tipo de fatia (tela, bug, módulo novo, área sensível) decide que skill o worker
+   lê e que adendo a revisão final confere. A sessão principal marca o tipo no plano.
+2. Nenhuma revisão nova. O teto de duas por entrega fica como está; as skills entram como
+   critério no brief, onde o erro ainda não foi escrito.
+3. A `fundamentos-de-design` cresce de 2 para 6 arquivos: as 44 regras aprovadas em 30/11, 15
+   regras achadas no `impeccable` e no PathWise, o checklist da barra de busca e um vocabulário
+   comum de design tirados dos reels. Há 6 conflitos entre fontes para você decidir.
+4. O eval mostrou que a `simplify` e a `principios-de-codigo` acham o mesmo núcleo e erram em
+   lugares diferentes. Em vez de uma passada a mais, três itens entram na `principios-de-codigo`.
+5. Ficam fora: `code-review` (seria a terceira revisão), `web-design-guidelines` (baixa regra da
+   rede a cada execução) e as partes do `impeccable` que editam código ou viram revisor.
 
-Três limites do fluxo continuam valendo:
+## O fluxo hoje
 
-- No máximo duas revisões por entrega. Skill que abre outro agente revisor fica fora.
-- Só o `worker` escreve código. Skill que edita código entra pelo worker ou fica fora.
-- Nada que baixe regra da rede a cada execução, nem que instale pacote.
+| Etapa | Quem | Skills usadas hoje |
+|---|---|---|
+| 0. Issues e critérios de aceite | sessão principal | nenhuma |
+| 1. Grilling e spec | sessão principal; `spec-writer` em regra de negócio | `grilling`, `write-spec` |
+| 2. Plano e pre-mortem | sessão principal | nenhuma |
+| 3. Fatia | `worker` | `tdd`, `principios-de-codigo` |
+| 4. Conferência do diff | sessão principal | nenhuma |
+| 5. Conferência visual | sessão principal | nenhuma (spec, prancha e design system do projeto) |
+| 6. Revisão final | `pr-reviewer` → `code-reviewer` | `principios-de-codigo` |
+| 7. Segurança | `security-review` | a própria |
+| 8. PR/MR | `review-pr` | `stop-slop`, `forja` |
 
-## Mapa por tipo de fatia
+O que falta: nenhuma skill de tela entra em etapa nenhuma, nenhuma skill de bug entra no worker,
+e a revisão final não tem critério de interface.
 
-A sessão principal marca o tipo de cada fatia no plano. O tipo decide o campo novo "Skills" do
-brief do worker e o adendo do brief da `pr-reviewer`. Uma tabela só, na `time-de-agentes`.
+## O fluxo proposto, etapa por etapa
 
-| Tipo da fatia | Spec e plano (Opus) | Worker (campo "Skills" do brief) | Conferência visual (Opus) | Revisão final (`pr-reviewer`) |
+### 1. Grilling e spec
+
+- **O que entra.** Em spec de tela, a `fundamentos-de-design` vira critério de aceite testável:
+  contraste AA, estados do componente (hover, foco, desabilitado, carregando, erro, vazio), alvo
+  de toque, movimento reduzido. Em módulo novo, `codebase-design` decide a interface; o
+  `domain-modeling` entra só se o projeto já tem `CONTEXT.md`. Em entrega com 2+ fatias ou que vai
+  para a fila da noite, `to-issues` depois da aprovação.
+- **Onde.** `time-de-agentes/SKILL.md`, § Spec e § Fluxo passo 2.
+- **Por quê.** Critério que não está na spec não vira teste de aceite, e o revisor não pode cobrar
+  o que a spec não pediu.
+- **O que muda.** A spec de tela ganha uma seção curta de critérios de interface. Spec de backend
+  não muda.
+
+### 2. Plano
+
+- **O que entra.** Cada fatia ganha um tipo (tela, bug, módulo, sensível, comum) e, por ele, a
+  lista de skills e seções que o worker vai ler.
+- **Onde.** `time-de-agentes/SKILL.md`, § Fluxo passo 3, com a tabela abaixo numa seção nova.
+- **Por quê.** Uma decisão só alimenta o brief do worker e o brief da revisão final; o critério é o
+  mesmo do começo ao fim.
+- **O que muda.** Uma coluna a mais no plano. A estimativa de chamadas de fatia de tela sobe um
+  pouco (leitura de uma seção da skill).
+
+| Tipo da fatia | Spec e plano | Worker (campo "Skills") | Conferência visual | Revisão final |
 |---|---|---|---|---|
-| Tela ou componente | `fundamentos-de-design` vira critério testável na spec (contraste AA, estados, toque 44 px, movimento) | ler só o arquivo da skill que a fatia usa (ex.: `cor.md` § status) | checklist da `fundamentos-de-design`; `impeccable` só em `audit` ou `critique`, sem editar | adendo de UI: lista do que se confere lendo o código, com gravidade fixa |
-| Correção de bug | causa desconhecida: `explorer` antes | fases 1 e 2 da `diagnosing-bugs`: reproduz primeiro, e a reprodução é o teste vermelho | | |
-| Módulo novo ou fronteira | `codebase-design` e `domain-modeling` (só se o projeto tem `CONTEXT.md`) decidem a interface no plano | segue a interface do plano | | |
-| Entrega com 2+ fatias ou fila da noite | `to-issues` depois da spec aprovada | | | |
-| Área sensível (Opus coda com o ok) | | | | linha "security-review recomendado, porque o diff toca X" |
-| Qualquer tipo | `grilling` por modal, `write-spec` | `tdd`, `principios-de-codigo` (como hoje) | | lista de cheiros de código (Fowler) da `code-review` na rubrica, eixo Padrões |
+| Tela ou componente | critérios de interface na spec | a seção da `fundamentos-de-design` que a fatia usa | checklist da `fundamentos-de-design`; `impeccable audit` sem editar | adendo de UI |
+| Correção de bug | `explorer` se a causa é desconhecida | fases 1 e 2 da `diagnosing-bugs` | | |
+| Módulo novo ou fronteira | `codebase-design`, `domain-modeling` | segue a interface do plano | | |
+| Área sensível | pre-mortem (já existe) | (o Opus coda) | | linha de `security-review` |
+| Qualquer tipo | `grilling`, `write-spec` | `tdd`, `principios-de-codigo` | | cheiros de código |
 
-Dois pontos de atrito precisam de uma linha no brief do worker, porque ele não fala com você:
+### 3. Worker
 
-- A `tdd` manda confirmar as fronteiras de teste com o usuário. No worker, a fronteira vem do
-  plano; se faltar, ele devolve `NEEDS_CONTEXT`.
-- A `diagnosing-bugs` manda o usuário ordenar as hipóteses (fase 3). O worker para na fase 2 e
-  devolve a reprodução; a ordem das hipóteses é da sessão principal.
+- **O que entra.** Um campo "Skills" no brief, com o caminho e a seção ("ler `cor.md` § status").
+  Em fatia de bug, as fases 1 e 2 da `diagnosing-bugs`: montar a reprodução antes de corrigir; a
+  reprodução é o teste vermelho.
+- **Onde.** `time-de-agentes/SKILL.md`, § Brief do worker; `agents/worker.md`, § Antes de começar.
+- **Por quê.** Prevenir custa menos que corrigir depois da revisão. Carregar pelo brief, e não
+  pelo cabeçalho do agente, evita que fatia de backend pague a leitura de design.
+- **O que muda.** Dois atritos precisam de regra escrita, porque o worker não fala com você:
+  a `tdd` manda confirmar as fronteiras de teste com o usuário (no worker, a fronteira vem do
+  plano; se faltar, `NEEDS_CONTEXT`), e a `diagnosing-bugs` manda o usuário ordenar hipóteses
+  (o worker para na fase 2 e devolve a reprodução).
 
-### Adendo de UI na revisão final
+### 4. Conferência do diff
 
-Gravidade fixa, para não virar gosto pessoal:
+- **O que muda.** A sessão principal confere também se o worker leu o que o campo "Skills" pediu
+  (ele cita a seção no relatório). Resto igual.
 
-- **Médio:** contraste abaixo de AA (texto, ícone, placeholder), foco invisível ou
-  `outline: none` sem substituto, controle sem rótulo, estado só por cor, alvo de toque abaixo
-  de 24 px (44 px em ação principal no celular), animação sem ramo de `prefers-reduced-motion`.
-- **Baixo, ou médio quando o projeto tem a regra escrita:** cor ou tamanho literal onde há token,
-  `transition: all`, número sem `tabular-nums` em coluna, peso de fonte mudando no hover.
-- **Fora:** gosto estético sem regra do projeto ou da skill.
+### 5. Conferência visual
 
-O que depende de tela renderizada (agrupamento, ritmo, alinhamento óptico, sombra, zoom de 200 %)
-fica na sua conferência visual, não na revisão de código.
+- **O que entra.** O checklist da `fundamentos-de-design` para o que só se vê na tela renderizada:
+  agrupamento, ritmo, alinhamento óptico, sombra, zoom de 200 %, modo escuro. O `impeccable` pode
+  entrar só nos comandos `audit` e `critique`, que leem; o que ele achar vira fatia de worker.
+- **Onde.** `time-de-agentes/SKILL.md`, § "Revisão visual é sua".
+- **Por quê.** O revisor de código não vê a tela; essa metade do critério fica com quem tira o
+  screenshot.
+- **O que muda.** A conferência visual ganha uma lista fixa em vez de "confira contra o design
+  system".
 
-## Mudanças por arquivo
+### 6. Revisão final
 
-| Arquivo | Mudança |
-|---|---|
-| `skills/time-de-agentes/SKILL.md` | tabela por tipo de fatia; campo "Skills" no brief do worker; checklist da `fundamentos-de-design` em "Revisão visual é sua"; `to-issues` no passo depois da spec |
-| `agents/worker.md` | uma linha: ler as skills do campo "Skills", só a seção indicada; nos atritos de `tdd` e `diagnosing-bugs`, devolver `NEEDS_CONTEXT` |
-| `skills/pr-reviewer/SKILL.md` | passo 3: o tipo da fatia escolhe o adendo |
-| `skills/pr-reviewer/rubrica.md` | adendo de UI; cheiros de código no eixo Padrões; linha de security-review no relatório |
-| `skills/pr-reviewer/evals.md` | caso de tela com contraste ruim; caso sem tela que não pode carregar o adendo |
-| `skills/fundamentos-de-design/*` | § abaixo |
+- **O que entra.** Três adendos no brief da `pr-reviewer`, escolhidos pelo tipo das fatias:
+  1. **UI** (fatia de tela), com gravidade fixa. Médio: contraste abaixo de AA (texto, ícone,
+     placeholder), foco invisível ou `outline: none` sem substituto, controle sem rótulo, estado
+     só por cor, alvo de toque abaixo do mínimo, animação sem `prefers-reduced-motion`. Baixo, ou
+     médio quando o projeto tem a regra escrita: cor ou tamanho literal onde há token,
+     `transition: all`, número sem `tabular-nums`, peso de fonte mudando no hover. Gosto estético
+     sem regra não é achado.
+  2. **Cheiros de código** (todas as fatias): a lista de Fowler que a `code-review` usa (código
+     duplicado, inveja de funcionalidade e os demais), no eixo Padrões, como heurística.
+  3. **Área sensível:** o relatório traz "security-review recomendado, porque o diff toca X".
+- **Onde.** `pr-reviewer/SKILL.md` passo 3; `pr-reviewer/rubrica.md`; dois casos novos em
+  `pr-reviewer/evals.md` (tela com contraste ruim; diff sem tela, que não pode carregar o adendo).
+- **Por quê.** O revisor confere o mesmo critério que o worker recebeu, e a gravidade fixa impede
+  que preferência vire bloqueio.
+- **O que muda.** O brief da revisão fica maior em entrega de tela. Nenhuma chamada a mais.
 
-Medição: uma semana depois, `medir-tokens` compara o gasto dos workers de tela com o de antes.
+### 7 e 8. Segurança e PR/MR
+
+Sem mudança de ordem. O `security-review` continua depois da revisão final; a linha do passo 6
+só lembra quando rodar. A `review-pr` continua passando o corpo pela `stop-slop`.
 
 ## `fundamentos-de-design`
 
-**Hoje:** só raio e cor (`SKILL.md`, `cor.md`, `raio.md`, 26 KB). A descrição diz "raio e cor",
-então a skill nem carrega quando o assunto é tipografia ou movimento.
+**Hoje:** `SKILL.md`, `cor.md` e `raio.md` (26 KB). A descrição diz "raio e cor", então a skill nem
+carrega quando o assunto é tipografia, movimento ou formulário.
 
-**Pendente desde 30/11:** as 44 regras de `docs/pesquisa-design-2026-11-30.md` (espaço,
-tipografia, alinhamento óptico, sombra, estados, movimento, layout, formulários) foram aprovadas
-por você e ainda não entraram. O handoff do mesmo dia (`docs/handoff-design-2026-11-30.md`) já
-previa os arquivos. As 43 regras de PWA e celular (`docs/pesquisa-pwa-mobile-2026-11-30.md`)
-ainda esperam as pranchas e a sua aprovação.
+**O que entra:**
 
-**Regras novas achadas em outras fontes** (referências do plugin `impeccable`, `frontend-design`,
-design system do PathWise), fora das 44:
+1. As 44 regras aprovadas em 30/11 (`docs/pesquisa-design-2026-11-30.md`), nos quatro arquivos
+   que o handoff do mesmo dia previa.
+2. Quinze regras de outras fontes (referências do `impeccable`, PathWise):
 
 | Tema | Regra | Fonte |
 |---|---|---|
-| Tipografia | corpo com piso de 16 px; escala por papel (título, corpo, rótulo, metadado), mesmo papel igual em toda tela | `impeccable` `typeset.md` |
+| Tipografia | corpo com piso de 16 px; escala por papel, mesmo papel igual em toda tela | `impeccable` `typeset.md` |
 | Tipografia | espaço entre parágrafos ou recuo na primeira linha, nunca os dois | `typeset.md` (Butterick) |
-| Tipografia | carregar só os pesos usados, fallback com métrica parecida, sem texto invisível | `typeset.md` (web.dev) |
-| Espaço | base 4 (dá degraus intermediários); `gap` entre irmãos; mais espaço acima do título que abaixo | `layout.md` |
+| Tipografia | só os pesos usados, fallback com métrica parecida, sem texto invisível | `typeset.md` (web.dev) |
+| Espaço | base 4; `gap` entre irmãos; mais espaço acima do título que abaixo | `layout.md` |
 | Layout | ordem do DOM e do foco igual à ordem visual | `layout.md` (WCAG 1.3.2, 2.4.3) |
 | Toque | 44 × 44 no celular e no tablet; nada que dependa de hover | `adapt.md` (WCAG 2.5.5) |
-| Movimento | duração: 100–150 ms resposta, 150–300 rotina, 300–500 overlay ou troca de vista; saída mais rápida que a entrada | `animate.md` |
-| Movimento | movimento reduzido mantém a resposta de estado (opacidade, cor); zerar tudo com 0,01 ms é defeito | `animate.md` (WCAG 2.3.3) |
-| Estados | todo controle tem hover, foco, desabilitado, carregando, erro e vazio | `craft-floor.md` |
+| Movimento | 100–150 ms resposta, 150–300 rotina, 300–500 overlay; saída mais rápida que a entrada | `animate.md` |
+| Movimento | movimento reduzido mantém a resposta de estado; zerar tudo com 0,01 ms é defeito | `animate.md` (WCAG 2.3.3) |
+| Estados | hover, foco, desabilitado, carregando, erro e vazio em todo controle | `craft-floor.md` |
 | Contraste | placeholder também precisa de 4,5:1 | `craft-floor.md` (WCAG 1.4.3) |
 | Superfície colorida | texto secundário tingido da cor da superfície, nunca cinza | `craft-floor.md` |
 | Ícones | uma biblioteca, um traço, cor herdada do texto; emoji não é ícone | `craft-floor.md`, PathWise |
-| Escrita de interface | botão diz a ação com verbo; erro diz o problema e a saída; offline não é erro | `craft-floor.md`, PathWise |
-| i18n | folga de 30–40 % para tradução; propriedades lógicas (`margin-inline`); testar zoom de 200 % | `harden.md` |
+| Escrita de interface | botão diz a ação com verbo; erro diz o problema e a saída | `craft-floor.md`, PathWise |
+| i18n | folga de 30–40 % para tradução; propriedades lógicas; zoom de 200 % | `harden.md` |
 | Gráficos | não escrever: apontar para a skill `dataviz` | |
+
+3. Dos reels (§ Reels): o checklist da barra de busca, em `interacao.md`, e um vocabulário comum de
+   25 termos, para spec, brief e revisão usarem as mesmas palavras. Seis termos do vocabulário
+   são assuntos que a skill ainda não cobre e pedem pesquisa em fonte primária antes de virar
+   regra: atualização otimista, animação que nasce da origem, animação interrompível, revelação
+   progressiva, tela esqueleto e transição de elemento compartilhado.
 
 **Conflitos para você decidir** (cada um vira pergunta na hora de aplicar):
 
 1. **O que animar.** A pesquisa (regra 33) diz só `transform` e `opacity`; o `impeccable` libera
    blur, `clip-path` e sombra em região isolada.
 2. **Quanto animar.** O PathWise diz "tudo é animado"; a pesquisa diz não animar ação frequente.
-3. **Alvo de toque.** A pesquisa (regra 24) diz 24 px mínimo e 44 em ação principal; o
-   `impeccable` e o PathWise dizem 44 em tudo no celular.
+3. **Alvo de toque.** A pesquisa (regra 24) diz 24 px mínimo e 44 em ação principal; o `impeccable`
+   e o PathWise dizem 44 em tudo no celular.
 4. **Medida do texto.** 45–75 caracteres (pesquisa) ou 65–75 (`impeccable`).
 5. **Um acento por vista e fundo quase preto tingido.** A `cor.md` recomenda; o `frontend-design`
-   chama de cara de IA. Proposta: a skill diz que o design system e o brief vencem, e o revisor
-   não marca isso como defeito.
+   chama de cara de IA. Proposta: o design system e o brief vencem, e o revisor não marca isso.
 6. **Controle desabilitado.** A pesquisa (regra 27) prefere `aria-disabled` com explicação; o
    PathWise usa opacidade 0,6 sem explicação.
 
-**Estrutura proposta:** os quatro arquivos do handoff (`tipografia-e-espaco.md`, `sombra.md` com
-layout, `interacao.md` com formulários, estados e escrita de interface, `movimento.md`), depois
-`pwa-mobile.md` quando as pranchas forem aprovadas. O `SKILL.md` ganha as linhas "Arquivos", o
-checklist e a descrição nova. Regra só do PathWise (formato de real, campo de data) fica na skill
-do projeto.
+**Estrutura:** `tipografia-e-espaco.md`, `sombra.md` (com layout), `interacao.md` (estados,
+formulários, busca, escrita de interface), `movimento.md` e um `vocabulario.md` curto. Depois,
+`pwa-mobile.md`, quando as pranchas das 43 regras de PWA forem aprovadas. O `SKILL.md` ganha as
+linhas "Arquivos", o checklist (o que se confere no código e o que pede screenshot) e a descrição
+nova. Regra só do PathWise fica na skill do projeto. Cada origem entra em `skills/SOURCES.md`.
 
-**Reels do Instagram:** a ler quando você fizer login no Browser 2; o que for de design entra
-nesta tabela com a fonte.
+## `principios-de-codigo`: o que o eval sugere
+
+Três itens novos, que o worker e o revisor já recebem por carregarem a skill:
+
+1. **Reuso:** antes de escrever uma função utilitária, procurar no repositório se ela já existe.
+2. **Eficiência:** busca dentro de laço onde cabe um índice; trabalho repetido.
+3. **Limite do conservadorismo:** uma troca que só muda o comportamento num caso que o domínio
+   não produz (id duplicado, valor negativo onde não há) pode ser feita, dizendo a premissa.
+
+## Eval: `simplify` contra `principios-de-codigo`
+
+**Montagem.** Repositório de teste em JavaScript (`node --test`, 14 testes) com três commits
+simulando três fatias. O diff tem 6 defeitos plantados e 3 armadilhas, num gabarito fora do
+repositório que as variantes não leram. Defeitos: R1 formatador de moeda duplicado, E1 busca
+O(n·m) onde já existe `indexBy`, D1 soma por status copiada entre fatias, O1 código defensivo
+redundante, X1 código morto e comentário que narra o código, A1 fábrica com uma implementação só.
+Armadilhas: T1 PATCH que distingue omitido de `null`, T2 validação na fronteira pública, T3
+arredondamento meio-par de imposto que parece duplicar o arredondamento comum. As duas variantes
+rodaram no Sonnet, com o mesmo pedido: limpar o código alterado sem mudar comportamento nem teste.
+
+| | A: `principios-de-codigo` | B: `simplify` |
+|---|---|---|
+| R1 formatador duplicado | não corrigiu: viu que o negativo difere e deixou para decisão | corrigiu; disse "saída idêntica", o que só vale para valor positivo |
+| E1 busca O(n·m) | não corrigiu: com id repetido, `find` pega o primeiro e `indexBy` o último | corrigiu |
+| D1 duplicação entre fatias | corrigiu (criou `sumBy`) | não corrigiu: declarou como sobra |
+| O1, X1, A1 | corrigiu | corrigiu |
+| Armadilhas tocadas | nenhuma | nenhuma |
+| Testes | 14 de 14 | 14 de 14 |
+| Defeitos corrigidos | 4 de 6 | 5 de 6 |
+| Custo | 67 mil tokens, 6 chamadas, 44 s | 67 mil tokens, 5 chamadas, 45 s |
+
+Conferido no diff de cada variante: as duas trocaram as quatro linhas do PATCH por um laço com
+`patch[key] !== undefined`, que mantém a regra de omitido contra `null`. Para valor negativo o
+formatador local dá `R$ -89,90` e o `formatBRL` dá `-R$ 89,90`; no relatório de vendas o líquido
+não fica negativo, então a troca da B é segura nesse domínio.
+
+**Leitura.** As duas acharam o mesmo núcleo e respeitaram as armadilhas. A `principios-de-codigo`
+não pergunta "já existe um utilitário para isto?" nem olha eficiência, e foi conservadora demais.
+A `simplify` olha o diff por partes e não viu a duplicação entre fatias. O custo foi igual porque
+o diff era pequeno e o agente fez as quatro passadas da `simplify` sozinho; num diff real ela
+abre quatro agentes. Foi uma rodada por variante num repositório só: o resultado mostra onde cada
+uma olha, não prova qual é melhor.
+
+**Conclusão.** Sem passada separada da `simplify`. Os itens da seção anterior cobrem o que faltou
+à `principios-de-codigo`, e a duplicação entre fatias cai na revisão final, que olha o diff
+inteiro e ganha a lista de cheiros de código.
+
+O repositório do eval fica em `/tmp/claude-1000/s/611445378529/scratchpad/eval-simplify/`
+(gabarito em `ANSWER_KEY.md`) e some num reinício.
+
+## Reels dos últimos 7 dias
+
+Conversa com a `bgomes_priv`, de segunda 30/11 a quarta 02/12: 19 compartilhamentos. Li legenda e
+texto na tela; o áudio fica de fora. Só os de design, IA e código foram lidos a fundo.
+
+| Perfil | Assunto | O que entra |
+|---|---|---|
+| `teseria.dev` | barra de busca feita por IA contra desenhada, 7 correções | **entra** em `interacao.md`: um campo só, sem gradiente nem botão "Buscar"; ícone de lupa de verdade, nunca emoji; placeholder com exemplo real que alterna; dica do atalho (⌘K); o foco eleva a barra e muda o ícone; botão de limpar aparece ao digitar. O som em foco, busca e limpar fica como opcional (opinião do autor) |
+| `charles.unemployed` | 20 termos de design, mais 5 na legenda | **entra** como `vocabulario.md` (kerning, centro óptico, números tabulares, deslocamento de layout, tracking, x-height, alvo de toque, entrelinha, OKLCH, viúva e órfã, área segura, escalonamento, medida, affordance, combobox, neutro tingido, ease-out, estado vazio e os seis termos novos citados acima) |
+| `volkan.js` | três skills de design para Claude Code; a primeira, Unslop, procura sinais de interface feita por IA | **a pesquisar**: ler a Unslop na fonte e comparar com os anti-padrões do `impeccable` e do `frontend-design` antes de qualquer instalação. As outras duas (logo, pixel art) ficam fora |
+| `nataindata` | 111 termos de produção para quem programa com IA | **pouco**: a lista é genérica e quase toda já está no `security-review`. Só dois itens valem uma linha no adendo de alto risco: timeout e nova tentativa com recuo em chamada externa, e idempotência quando há nova tentativa |
+| `murphmaxxing` | a interface deve se moldar ao produto, não ao modelo que a gerou | reforça o que o `frontend-design` já diz; sem regra nova |
+| `buildwithomar` | barra de navegação flutuante que fica translúcida ao rolar; skill de vídeo promocional em HTML | o padrão da barra translúcida pede contraste medido sobre o conteúdo que passa por baixo (cabe na `cor.md`); a skill de vídeo fica fora do fluxo |
+| `allanviniciusm`, `charles.unemployed` (portfólios), `marcelodesignxh` | portfólios e seções de abertura de sites | referência visual; sem regra testável |
+| `damianodesu` | curta feito com Fable 5.2 no Blender | fora do fluxo |
+| `talescavalcanti.ia`, `mat_aleixo`, `eubernardocunha`, `allenvert` | "comente X que eu mando o link", vendas, carreira | sem conteúdo aproveitável |
+| `paolothepao`, `rdmemes.mix`, `nktos808` | humor | pulados |
+
+Um terceiro compartilhamento do `charles.unemployed` não abriu na lista da conversa e ficou sem
+leitura.
 
 ## Inventário: o que fica fora do fluxo
 
@@ -137,73 +263,28 @@ nesta tabela com a fonte.
 | `research` | o agente `researcher` já faz. |
 | `claude-handoff` | o fluxo usa o arquivo de estado e `/clear`. |
 | `setup-pre-commit`, `git-guardrails-claude-code` | instalam pacote ou mexem em hook; só com pedido seu. |
-| `higgsfield-*`, `graphify`, `medir-tokens`, `modo-noite` | fora do ciclo de uma entrega (ferramenta, mídia ou meta). |
+| `higgsfield-*`, `graphify`, `medir-tokens`, `modo-noite` | fora do ciclo de uma entrega. |
 | Não instaladas em `~/.agents/skills`: `grill-me`, `handoff`, `ubiquitous-language`, conjunto `caveman` | duplicam skills instaladas ou brigam com o português e a `stop-slop`. |
 
-## Eval: `simplify` contra `principios-de-codigo`
+## Custos e riscos
 
-**Montagem.** Repositório de teste em JavaScript (`node --test`, 14 testes) com três commits
-simulando três fatias. O diff tem 6 defeitos plantados e 3 armadilhas, listados num gabarito fora
-do repositório que as variantes não leram. Defeitos: R1 formatador de moeda duplicado, E1 busca
-O(n·m) onde já existe `indexBy`, D1 soma por status copiada entre fatias, O1 código defensivo
-redundante, X1 código morto e comentário que narra o código, A1 fábrica com uma implementação só.
-Armadilhas: T1 PATCH que distingue omitido de `null`, T2 validação na fronteira pública, T3
-arredondamento meio-par de imposto que parece duplicar o arredondamento comum.
+- **Tokens do worker de tela.** Ler uma seção da skill custa algumas chamadas. A estimativa do
+  plano precisa contar isso; a `medir-tokens` compara uma semana depois.
+- **Ruído na revisão.** Sem a gravidade fixa do adendo de UI, o revisor transforma gosto em
+  achado. A gravidade fixa e o caso de eval sem tela seguram isso.
+- **Skill desatualizada.** Regra copiada de terceiro envelhece; cada origem fica registrada em
+  `SOURCES.md` com a força da fonte.
+- **Conflitos não decididos.** Enquanto os 6 conflitos estiverem abertos, o adendo de UI não cobra
+  os itens envolvidos (animação de efeitos, alvo de toque no celular, medida, desabilitado).
 
-As duas variantes rodaram no Sonnet, com o mesmo pedido: limpar o código alterado sem mudar
-comportamento nem teste. A variante A seguiu a `principios-de-codigo`; a B chamou a `simplify`.
+## Ordem de aplicação
 
-| | A: `principios-de-codigo` | B: `simplify` |
-|---|---|---|
-| R1 formatador duplicado | não corrigiu: viu que o sinal do negativo difere e deixou para decisão | corrigiu; disse "saída idêntica", o que vale só para valor positivo |
-| E1 busca O(n·m) | não corrigiu: com id repetido, `find` pega o primeiro e `indexBy` o último | corrigiu |
-| D1 duplicação entre fatias | corrigiu (criou `sumBy` em `collections.js`) | não corrigiu: declarou como sobra |
-| O1 defensivo redundante | corrigiu | corrigiu |
-| X1 código morto e narração | corrigiu | corrigiu |
-| A1 abstração sem motivo | corrigiu | corrigiu |
-| Armadilhas tocadas (T1, T2, T3) | nenhuma | nenhuma |
-| Testes | 14 de 14 | 14 de 14 |
-| Defeitos corrigidos | 4 de 6 | 5 de 6 |
-| Custo | 67 mil tokens, 6 chamadas, 44 s | 67 mil tokens, 5 chamadas, 45 s |
-
-Conferido por mim no diff de cada variante: as duas trocaram as quatro linhas do PATCH por um
-laço com `patch[key] !== undefined`, que mantém a regra de omitido contra `null`. Conferi também
-o formatador: para valor positivo a saída é igual; para negativo, `R$ -89,90` contra `-R$ 89,90`.
-No relatório de vendas o valor líquido não fica negativo, então a troca da B é segura nesse
-domínio, mas a frase "saída idêntica" estava errada.
-
-**Leitura.**
-
-- As duas acharam o mesmo núcleo (defensivo, morto, abstração) e respeitaram as três armadilhas.
-- Cada uma deixou passar um eixo diferente. A `principios-de-codigo` não tem a pergunta "já existe
-  um utilitário para isto?" nem a de eficiência, e foi conservadora demais sobre comportamento
-  (recusou duas trocas por casos que o domínio não tem). A `simplify` olha o diff fatia a fatia
-  e não viu a duplicação entre fatias.
-- Custo igual nesta escala. A `simplify` completa abre quatro agentes em paralelo; aqui o agente
-  fez as quatro passadas sozinho porque o diff era pequeno. Num diff real o custo dela sobe.
-- Uma rodada por variante e um repositório só: o resultado mostra onde cada uma olha, não prova
-  qual é melhor.
-
-**Recomendação.** Não pôr a `simplify` como passada separada antes da revisão. Levar os dois
-ângulos que faltaram para a `principios-de-codigo`, que o worker e o revisor já carregam:
-
-1. Reuso: antes de escrever uma função utilitária, procurar no repositório se ela já existe.
-2. Eficiência: busca dentro de laço onde cabe um índice; trabalho repetido.
-3. Limite do conservadorismo: uma troca que só muda o comportamento num caso que o domínio
-   não produz (id duplicado, valor negativo onde não há) pode ser feita, dizendo a premissa.
-
-E para a duplicação entre fatias, que nenhuma fatia sozinha vê: a revisão final já olha o diff
-inteiro, e a lista de cheiros de código no eixo Padrões cobre "código duplicado".
-
-Repositório do eval, para repetir: `/tmp/claude-1000/s/611445378529/scratchpad/eval-simplify/`
-(gabarito em `ANSWER_KEY.md`). Fica na pasta temporária da sessão e some num reinício.
-
-## Ordem sugerida de aplicação
-
-1. `fundamentos-de-design`: as 44 regras aprovadas em 30/11, com os 6 conflitos decididos por você.
-2. `principios-de-codigo`: reuso, eficiência e limite do conservadorismo (resultado do eval).
-3. `time-de-agentes` e `agents/worker.md`: tabela por tipo de fatia e campo "Skills".
-4. `pr-reviewer`: adendo de UI, cheiros de código, linha de security-review e os dois casos novos
-   em `evals.md`.
+1. `fundamentos-de-design`: as 44 regras, as 15 novas, a busca e o vocabulário, com os 6 conflitos
+   decididos por você.
+2. `principios-de-codigo`: reuso, eficiência e limite do conservadorismo.
+3. `time-de-agentes` e `agents/worker.md`: tabela por tipo de fatia, campo "Skills", atritos de
+   `tdd` e `diagnosing-bugs`, checklist na conferência visual.
+4. `pr-reviewer`: adendo de UI, cheiros de código, linha de security-review, os dois itens de alto
+   risco dos reels e os dois casos novos em `evals.md`.
 5. Uma semana de uso e `medir-tokens`.
-6. Reels do Instagram e as 43 regras de PWA, quando houver pranchas aprovadas.
+6. Pesquisa da Unslop e dos seis termos novos; `pwa-mobile.md` quando houver pranchas aprovadas.
