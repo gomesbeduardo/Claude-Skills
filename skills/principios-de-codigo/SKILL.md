@@ -24,6 +24,10 @@ com um destes motivos, e o motivo aparece no relatório:
 Sem nenhum deles, a implementação direta fica. Além disso:
 
 - Use a abstração e o utilitário que o projeto já tem antes de criar outro.
+- Reuso: antes de escrever helper ou utilitário (formatar, converter, validar, agrupar), procure no
+  repo por ele. Faça `grep -rn` pelo nome provável e por sinônimos (`format`, `parse`, `to...`),
+  e olhe as pastas `utils/`, `lib/`, `shared/` e o pacote compartilhado. Se existe, reuse. Se o
+  diff acabou com duas cópias da mesma lógica, consolide numa só.
 - Código parecido por coincidência, que representa conceitos de negócio diferentes, não se junta.
 - Herança só entre tipos de comportamento compatível; no resto, composição. A implementação cumpre
   o contrato: não aperta a entrada, não afrouxa a saída, não lança erro que o contrato não prevê.
@@ -62,6 +66,26 @@ fronteira responsável por ela. Sem motivo concreto, estes não entram:
 
 Invariante de negócio e checagem de segurança ficam, mesmo quando parecem repetidas.
 
+## Eficiência
+
+Vale o que o diff acrescenta, na medida do dado real:
+
+- Busca dentro de laço (`find`, `filter`, `includes` numa lista a cada volta) onde um `Map`, `Set`
+  ou índice montado uma vez antes do laço resolve.
+- Trabalho repetido: a mesma consulta ao banco ou a mesma conta dentro de laço (N+1) ou a cada
+  render; calcule ou busque uma vez e reaproveite.
+- Proporção: lista pequena e fixa, ou caminho que roda uma vez, fica como está. Microotimização
+  sem motivo medido ou concreto não entra.
+
+## Limite do conservadorismo
+
+Mudança segura não se recusa por causa de caso que o domínio não produz (id duplicado onde o id é
+único, valor negativo onde só existem positivos). Faça a mudança e escreva a premissa no relatório
+("assumi id único porque ..."). A exceção são as armadilhas em que o comportamento muda com entrada
+real: PATCH que distingue omitido de `null`, validação de fronteira, modo de arredondamento,
+ordem e estabilidade de ordenação, fuso. Nelas, a mudança que altera o resultado não passa, mesmo
+que pareça equivalente.
+
 ## Nunca simular sucesso
 
 Fora de arquivo de teste, nada de sessão, token, usuário ou resposta de sucesso falsos, nem
@@ -90,6 +114,8 @@ Só é achado o que o diff acrescentou ou piorou:
 
 - Abstração sem nenhum dos cinco motivos acima: médio.
 - Item da lista de código defensivo demais: médio.
+- Helper novo que duplica um que o repo já tem, ou busca em laço e consulta repetida que o diff
+  introduziu em dado de tamanho real: médio.
 - Sucesso simulado fora de teste, ou token da URL gravado em storage, log ou telemetria: crítico.
 - PATCH que confunde omitido com `null`, ou que grava `false`, `0` ou `""` como vazio: alto, e
   crítico quando apaga ou corrompe dado.
