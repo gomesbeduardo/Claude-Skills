@@ -46,6 +46,10 @@ Sem nota numérica.
   existe; ou um cenário de risco específico (diga qual) fica sem nenhuma verificação.
 - Defeito que já existia na base vai para "Preexistentes", fora do veredito e de comentário.
 - Mesma causa em vários arquivos é um achado só, com os locais listados.
+- **Cheiros de código** (Fowler), no eixo Padrões, como heurística de gravidade baixa, ou média
+  com prejuízo concreto: código duplicado, método ou classe longos, lista longa de parâmetros,
+  inveja de funcionalidade, grupos de dados soltos, obsessão por primitivos, mudança divergente
+  e cirurgia com rifle, comentário que explica código confuso. Só vale o que o diff introduziu.
 
 ## Formato do achado
 
@@ -88,7 +92,43 @@ each acceptance test exists as a test.
 Number check: <fixtures>. Compute by hand the expected result of a few cases, including edge
 cases, and compare with what the code produces (run the test or a read-only script). A
 divergence is critical, with the arithmetic shown.
+External calls must have a timeout and retry with backoff; writes that can be repeated (retry,
+double submit, queue redelivery) must be idempotent. Missing either is a finding with the
+repeat scenario.
 ```
+
+**Adendo de bug** (fatia de correção): acrescente ao brief
+
+```
+Bug fix. Check that a regression test exists, that it fails on base_sha and passes on head, and
+that it reproduces the reported scenario. Fix without that test: high, acceptance test missing.
+```
+
+**Adendo de módulo** (módulo novo ou fronteira): acrescente ao brief
+
+```
+New module or boundary. For each new abstraction (interface, factory, layer), ask which of the
+five reasons in skill principios-de-codigo applies. None: medium. Missing abstraction is not a finding.
+```
+
+**Adendo de UI** (fatia de tela ou componente): acrescente ao brief a linha
+`UI slice: apply the UI addendum of rubrica.md, with the fixed severities.` e use a lista abaixo.
+As regras estão nos arquivos da skill `fundamentos-de-design` (`cor.md`, `interacao.md`,
+`movimento.md`, `tipografia-e-espaco.md`, `sombra.md`); aqui só a gravidade, que é fixa. O design
+system do projeto e as exceções escritas nele (ex.: a exceção de marca do PathWise) vencem: o que
+elas permitem não é achado. Gosto estético sem regra também não.
+
+- **Alto:** contraste abaixo de AA (texto, ícone, placeholder; barra translúcida medida sobre o
+  conteúdo que passa por baixo, `cor.md`); alvo de toque abaixo de 24 px ou encostado em outro.
+- **Médio:** foco invisível ou `outline: none` sem substituto; controle sem rótulo; estado só
+  por cor; matar animação global sob movimento reduzido (`* { transition-duration: 1ms !important }`),
+  em vez de cortar deslocamento, escala e blur e anotar cada animação; animar o valor de
+  `box-shadow`, blur ou `backdrop-filter`; animação sem `prefers-reduced-motion`; desabilitado por
+  opacidade sem motivo em `aria-describedby`; alvo abaixo de 44 px no celular em ação principal;
+  duração acima de 500 ms em interface.
+- **Baixo** (médio se o projeto tem a regra escrita): saída não mais curta que a entrada (60 a
+  75%); quique em cor ou opacidade; `transition: all`; cor ou tamanho literal onde há token;
+  número sem `tabular-nums`; peso de fonte mudando no hover; medida fora de 45 a 75 caracteres.
 
 ## Relatório
 
@@ -100,6 +140,7 @@ Plataforma <GitLab|GitHub|local> · base <sha7> · head <sha7> · sessão <nova 
 Revisor: <code-reviewer no Opus | code-reviewer no Fable, esforço médio> · profundidade <rápida|padrão|profunda>
 Estado: <concluída, com achados | concluída, sem achados acionáveis confirmados | parcial: … | desatualizada>
 Veredito: <bloqueado | aprovado com ajustes | aprovado>  (decisão de merge é do responsável)
+security-review: <recomendado | não necessário>, porque <o que o diff toca, ex. auth, entrada externa, dado sensível, dependência>
 
 ### Achados confirmados
 | # | Grav. | Conf. | Eixo | Arquivo:linha | Problema e cenário | Impacto | Correção |

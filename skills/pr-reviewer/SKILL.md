@@ -88,6 +88,14 @@ projeto manda guardar worktrees, e remova no fim.
   alto. Revisor: `Agent` com `subagent_type: code-reviewer`, `model: fable`,
   `effort: medium` (pedido do responsável, 22/10), mais o adendo de alto risco de `rubrica.md`.
 - **Comum:** tela, UI, refatoração sem regra. Revisor: `code-reviewer` como está (Opus, high).
+- **Adendos de `rubrica.md` por tipo de fatia** (mesmos nomes da `time-de-agentes`, § Skills por
+  tipo de fatia), colados no brief junto com o do risco; é só texto do brief, não chamada nova:
+  - Tela ou componente: adendo de UI.
+  - Correção de bug: adendo de bug (teste de regressão).
+  - Módulo novo ou fronteira: adendo de módulo (motivo da abstração, `principios-de-codigo`).
+  - Área sensível ou alto risco: adendo de alto risco.
+  - 2+ fatias: o que cada adendo acima pede, por fatia; o diff continua um só.
+  - Qualquer tipo: cheiros de código, no eixo Padrões.
 - Uma chamada só. Subagente extra (o `explorer`, para leitura ampla) só se o diff pedir, com o
   mínimo de contexto e sem a conversa.
 
