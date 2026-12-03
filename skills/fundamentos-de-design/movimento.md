@@ -124,6 +124,20 @@ Aviso sobre fonte divergente: Josh Comeau usa saída mais longa em casos pontuai
 
 **8.3 Intensidade por tipo de página.** Dashboard e ferramenta de trabalho têm pouco movimento. Landing e momento de marca podem ter mais, ainda limitado pelo item 2.1. Fonte: ui-craft (MIT), orçamento de intensidade. Força: **fraca**.
 
+### 8.4 Transição de elemento compartilhado
+
+Pesquisa de 03/12 (issue #9). O mesmo elemento muda de lugar entre duas telas, animando de uma posição para a outra. Fonte: Chrome for Developers, View Transitions (https://developer.chrome.com/docs/web-platform/view-transitions); Material Motion (GitHub). Força: **prática**.
+
+- **Duas formas na API View Transitions.** No mesmo documento: `document.startViewTransition()`. Entre documentos: `@view-transition { navigation: auto; }` nas duas páginas, da mesma origem.
+- **Suporte informado pelo Chrome.** Mesmo documento: Chrome 111, Safari 18 e Firefox 144 (o número do Firefox não foi confirmado). Entre documentos: Chrome 126 e Safari 18.2.
+- **`view-transition-name` único** entre os elementos renderizados; nome repetido faz o navegador pular a transição.
+- **Uma transição por vez.** Quando começa outra, a anterior pula para o fim.
+- **Trate como melhoria progressiva.** A tela funciona sem ela. No Chrome, navegação acima de 4 s pula a transição.
+- **Movimento reduzido:** tire a animação dos pseudo-elementos da transição ou use uma mais discreta (item 7.2).
+- **Padrão de referência, container transform do Material:** cartão, item ou botão flutuante que vira a tela de detalhe; entra em 300 ms e volta em 250 ms (item 2.3). Quando o destino não tem relação com o elemento de origem, use fade.
+- **Heurística, sem fonte:** não use em navegação frequente, pelo mesmo motivo do item 1.2.
+- A transição não é interrompível (item 6.3).
+
 ## 9. Como conferir
 
 **No código (grep):**
@@ -142,6 +156,7 @@ Aviso sobre fonte divergente: Josh Comeau usa saída mais longa em casos pontuai
 - `transition` em `top`, `left`, `width`, `height` e `margin` (4.1).
 - Transição de cor no `html` ou no `body` junto com troca de tema (8.2).
 - `animation-iteration-count: infinite` sem pausa fora da tela ou sem controle de pausa (4.8, 7.5).
+- `view-transition-name` repetido entre elementos da mesma página; `startViewTransition` ou `@view-transition` sem regra para movimento reduzido (8.4).
 
 **Precisa de captura de tela ou gravação:**
 

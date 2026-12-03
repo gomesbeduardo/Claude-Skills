@@ -44,6 +44,9 @@ Before delivering prose:
 - Vague declarative ("The implications are significant")? Name the specific implication.
 - Narrator-from-a-distance ("Nobody designed this")? Put the reader in the scene.
 - Meta-joiners ("The rest of this essay...")? Delete. Let the essay move.
+- Recap loop (a sentence or closing paragraph that repeats what you just said)? Cut it.
+- Moralising closer (a lesson or moral at the end)? Cut it. End on the last fact.
+- After rewriting: compare against the original. Numbers, names, dates and negations ("not", "never", "without") must survive unchanged. A rewrite that flips or drops a negation is wrong, however clean it reads.
 
 ## Scoring
 

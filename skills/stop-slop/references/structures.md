@@ -56,6 +56,17 @@ These announce insight rather than deliver it.
 
 **Instead:** Make the point. Let readers draw conclusions.
 
+## Recap Loops and Moralising Closers
+
+Endings that repeat or preach instead of stopping. Idea from theclaymethod/unslop (MIT).
+
+| Pattern | Problem |
+|---------|---------|
+| A closing sentence or paragraph restating what the text just said ("In short, ...", "So, to recap...") | Recap loop. The reader just read it. |
+| An ending that states the lesson ("The takeaway: ...", "What this teaches us is...") | Moralising closer. The facts already carry the point. |
+
+**Instead:** End on the last concrete fact, number or action. Cut the sentence that explains why it mattered.
+
 ## Formulaic Constructions
 
 | Pattern | Problem |

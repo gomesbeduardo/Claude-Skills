@@ -67,7 +67,7 @@ No código (grep):
 - [ ] Cor: nenhum hex cru em componente, nenhum fundo escuro em `#000`, todo token de cor e de raio com `usage` (`cor.md`).
 - [ ] Tipografia, espaço e layout: itens de CSS (tamanho, `max-width`, peso, `gap`, `tabular-nums`) do "Como conferir" de `tipografia-e-espaco.md`.
 - [ ] Sombra e elevação: lista de `sombra.md`, "Como conferir" (nada de `transition` em `box-shadow`).
-- [ ] Interação: bloco "Por busca no código" de `interacao.md`, seção 10.
+- [ ] Interação: bloco "Por busca no código" de `interacao.md`, seção 12.
 - [ ] Movimento: bloco "No código (grep)" de `movimento.md`, seção 9.
 
 Pede screenshot ou gravação:
@@ -75,7 +75,7 @@ Pede screenshot ou gravação:
 - [ ] Raio e cor: o par aninhado a olho; razão de contraste calculada por par em todos os temas; erro, sucesso e aviso com ícone ou texto, sem se confundir com o acento (`raio.md`, `cor.md`).
 - [ ] Tipografia, espaço e layout: alvos em viewport de 390 px, texto 40% maior, zoom de 200% e ordem do Tab (`tipografia-e-espaco.md`, "Como conferir").
 - [ ] Sombra: matiz da sombra em superfície colorida e níveis no tema escuro (`sombra.md`).
-- [ ] Interação: bloco "Por screenshot ou uso real" de `interacao.md`, seção 10.
+- [ ] Interação: bloco "Por screenshot ou uso real" de `interacao.md`, seção 12.
 - [ ] Movimento: bloco "Precisa de captura de tela ou gravação" de `movimento.md`, seção 9.
 
 ## Como crescer

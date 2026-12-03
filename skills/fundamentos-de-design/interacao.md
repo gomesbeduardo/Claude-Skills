@@ -132,7 +132,42 @@ Fonte: Apple, WWDC18, "Designing Fluid Interfaces"; Rauno Freiberg, "Interaction
 - **Números que mudam usam numerais tabulares** (`font-variant-numeric: tabular-nums`): contadores, preços em coluna, relógio e porcentagem. Dígitos de largura variável fazem o número tremer a cada troca.
 - Rótulo acima do campo, uma coluna, largura do campo proporcional ao conteúdo (NN/g).
 
-## 10. Como conferir
+## 10. Carregamento e tela esqueleto
+
+Pesquisa de 03/12 (issue #9). Força: **prática**, salvo onde dito.
+
+**Qual indicador usar, pelo tempo de espera** (NN/g):
+
+| Espera | Indicador |
+|---|---|
+| Abaixo de 1 s | Nenhum, nem esqueleto nem spinner |
+| De 2 a 10 s | Spinner |
+| Acima de 10 s | Barra de progresso, com opção de cancelar |
+
+Esqueleto serve à carga de página inteira; spinner serve a um módulo só; upload e conversão levam barra de progresso.
+
+**Regras da tela esqueleto:**
+
+- **Só na primeira carga de um contêiner** (cartão, lista, tabela). Nunca em botão, campo, toast, menu ou modal. Dura poucos segundos; se passar, troque por indicador de progresso (Carbon).
+- **Espelha o layout final.** Bloco grande onde vai a imagem, barra fina para texto, a mais grossa para o título. Esqueleto só de cabeçalho e rodapé não vale (NN/g).
+- **Reserva o tamanho e a forma do conteúdo**, para o layout não se deslocar quando ele chega. O CLS (deslocamento cumulativo de layout) é bom até 0,1 e ruim acima de 0,25, no percentil 75 (web.dev). Tire o esqueleto assim que o conteúdo chega (Atlassian).
+- **Brilho (shimmer) só quando a espera é perceptível** (Atlassian). Com movimento reduzido, vira bloco parado; essa parte é **inferência**, não vem de fonte. Brilho automático por mais de 5 s ao lado de outro conteúdo exige pausa (WCAG 2.2.2, nível A, **norma**; ver `movimento.md`, item 7.5).
+- **O leitor de tela precisa saber que carrega:** `aria-busy="true"` na região viva enquanto carrega e de volta a `false` no fim (MDN). Teste num leitor de tela real.
+
+Os estudos de espera percebida são fracos e se contradizem (Viget, 2017, e uma tese de 2024, ambos sem abrir). Não use "o esqueleto parece mais rápido" como argumento; use os limites de tempo e a reserva de espaço.
+
+## 11. Revelação progressiva
+
+Pesquisa de 03/12 (issue #9). Força: **prática** (NN/g) e **norma** (APG) nos itens indicados.
+
+- **Mostre primeiro as poucas opções mais importantes** e deixe o resto num segundo nível. O que fica em cada nível se decide com dados de uso (NN/g).
+- **No máximo 2 níveis.** Acima disso a usabilidade costuma ser ruim (NN/g).
+- **Gatilho visível, com rótulo que diz o que abre** ("Opções avançadas de envio", não "Mais") (NN/g).
+- **Não serve quando as etapas dependem umas das outras**: a pessoa precisa ver o encadeamento (NN/g).
+- **Semântica de botão de divulgação:** o controle é um `<button>` com `aria-expanded` verdadeiro ou falso; Enter e Espaço alternam (WAI-ARIA APG, padrão Disclosure, **norma**).
+- **Heurística, sem fonte nas páginas abertas:** nunca esconda campo obrigatório nem erro dentro de um trecho recolhido.
+
+## 12. Como conferir
 
 **Por busca no código (`grep`):**
 
@@ -144,6 +179,8 @@ Fonte: Apple, WWDC18, "Designing Fluid Interfaces"; Rauno Freiberg, "Interaction
 - `font-variant-numeric: tabular-nums` ausente onde há contador, preço ou relógio.
 - Debounce no filtro de lista local; falta de `isComposing` em campo com Enter; `scrollIntoView` sem `block: "nearest"`.
 - Botão com texto "OK", "Sim" ou "Enviar" solto; `aria-describedby` junto de `aria-disabled`.
+- Esqueleto dentro de `button`, `input`, toast, menu ou modal (seção 10); região que carrega sem `aria-busy`.
+- Gatilho de recolher com `div` ou `span` clicável em vez de `button`, ou sem `aria-expanded` (seção 11).
 
 **Por screenshot ou uso real:**
 
@@ -153,6 +190,8 @@ Fonte: Apple, WWDC18, "Designing Fluid Interfaces"; Rauno Freiberg, "Interaction
 - Gestos no aparelho: destaque no toque, cancelar arrastando para fora, resistência na borda, destino pela velocidade.
 - Toast pausando no hover; drawer sem fechar logo após abrir; desfazer do destrutivo.
 - Erro com texto além da cor, foco no primeiro erro, texto digitado mantido.
+- Carregamento: o esqueleto tem a mesma forma do conteúdo final e o layout não pula na troca (CLS até 0,1); com movimento reduzido o brilho para; leitor de tela anuncia o carregamento.
+- Revelação progressiva: o rótulo do gatilho diz o que abre, Enter e Espaço alternam, e nenhum campo obrigatório nem erro fica escondido.
 
 ## Fontes
 
@@ -175,5 +214,12 @@ Fonte: Apple, WWDC18, "Designing Fluid Interfaces"; Rauno Freiberg, "Interaction
 - WCAG 2.2, SC 1.4.11: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
 - NN/g, placeholder em formulário: https://www.nngroup.com/articles/form-design-placeholders/
 - Reel de @teseria.dev, "Feel check ep. 14: search bar": https://www.instagram.com/p/DgcoM4PRYz5/
+- NN/g, telas esqueleto: https://www.nngroup.com/articles/skeleton-screens/
+- Carbon, padrão de carregamento: https://carbondesignsystem.com/patterns/loading-pattern/
+- Atlassian, uso do esqueleto: https://atlassian.design/components/skeleton/usage
+- web.dev, CLS: https://web.dev/articles/cls
+- MDN, `aria-busy`
+- NN/g, revelação progressiva: https://www.nngroup.com/articles/progressive-disclosure/
+- WAI-ARIA APG, padrão Disclosure: https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
 
 Os valores de Sonner, Vaul, cmdk e Radix vêm da pesquisa de 03/12 (`docs/pesquisa-movimento-2026-12-03.md`, seções A3 e A5), lida pelo código dos repositórios. O WWDC18 e o Rauno também foram lidos naquela pesquisa. O som na busca não tem fonte primária.

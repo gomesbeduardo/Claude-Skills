@@ -1,6 +1,6 @@
 # Vocabulário de design
 
-Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Origem: reel de @charles.unemployed (20 termos, mais 5 na legenda), resumido em `docs/proposta-skills-no-fluxo.md`. Cada linha traz a definição e, quando existe, o arquivo desta skill com a regra. "Sem regra própria" quer dizer que o termo é só vocabulário por enquanto. "Pendente de pesquisa (issue #9)" quer dizer que o assunto ainda precisa de fonte primária antes de virar regra.
+Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Origem: reel de @charles.unemployed (20 termos, mais 5 na legenda), resumido em `docs/proposta-skills-no-fluxo.md`. Cada linha traz a definição e, quando existe, o arquivo desta skill com a regra. "Sem regra própria" quer dizer que o termo é só vocabulário por enquanto.
 
 ## Tipografia
 
@@ -39,7 +39,7 @@ Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Orig
 | Escalonamento (stagger) | Entrada de itens de uma lista com pequeno atraso entre eles. | `movimento.md`, item 1.5 |
 | Animação que nasce da origem | O elemento cresce a partir do gatilho que o abriu (`transform-origin`). | `movimento.md`, item 5.2 |
 | Animação interrompível | Animação que pode ser revertida ou redirecionada no meio sem pulo, em geral transição CSS. | `movimento.md`, seção 6 |
-| Transição de elemento compartilhado | O mesmo elemento muda de lugar entre duas telas, animando de uma posição para a outra. | Pendente de pesquisa (issue #9) |
+| Transição de elemento compartilhado | O mesmo elemento muda de lugar entre duas telas, animando de uma posição para a outra. | `movimento.md`, item 8.4 |
 
 ## Interação e fluxo
 
@@ -49,9 +49,9 @@ Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Orig
 | Combobox | Campo de texto com lista de opções filtrável. | `interacao.md`, seção 3 (busca) |
 | Estado vazio | O que a área mostra quando ainda não há conteúdo, com a ação que cria o primeiro item. | `interacao.md`, seção 1 |
 | Atualização otimista | A interface mostra o resultado na hora e desfaz se a requisição falhar. | `interacao.md`, seção 7 |
-| Revelação progressiva | Mostrar só o necessário agora e abrir o resto sob demanda (detalhes, passos). | Pendente de pesquisa (issue #9) |
-| Tela esqueleto | Contorno cinza do conteúdo que carrega, no lugar de um spinner. | Pendente de pesquisa (issue #9) |
+| Revelação progressiva | Mostrar só o necessário agora e abrir o resto sob demanda (detalhes, passos). | `interacao.md`, seção 11 |
+| Tela esqueleto | Contorno cinza do conteúdo que carrega, no lugar de um spinner. | `interacao.md`, seção 10 |
 
 ## Origem dos termos
 
-Seis dos termos (atualização otimista, animação que nasce da origem, animação interrompível, revelação progressiva, tela esqueleto, transição de elemento compartilhado) eram assuntos que a skill ainda não cobria em 03/12. Três deles ganharam regra nos arquivos novos de movimento e de interação; os outros três seguem pendentes na issue #9 do repositório Claude-Skills.
+Seis dos termos (atualização otimista, animação que nasce da origem, animação interrompível, revelação progressiva, tela esqueleto, transição de elemento compartilhado) eram assuntos que a skill ainda não cobria em 03/12. Os seis ganharam regra nos arquivos de movimento e de interação; os três últimos vieram da pesquisa da issue #9 do repositório Claude-Skills.
