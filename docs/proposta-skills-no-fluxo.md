@@ -318,3 +318,5 @@ O responsável marcou a opção recomendada nos 10 conflitos. Elas substituem as
 10. **Mola e quique:** mola sem quique por padrão; quique só quando o gesto teve impulso; cor e opacidade nunca passam do ponto final.
 
 **Exceção do PathWise:** as animações de navegação da barra inferior e a abertura de menus ficam como estão, por serem identidade visual do produto. Elas entram como exceção registrada na skill do projeto, não na `fundamentos-de-design`. O resto do PathWise se adapta às decisões acima.
+
+**Ajuste da decisão 2 (03/12):** o responsável manteve o efeito de pressão em botões, chips, linhas e cartões, no padrão iOS: escala de 0,96 a 0,98 com escurecimento leve, imediato ao pressionar e de volta em cerca de 150 ms ao soltar, sem escala com movimento reduzido nem pelo teclado. Regra 1.2a da `movimento.md`.

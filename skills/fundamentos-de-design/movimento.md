@@ -12,10 +12,12 @@ Os números abaixo são o padrão da skill. Onde o design system do projeto tem 
 
 | Tipo de ação | O que animar |
 |---|---|
-| Frequente (hover, clique em botão, toggle, item de lista) | só cor ou opacidade, 50 a 150 ms |
+| Frequente (hover, clique em botão, toggle, item de lista) | só cor ou opacidade, 50 a 150 ms, mais a pressão (1.2a) |
 | Disparada pelo teclado | nada (ver 1.3) |
 | Rotina com mudança de estado (dropdown, tooltip, expansão pequena) | 200 a 300 ms |
 | Rara ou importante (modal, folha, troca de tela, onboarding) | 200 a 300 ms, e 400 a 500 ms só em tela inteira ou deslocamento grande |
+
+**1.2a Pressão no padrão iOS.** Botão, chip, linha e cartão tocáveis respondem à pressão com escala de 0,96 a 0,98 e um leve escurecimento de cor ou opacidade, no toque e no mouse. A resposta aparece na hora em que o dedo ou o botão do mouse desce (até 100 ms) e volta em cerca de 150 ms com curva que desacelera ao soltar. Não há atraso nem quique. Com movimento reduzido, a escala sai e o escurecimento fica. Ativação pelo teclado não escala. Motivo: a pressão confirma o toque antes do resultado da ação, como nos controles do iOS. Decisão do responsável em 03/12, que amplia a linha "frequente" da tabela acima. Fontes: Apple WWDC18, "Designing Fluid Interfaces" (destacar no toque, confirmar ao soltar); Emil Kowalski, "7 practical animation tips" (pressão em `scale(0.97)`). Força: **prática**.
 
 Motivo: a mesma animação, repetida cem vezes por dia, vira atraso. Fontes: Atlassian (interação 50 a 150 ms, transição 150 a 400 ms, frequente abaixo de 150); Nielsen Norman Group, "Animation Duration" (100 a 500 ms, o frequente fica no começo da faixa); Carbon (70 ms em botão e toggle, 110 ms em fade, 150 ms em pequeno). Força: **prática**.
 
