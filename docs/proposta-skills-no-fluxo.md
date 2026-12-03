@@ -301,3 +301,20 @@ O que mudou no quadro:
 - Regras novas: teste do Atlassian (se tirar não perde informação, não anima), nunca bloquear a entrada, duração cresce com a área, quique só com impulso, ação de teclado sem animação, gestos (confirmar ao soltar), dica de ferramenta com 700 ms e janela de 300 ms, padrões de toast, gaveta e busca.
 
 Os conflitos passaram de 6 para 10 (curva da saída, movimento reduzido, duração máxima, mola e quique). A decisão é feita por checkbox no documento visual, seção "Decida os conflitos". Nenhuma skill muda antes dela.
+
+## Decisões de 03/12
+
+O responsável marcou a opção recomendada nos 10 conflitos. Elas substituem as regras 24, 27, 30, 31, 33 e 34 da pesquisa de 30/11 onde houver choque.
+
+1. **O que animar:** transform e opacity por padrão. Blur, clip-path e sombra podem ficar parados num elemento isolado que anima só opacidade ou posição. Nunca animar o valor do blur, da sombra ou do backdrop-filter; cruzar dois estados prontos.
+2. **Quanto animar:** por frequência. Ação frequente: só cor ou opacidade em 50–150 ms. Ação pelo teclado: sem animação. Momento raro ou importante: 200–300 ms. Se tirar não perde informação, não anima.
+3. **Alvo de toque:** área de 44 px ou mais no celular (o desenho pode ser menor); nunca abaixo de 24 nem encostado em outro alvo; 48 com folga em ação principal, destrutiva ou perto da borda.
+4. **Medida:** 45–75 caracteres, alvo de 65–75 em texto longo, `max-width: 75ch`.
+5. **Acento e escuro:** escuro tingido entre #0D1117 e #1A1A1A, sem preto puro; um acento interativo por vista, sem contar status; a identidade vem do matiz e da tipografia.
+6. **Desabilitado:** botão habilitado e validação no envio. Se precisar bloquear: `aria-disabled` focável, motivo em `aria-describedby`, contraste de 3:1 ou mais e cor por token, não opacidade.
+7. **Curva da saída:** a saída acelera e dura de 60 a 75% da entrada (entra 250, sai 175 ms).
+8. **Movimento reduzido:** corta deslocamento, escala, blur, parallax e zoom; mantém troca de cor ou opacidade de até 150 ms; anima só dentro de `prefers-reduced-motion: no-preference`.
+9. **Duração máxima:** rotina até 300 ms; 400–500 só para tela inteira ou grande deslocamento; nunca acima de 500 em interface; gráfico que mostra dado mudando pode chegar a ~1 s.
+10. **Mola e quique:** mola sem quique por padrão; quique só quando o gesto teve impulso; cor e opacidade nunca passam do ponto final.
+
+**Exceção do PathWise:** as animações de navegação da barra inferior e a abertura de menus ficam como estão, por serem identidade visual do produto. Elas entram como exceção registrada na skill do projeto, não na `fundamentos-de-design`. O resto do PathWise se adapta às decisões acima.
