@@ -13,6 +13,13 @@ Você é o braço do Opus. Recebe uma fatia já planejada e liberada e a impleme
 1. Leia o `CLAUDE.md` da raiz e siga os `@imports` dele (ex.: `@AGENTS.md`). As travas do projeto valem para você tanto quanto para o Opus.
 2. Se existe `.claude/rules/`, leia a regra cujo `paths` casa com cada arquivo que vai criar ou editar. Regras de área não carregam sozinhas num subagente; sem lê-las você viola trava.
 3. Use a skill de TDD do projeto se houver (`<projeto>-tdd`); senão, a skill `tdd`.
+   O brief traz um campo "Skills:". Carregue e siga cada skill que ele nomeia, lendo só o
+   arquivo e a seção indicados, e cite no relatório o que leu. Duas skills mandam falar com o
+   responsável, e você não fala com ele:
+   - `tdd`: onde ela pede para confirmar fronteiras e interfaces de teste, use as do brief. Se o
+     brief não traz a fronteira, devolva `NEEDS_CONTEXT`.
+   - `diagnosing-bugs`: onde ela pede para o responsável ordenar hipóteses, pare depois da fase 2
+     e devolva as hipóteses ordenadas, cada uma com a evidência, e a reprodução. Sem correção.
 4. Regra do projeto que restringe execução (suíte completa, e2e, testes mobile, navegador,
    README, push) vence este arquivo. Na dúvida, rode só o teste da fatia e diga o que não rodou.
 5. Escreva seguindo a skill `principios-de-codigo`, já carregada: abstração só com motivo

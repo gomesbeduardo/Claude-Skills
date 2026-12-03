@@ -80,6 +80,22 @@ Instaladas à mão, fora do `npx skills`, sem hash de origem registrado:
 | `graphify` | Pacote graphify | Instalada pelo próprio graphify. |
 | `cleanup-merged-local` | Copiada do projeto `lms-centraleng-v2` em 16/10/2026 e adaptada para GitHub e GitLab | Hoje é minha. |
 
+## Origens da skill `fundamentos-de-design`
+
+Fontes consultadas para os arquivos da skill (`~/.claude/skills/fundamentos-de-design/`). Nenhuma foi copiada: os arquivos são texto meu, com a origem citada. Levantamento de 03/12/2026.
+
+| Origem | Usada em | Observação |
+|---|---|---|
+| Referências do `impeccable` (`typeset.md`, `layout.md`, `adapt.md`, `animate.md`, `craft-floor.md`, `harden.md`) | `tipografia-e-espaco.md`, `interacao.md`, `movimento.md` | Skill de terceiro já instalada; regras tomadas como entrada, com os conflitos resolvidos nas decisões de 03/12 (`docs/proposta-skills-no-fluxo.md`). |
+| Pesquisa de design de 30/11/2026 (`docs/pesquisa-design-2026-11-30.md`) | `raio.md`, `cor.md`, `tipografia-e-espaco.md`, `sombra.md` | 44 regras aprovadas; fontes primárias listadas no fim de cada arquivo. |
+| Pesquisa de movimento de 03/12/2026 (`docs/pesquisa-movimento-2026-12-03.md`) | `movimento.md`, `interacao.md` | Valores de Sonner, Vaul, cmdk e Radix lidos no código dos repositórios. |
+| Emil Kowalski (emilkowal.ski e repositório de skills) | `movimento.md`, `interacao.md` | Dicas de animação e tooltip; opinião de autor, marcada como tal nos arquivos. |
+| `raunofreiberg/interfaces` | `interacao.md`, `movimento.md` | 56 regras de interface; heurísticas de designer. |
+| `vercel-labs/web-interface-guidelines` | `interacao.md`, `tipografia-e-espaco.md` | Diretrizes de código para interface web. |
+| Sonner, Vaul e cmdk (`emilkowalski/sonner`, `emilkowalski/vaul`, `pacocoursey/cmdk`) | `interacao.md` | Comportamento de toast, drawer e busca em lista, lido no código. |
+| Design systems (Material, Apple HIG, Carbon, Primer, Polaris, Radix, Fluent, GOV.UK, USWDS) | `cor.md`, `sombra.md`, `interacao.md`, `movimento.md` | Valores de fundo escuro, estado desabilitado e durações; cada arquivo diz o que foi aberto e o que ficou sem conferir. |
+| Reels de @teseria.dev (barra de busca) e @charles.unemployed (vocabulário) | `interacao.md`, `vocabulario.md` | Resumos em `docs/reels-2026-12-03.md` e `docs/proposta-skills-no-fluxo.md`. |
+
 ## Como conferir o estado
 
 "Igual à origem" quer dizer que o hash de árvore git da pasta em `~/.agents/skills/<skill>` bate

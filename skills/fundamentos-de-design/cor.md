@@ -7,7 +7,7 @@ Legenda da força: **norma** (WCAG ou especificação), **forte** (pesquisa repl
 Uma paleta de interface tem duas bases e um acento.
 
 - **As duas bases dão o clima.** Uma escura e uma clara, quase sempre com uma leve tinta do mesmo matiz (cinzas frios, cinzas quentes). São fundo, superfície, texto e borda: a maior parte da tela.
-- **O acento é o que a pessoa lembra.** Uma cor de croma alta, usada pouco: CTA principal, foco, estado ativo ou selecionado, um dado-chave. Um acento por vista.
+- **O acento é o que a pessoa lembra.** Uma cor de croma alta, usada pouco: CTA principal, foco, estado ativo ou selecionado, um dado-chave. Um matiz de acento interativo por vista; as cores de status (erro, sucesso, aviso) ficam fora dessa conta. A identidade vem do matiz escolhido e da tipografia, não de um número maior de cores.
 
 Exemplos do reel de @pierredelcourr, com o contraste calculado (WCAG 2.x):
 
@@ -91,9 +91,10 @@ Monte as escalas em OKLCH (ou OKLab), não em HSL. No OKLab, o mesmo L dá o mes
 
 ## 7. Modo escuro
 
-- Fundo sem preto puro: algo como `#121212` (orientação do Material). Preto puro com texto branco cria halo no texto e borrão ao rolar em telas OLED. Força: **prática**.
+- **Fundo escuro tingido, entre `#0D1117` e `#1A1A1A`, sem preto puro** (decisão de 03/12). Referências: Material `#121212`, Primer (GitHub) `#0D1117`, Polaris (Shopify) `#1A1A1A`. Preto puro com texto branco cria halo no texto e borrão ao rolar em telas OLED. A economia de bateria do preto puro no OLED é de cerca de 0,3% (valor da pesquisa de 03/12, fonte primária não reaberta), pequena demais para pesar contra o conforto de leitura. A tinta é leve, do mesmo matiz das bases (frio, quente). Força: **prática**.
 - Elevação por luminosidade: superfície mais alta, mais clara (Material, Carbon).
 - Acento menos saturado e mais claro no escuro, para não vibrar e manter o contraste. O Material usa tom 80 no escuro e 40 no claro (não conferido).
+- **Na revisão, "um acento e fundo escuro tingido" não é marcado como cara de IA.** A crítica da skill `frontend-design` a esse par não vale aqui: a regra desta skill é deliberada (decisão de 03/12), e o design system e o brief do projeto mandam sobre ambas.
 - Não inverta a paleta mecanicamente. Remapeie os papéis da camada semântica e recalcule os pares.
 
 ## 8. Onde o acento entra e onde não entra

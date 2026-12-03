@@ -1,6 +1,6 @@
 ---
 name: fundamentos-de-design
-description: Use ao criar, revisar ou auditar qualquer tela, componente, design do Claude Design ou design system, em projeto atual ou novo. Cobre raio de cantos aninhados (raio concêntrico, piso, pílula, squircle, anel de foco) e cor (duas bases e um acento, papéis e tokens, contraste WCAG, modo escuro, status), com a regra, o motivo e a fonte de cada uma.
+description: Use ao criar, revisar ou auditar qualquer tela, componente, design do Claude Design ou design system, em projeto atual ou novo. Cobre raio de cantos aninhados, cor (acento, tokens, contraste, modo escuro), tipografia, espaçamento e layout, sombra e elevação, interação (estados, formulários, controle desabilitado, barra de busca, gestos, toast) e movimento (duração, curva, movimento reduzido), com regra, motivo e fonte.
 ---
 
 # Fundamentos de design
@@ -9,14 +9,19 @@ Regras de base de UI que valem em qualquer projeto e em qualquer superfície (c�
 
 ## Precedência
 
-1. O design system do projeto manda (tokens, componentes, README). Esta skill não cria cor nem raio fora dele. Ela decide o que o sistema deixou em aberto e aponta onde o sistema quebra uma regra: diga ao responsável qual regra, com o exemplo da tela.
+1. O design system do projeto e o brief mandam sobre esta skill quando conflitam (tokens, componentes, README). Esta skill não cria cor nem raio fora dele. Ela decide o que o sistema deixou em aberto e aponta onde o sistema quebra uma regra: diga ao responsável qual regra, com o exemplo da tela. A exceção precisa estar escrita no projeto; sem registro, vale a regra desta skill. Regra que existe só para o PathWise fica na skill do projeto (`pathwise-design-system`), não aqui.
 2. Norma de acessibilidade (WCAG 2.2) passa por cima de gosto e de marca.
 3. Heurística marcada como tal pode ser ajustada a olho. Quando ajustar, diga o valor usado e por quê.
 
 ## Arquivos
 
 - `raio.md`: elemento arredondado dentro de outro (botão em card, imagem em card, input em barra, card em modal), escala de raio, pílula, squircle, anel de foco.
-- `cor.md`: montar ou revisar paleta, onde o acento pode aparecer, tokens semânticos, contraste, modo escuro, cor de status, daltonismo.
+- `cor.md`: montar ou revisar paleta, onde o acento pode aparecer, tokens semânticos, contraste, modo escuro (fundo tingido, sem preto puro), cor de status, daltonismo.
+- `tipografia-e-espaco.md`: tamanho de texto, medida da linha, pesos e fontes, escala de espaçamento, alinhamento, alvo de toque, layout responsivo e ordem de foco.
+- `sombra.md`: níveis de elevação, como montar a sombra, sombra no modo escuro e por que não animar o valor dela.
+- `interacao.md`: estados de controle, botão desabilitado, formulário e envio, barra de busca, gestos, tooltip, toast e drawer, toque no celular, escrita de interface.
+- `movimento.md`: decidir se anima, duração, curva, propriedades que podem animar, interrupção, movimento reduzido.
+- `vocabulario.md`: os 25 termos de design para spec, brief e revisão, com o arquivo que tem a regra de cada um.
 
 Leia o arquivo do tópico antes de aplicar a regra pela primeira vez na tarefa.
 
@@ -29,11 +34,13 @@ Raio
 4. Componente que aparece aninhado e sozinho tem um raio de fallback para quando está sozinho.
 
 Cor
-5. Duas bases dão o clima; um acento marca a ação. O acento é raro: CTA principal, foco, estado ativo, um dado-chave. Um acento por vista.
+5. Duas bases dão o clima; um acento marca a ação. O acento é raro: CTA principal, foco, estado ativo, um dado-chave. Um matiz de acento interativo por vista, sem contar as cores de status. O revisor não marca "um acento e fundo escuro tingido" como cara de IA (a crítica do `frontend-design` não vale aqui).
 6. Componente usa token semântico, nunca hex cru.
 7. Marca e status ficam em famílias separadas, e a cor nunca carrega o sentido sozinha (ícone ou texto junto).
 8. Contraste calculado por par, em cada tema: texto 4.5:1; texto grande, borda de controle, ícone e anel de foco 3:1.
-9. Escalas em OKLCH. Modo escuro sem preto puro, com elevação por luminosidade.
+9. Escalas em OKLCH. Modo escuro com fundo tingido entre `#0D1117` e `#1A1A1A`, sem preto puro, com elevação por luminosidade.
+
+As regras de tipografia, espaço, sombra, interação e movimento ficam nos arquivos de cada tópico; leia o arquivo antes de aplicar.
 
 ## No código (Claude Code)
 
@@ -52,16 +59,28 @@ Cor
 
 ## Checklist de revisão
 
-- [ ] Todo par pai e filho arredondado com folga usa raio derivado ou um piso declarado.
-- [ ] Nenhum filho tem raio maior ou igual ao do pai quando há folga entre eles.
-- [ ] O acento aparece em um papel de destaque por vista e não está em texto corrido nem em superfície grande.
-- [ ] Cada par texto e fundo, e elemento e fundo, tem a razão de contraste calculada em todos os temas.
-- [ ] Erro, sucesso e aviso não se confundem com o acento e têm ícone ou texto.
-- [ ] Todo token de cor e de raio tem `usage`.
+A conferência detalhada de cada tópico está na seção "Como conferir" do arquivo dele (em `movimento.md` é a seção 9, em `interacao.md` a 10); aqui só se aponta para ela.
+
+No código (grep):
+
+- [ ] Raio: todo par pai e filho arredondado com folga usa raio derivado ou piso declarado, e nenhum filho tem raio maior ou igual ao do pai (`raio.md`).
+- [ ] Cor: nenhum hex cru em componente, nenhum fundo escuro em `#000`, todo token de cor e de raio com `usage` (`cor.md`).
+- [ ] Tipografia, espaço e layout: itens de CSS (tamanho, `max-width`, peso, `gap`, `tabular-nums`) do "Como conferir" de `tipografia-e-espaco.md`.
+- [ ] Sombra e elevação: lista de `sombra.md`, "Como conferir" (nada de `transition` em `box-shadow`).
+- [ ] Interação: bloco "Por busca no código" de `interacao.md`, seção 10.
+- [ ] Movimento: bloco "No código (grep)" de `movimento.md`, seção 9.
+
+Pede screenshot ou gravação:
+
+- [ ] Raio e cor: o par aninhado a olho; razão de contraste calculada por par em todos os temas; erro, sucesso e aviso com ícone ou texto, sem se confundir com o acento (`raio.md`, `cor.md`).
+- [ ] Tipografia, espaço e layout: alvos em viewport de 390 px, texto 40% maior, zoom de 200% e ordem do Tab (`tipografia-e-espaco.md`, "Como conferir").
+- [ ] Sombra: matiz da sombra em superfície colorida e níveis no tema escuro (`sombra.md`).
+- [ ] Interação: bloco "Por screenshot ou uso real" de `interacao.md`, seção 10.
+- [ ] Movimento: bloco "Precisa de captura de tela ou gravação" de `movimento.md`, seção 9.
 
 ## Como crescer
 
-Tópico novo (tipografia, espaçamento, elevação, movimento) vira um arquivo ao lado, no mesmo formato: regra, por quê, como aplicar no código e no Claude Design, fontes com a força da evidência. Acrescente uma linha em "Arquivos", as regras curtas e os itens da checklist.
+Tópico novo vira um arquivo ao lado, no mesmo formato: regra, por quê, como aplicar no código e no Claude Design, fontes com a força da evidência. Acrescente uma linha em "Arquivos", as regras curtas e os itens da checklist. Falta pesquisar ainda: tela esqueleto, revelação progressiva e transição de elemento compartilhado (issue #9, ver `vocabulario.md`); depois, `pwa-mobile.md`.
 
 ## Manutenção
 
@@ -75,4 +94,4 @@ Nunca edite a cópia sincronizada em `skills/synced/`: o próximo sync sobrescre
 
 ## Origem
 
-Pesquisa de 30/11/2026. Partiu de dois reels (@ariakitjs sobre raio aninhado, @pierredelcourr sobre paleta) e foi conferida em fontes primárias, listadas no fim de cada arquivo. Complementa o `lp-design-principles`, que trata de landing page.
+Pesquisa de 30/11/2026, ampliada em 03/12/2026. Partiu de dois reels (@ariakitjs sobre raio aninhado, @pierredelcourr sobre paleta) e foi conferida em fontes primárias, listadas no fim de cada arquivo. Entraram depois as referências do `impeccable`, a pesquisa de movimento de 03/12, o reel de @teseria.dev (barra de busca) e o de @charles.unemployed (vocabulário); as origens estão em `skills/SOURCES.md`. As decisões de 03/12 sobre os conflitos entre fontes estão em `docs/proposta-skills-no-fluxo.md`. Complementa o `lp-design-principles`, que trata de landing page.

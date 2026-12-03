@@ -142,12 +142,29 @@ de dado (diga as fixtures), e se o `code-reviewer` já passou. Aponte trechos (`
 seção), nunca "leia o PRD inteiro". Não peça relatório mais longo que o teto do agente.
 
 **Revisão visual é sua:** o revisor lê código, não vê a tela. Em mudança de UI, abra o dev
-server, tire o screenshot e confira contra a spec (e a prancha, se houver) e o design system
-antes da revisão final. Em cada tela conferida: a página é a certa (título ou rota), não está em
+server, tire o screenshot e confira contra a spec (e a prancha, se houver), o design system do projeto e o checklist da
+`fundamentos-de-design` (`SKILL.md`, § Checklist de revisão; o que só se vê com captura de tela
+ou gravação está em `movimento.md`, "Precisa de captura de tela ou gravação": agrupamento, ritmo,
+alinhamento óptico, sombra, zoom de 200 %, modo escuro) antes da revisão final. Em cada tela conferida: a página é a certa (título ou rota), não está em
 branco, não tem overlay de erro do framework, o console não tem erro novo, e uma interação
 (clique, envio de formulário) muda o estado como a spec diz, conferido depois da ação. O que não
 deu para ver no navegador é dito como não verificado. Prancha só em redesenho grande (tela nova ou layout de página inteira);
 mudança visual menor não tem prancha.
+
+## Skills por tipo de fatia
+
+No plano, cada fatia ganha um tipo. Ele define o que o worker carrega (campo "Skills:" do brief).
+Prevenir custa menos que corrigir depois da revisão, e carregar pelo brief, não pelo cabeçalho do
+agente, evita que fatia de backend pague a leitura de design.
+
+| Tipo da fatia | Skills no campo "Skills:" do brief |
+|---|---|
+| Tela ou componente | `fundamentos-de-design`: só o arquivo e a seção que a fatia usa (ex.: `cor.md` § status), e o design system do projeto |
+| Correção de bug | `diagnosing-bugs`, fases 1 e 2: monte a reprodução antes de corrigir; a reprodução é o teste vermelho. Causa desconhecida: `explorer` antes |
+| Módulo novo ou fronteira | `codebase-design` e `design-an-interface` decidem a interface no plano (`domain-modeling` só se o projeto tem `CONTEXT.md`); o worker segue a interface do plano |
+| Área sensível | o worker não pega; você coda, com pre-mortem em alto risco |
+| 2+ fatias | `to-issues` depois da spec aprovada (passo 2 do fluxo) |
+| Qualquer tipo | `tdd` e `principios-de-codigo` |
 
 ## Pre-mortem (só alto risco)
 
@@ -171,10 +188,14 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
    aceite, com as issues encaixadas, e fora de escopo na primeira mensagem.
 1. `explorer` mapeia o terreno (um por área em tarefa grande), em paralelo com `researcher` se
    houver dúvida de API.
-2. Spec (§ Spec), aprovada pelo responsável. Nada segue sem isso.
+2. Spec (§ Spec), aprovada pelo responsável. Nada segue sem isso. Em spec de tela, os critérios
+   de interface da `fundamentos-de-design` (contraste AA, estados do componente, alvo de toque,
+   movimento reduzido) entram como critérios de aceite. Aprovada uma spec com 2+ fatias, rode
+   `to-issues` para virar as fatias em issues.
 3. Plano a partir da spec: uma tarefa por fatia, com arquivos, o que não tocar, contratos,
-   passos TDD (teste que falha, vermelho, mínimo, verde), a estimativa de chamadas do worker e o
-   teto do diff, sem placeholder. Anote o SHA de início (`BASE`). Entrega de alto risco: o plano
+   passos TDD (teste que falha, vermelho, mínimo, verde), a estimativa de chamadas do worker, o
+   teto do diff e o tipo da fatia com as skills dele (§ Skills por tipo de fatia), sem
+   placeholder. Anote o SHA de início (`BASE`). Entrega de alto risco: o plano
    passa pelo pre-mortem (§ Pre-mortem) antes do primeiro despacho.
 4. **Antes do primeiro brief ao `worker`**, pergunte por modal se a suíte completa de testes (ou
    comando que a inclua: `pnpm check`, e2e, testes mobile) pode rodar no fim das fatias, dizendo
@@ -187,6 +208,7 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
 5. Você abre o diff do worker e confere vermelho e verde, e mais duas coisas antes de aceitar:
    - **Escopo:** o `git diff --stat` contra os arquivos do brief, a lista do que não tocar e o
      teto. Arquivo fora da lista ou teto estourado → volta.
+   - **Skills lidas:** o relatório cita a seção que o campo "Skills:" pediu.
    - **Testes de aceite intactos:** cada caso do brief está no arquivo de teste com a mesma
      entrada e o mesmo resultado esperado, e nenhum ficou de fora ou ganhou `skip`/`only`/`todo`
      (`grep` no arquivo). Teste afrouxado para passar → volta, mesmo com tudo verde.
@@ -216,6 +238,9 @@ Em inglês (gasta menos token); o relatório volta em inglês. Tem, nesta ordem:
 - **Teto do diff:** máximo de arquivos tocados e de linhas alteradas, tirado da estimativa do
   plano com folga. Passou do teto: ele para e devolve `BLOCKED`, não segue.
 - **Travas:** as do projeto que esta fatia pode violar (design system, área sensível, D-nn).
+- **Skills:** as da tabela de § Skills por tipo de fatia, com caminho e seção ("ler
+  `~/.claude/skills/fundamentos-de-design/cor.md` § status"). Ele cita no relatório o que leu.
+  Na `tdd`, a fronteira de teste é a do plano; na `diagnosing-bugs`, ele para na fase 2.
 - **Testes de aceite:** os casos da spec que a fatia cobre, copiados como estão. Ele escreve
   esses testes primeiro e mostra o vermelho. Depois do vermelho, esses testes ficam
   **congelados**: ele não muda asserção, entrada nem resultado esperado, não apaga caso e não
