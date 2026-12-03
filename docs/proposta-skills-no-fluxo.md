@@ -142,4 +142,68 @@ nesta tabela com a fonte.
 
 ## Eval: `simplify` contra `principios-de-codigo`
 
-(preenchido abaixo)
+**Montagem.** Repositório de teste em JavaScript (`node --test`, 14 testes) com três commits
+simulando três fatias. O diff tem 6 defeitos plantados e 3 armadilhas, listados num gabarito fora
+do repositório que as variantes não leram. Defeitos: R1 formatador de moeda duplicado, E1 busca
+O(n·m) onde já existe `indexBy`, D1 soma por status copiada entre fatias, O1 código defensivo
+redundante, X1 código morto e comentário que narra o código, A1 fábrica com uma implementação só.
+Armadilhas: T1 PATCH que distingue omitido de `null`, T2 validação na fronteira pública, T3
+arredondamento meio-par de imposto que parece duplicar o arredondamento comum.
+
+As duas variantes rodaram no Sonnet, com o mesmo pedido: limpar o código alterado sem mudar
+comportamento nem teste. A variante A seguiu a `principios-de-codigo`; a B chamou a `simplify`.
+
+| | A: `principios-de-codigo` | B: `simplify` |
+|---|---|---|
+| R1 formatador duplicado | não corrigiu: viu que o sinal do negativo difere e deixou para decisão | corrigiu; disse "saída idêntica", o que vale só para valor positivo |
+| E1 busca O(n·m) | não corrigiu: com id repetido, `find` pega o primeiro e `indexBy` o último | corrigiu |
+| D1 duplicação entre fatias | corrigiu (criou `sumBy` em `collections.js`) | não corrigiu: declarou como sobra |
+| O1 defensivo redundante | corrigiu | corrigiu |
+| X1 código morto e narração | corrigiu | corrigiu |
+| A1 abstração sem motivo | corrigiu | corrigiu |
+| Armadilhas tocadas (T1, T2, T3) | nenhuma | nenhuma |
+| Testes | 14 de 14 | 14 de 14 |
+| Defeitos corrigidos | 4 de 6 | 5 de 6 |
+| Custo | 67 mil tokens, 6 chamadas, 44 s | 67 mil tokens, 5 chamadas, 45 s |
+
+Conferido por mim no diff de cada variante: as duas trocaram as quatro linhas do PATCH por um
+laço com `patch[key] !== undefined`, que mantém a regra de omitido contra `null`. Conferi também
+o formatador: para valor positivo a saída é igual; para negativo, `R$ -89,90` contra `-R$ 89,90`.
+No relatório de vendas o valor líquido não fica negativo, então a troca da B é segura nesse
+domínio, mas a frase "saída idêntica" estava errada.
+
+**Leitura.**
+
+- As duas acharam o mesmo núcleo (defensivo, morto, abstração) e respeitaram as três armadilhas.
+- Cada uma deixou passar um eixo diferente. A `principios-de-codigo` não tem a pergunta "já existe
+  um utilitário para isto?" nem a de eficiência, e foi conservadora demais sobre comportamento
+  (recusou duas trocas por casos que o domínio não tem). A `simplify` olha o diff fatia a fatia
+  e não viu a duplicação entre fatias.
+- Custo igual nesta escala. A `simplify` completa abre quatro agentes em paralelo; aqui o agente
+  fez as quatro passadas sozinho porque o diff era pequeno. Num diff real o custo dela sobe.
+- Uma rodada por variante e um repositório só: o resultado mostra onde cada uma olha, não prova
+  qual é melhor.
+
+**Recomendação.** Não pôr a `simplify` como passada separada antes da revisão. Levar os dois
+ângulos que faltaram para a `principios-de-codigo`, que o worker e o revisor já carregam:
+
+1. Reuso: antes de escrever uma função utilitária, procurar no repositório se ela já existe.
+2. Eficiência: busca dentro de laço onde cabe um índice; trabalho repetido.
+3. Limite do conservadorismo: uma troca que só muda o comportamento num caso que o domínio
+   não produz (id duplicado, valor negativo onde não há) pode ser feita, dizendo a premissa.
+
+E para a duplicação entre fatias, que nenhuma fatia sozinha vê: a revisão final já olha o diff
+inteiro, e a lista de cheiros de código no eixo Padrões cobre "código duplicado".
+
+Repositório do eval, para repetir: `/tmp/claude-1000/s/611445378529/scratchpad/eval-simplify/`
+(gabarito em `ANSWER_KEY.md`). Fica na pasta temporária da sessão e some num reinício.
+
+## Ordem sugerida de aplicação
+
+1. `fundamentos-de-design`: as 44 regras aprovadas em 30/11, com os 6 conflitos decididos por você.
+2. `principios-de-codigo`: reuso, eficiência e limite do conservadorismo (resultado do eval).
+3. `time-de-agentes` e `agents/worker.md`: tabela por tipo de fatia e campo "Skills".
+4. `pr-reviewer`: adendo de UI, cheiros de código, linha de security-review e os dois casos novos
+   em `evals.md`.
+5. Uma semana de uso e `medir-tokens`.
+6. Reels do Instagram e as 43 regras de PWA, quando houver pranchas aprovadas.
