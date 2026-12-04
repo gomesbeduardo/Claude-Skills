@@ -53,11 +53,17 @@ out="$model"
 if [ -n "$ctx_size" ]; then
   if [ "$ctx_size" -ge 1000000 ] 2>/dev/null; then out+=" (1M context)"; fi
   size_k=$((ctx_size / 1000))
+  # Tokens reais = input + cache_creation + cache_read do current_usage. O used_percentage do
+  # Claude Code é sobre a janela efetiva (~400k, onde a compactação automática dispara), não
+  # sobre o context_window_size; multiplicar um pelo outro inflava o número 2,5x (04/12).
+  used_tok=$(echo "$input" | jq -r '.context_window.current_usage // empty | ((.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0))')
   if [ -n "$ctx_pct" ]; then
-    used_tok=$(echo "$ctx_pct * $ctx_size / 100" | bc -l)
     used_pct_i=$(printf '%.0f' "$ctx_pct")
-    free_pct_i=$((100 - used_pct_i))
-    out+=" ctx: $(tok_k "$used_tok")/${size_k}k (${used_pct_i}% used, ${free_pct_i}% free)"
+    if [ -n "$used_tok" ] && [ "$used_tok" -gt 0 ] 2>/dev/null; then
+      out+=" ctx: $(tok_k "$used_tok") (${used_pct_i}% até compactar)"
+    else
+      out+=" ctx: ${used_pct_i}% até compactar"
+    fi
   fi
 fi
 

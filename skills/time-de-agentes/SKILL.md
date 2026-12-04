@@ -282,8 +282,8 @@ para o que uma busca direta num arquivo conhecido responde.
 
 ## Sessões
 
-- **Teto de ~350 mil tokens de contexto.** O hook `auto-handoff.sh` avisa ao passar; termine só
-  o passo em curso, grave o handoff (arquivo de estado do projeto) e peça o `/clear`. Ao fechar
+- **Teto de ~300 mil tokens de contexto** (a compactação automática dispara perto de 368 mil e cortava o handoff aos 350). O hook `auto-handoff.sh` avisa ao passar; termine só
+  o passo em curso, grave o handoff (arquivo de estado do projeto) e peça o `/clear`. O arquivo de estado fica curto: ao gravar, apague o que já entrou ou já está anotado em outro lugar (spec, ADR, issue, PR) e deixe só o ponteiro. Ao fechar
   uma tarefa (PR/MR aberto), também. Tarefa nova não começa em sessão que passou do teto.
 - **No máximo 2 sessões de desenvolvimento por projeto, divididas por área** (em geral back e
   UI), **mais 1 de ajustes e processo**. O projeto diz no `CLAUDE.md` (ou em `.claude/rules/`)
@@ -338,7 +338,7 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 - Vai chamar um agente com o `description` vazio de sentido ("worker", "explorer", "tarefa")
   → ponha a fatia ou a pergunta (§ Nome do agente).
 - O hook negou um merge e você pensa em outro caminho → pare e peça ao responsável.
-- Contexto passou de ~350 mil e você vai seguir → handoff e `/clear`.
+- Contexto passou de ~300 mil e você vai seguir → handoff e `/clear`.
 - Começou a executar sem os critérios de aceite, ou a resposta final não marca cada critério com
   prova.
 - Vai abrir PR/MR com ressalva de `DONE_WITH_CONCERNS` que você não conferiu, ou com erro que

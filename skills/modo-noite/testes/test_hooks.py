@@ -14,10 +14,12 @@ GLOBAL = Path("/home/gomes/.claude/hooks")
 # sha256 da saída do dia, capturada ANTES da edição (baseline vermelho/verde).
 # DIA_TDA_DEV e DIA_TDA_DEV_BIG atualizados em 26/11 (spec 003, C15): o dono mudou o texto do hook
 # global time-de-agentes.sh depois de 18/11 (commit 99521d7, entre outros).
-DIA_TDA_DEV = "711a4a5559197831011eb49e76104a2762a0c5ace3f5446caf6daa6115e8dca2"
-DIA_TDA_DEV_BIG = "e1f6c82da84aa083be503e72e3f292499ac9205b3cafa061fa42d942a5764861"
-DIA_TDA_NAODEV_BIG = "0eea8ebdc55f7450f9540b30b9ea4f3478aead27172954422613227eb81e4b9c"
-DIA_AUTO_HANDOFF = "4c5a7c70cdcce287ca5de5b8106fe6fc1730b25a4f957ef5328b6ef0a518b42f"
+# Os quatro atualizados em 04/12: teto de 350 para 300 mil e handoff no arquivo de estado do
+# projeto, sem a skill claude-mem:handoff (hooks/testes/test_handoff.py).
+DIA_TDA_DEV = "0d770e1f7d63a8e02500311d40859084b83b63ea430c342b4950f4ae218dab1d"
+DIA_TDA_DEV_BIG = "2573e663a4c4b976f8c2a577c7641ad3a3c92698fd00a656bb7773e08fad57be"
+DIA_TDA_NAODEV_BIG = "cbdcb5e576d2b92bb1085da8924497e8115b3e1ef2d4e530b31e115df8db903a"
+DIA_AUTO_HANDOFF = "2c6c56ede0781251eec9649b32623ce7d5b2905bd8e70c55b724b175ccedf111"
 
 
 def rodar_py(nome, entrada, env_extra=None, noite=True):
