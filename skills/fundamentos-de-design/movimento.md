@@ -49,9 +49,18 @@ Aviso sobre fonte divergente: Josh Comeau usa saída mais longa em casos pontuai
 
 ## 3. Curva
 
-**3.1 A entrada desacelera (`ease-out`), a saída acelera (`ease-in`).** O elemento que chega pára suave; o que sai ganha velocidade e some. Ease-out na saída, por reflexo, deixa o elemento "parado" no começo e dá sensação de lentidão. Referências: `cubic-bezier(0.16, 1, 0.3, 1)` na entrada; `cubic-bezier(0.3, 0, 0.8, 0.15)` (emphasized-accelerate do M3) na saída. Fontes: Material 3; Carbon; Primer; Fluent; Atlassian, todos com saída acelerando; Nielsen Norman Group recomenda `ease-in` na saída. Contraponto: Radix usa a mesma curva `(.16, 1, .3, 1)` nas duas pontas, e Comeau usa `ease-in` com saída longa. Força: **prática**.
+**3.1 A entrada desacelera (`ease-out`); a saída curta acelera (`ease-in`).** O elemento que chega pára suave. Na saída curta (até 150 ms), o `ease-in` faz o elemento ganhar velocidade e sumir, e o começo lento quase não se vê. Referência de entrada: `cubic-bezier(0.16, 1, 0.3, 1)`. Fontes: Material 3; Carbon; Primer; Fluent; Atlassian, todos com saída acelerando; Nielsen Norman Group recomenda `ease-in` na saída. Contraponto: Radix usa a mesma curva `(.16, 1, .3, 1)` nas duas pontas, e Comeau usa `ease-in` com saída longa. Força: **prática**.
 
-**3.2 `ease-in` só em saída curta.** Como `ease-in` demora a começar, em saída longa a pessoa espera o início do movimento. Em saída de até 175 ms isso quase não aparece (limite da skill, heurística); acima disso, troque por uma curva de saída que arranca logo (emphasized-accelerate). Fonte: Material 3, tokens de easing. Força: **prática**.
+**3.2 Saída acima de 150 ms arranca logo (`ease-out`).** Toda curva `ease-in` começa parada, e em saída longa a pessoa espera o início do movimento. Medida no PathWise em 04/12/2026 (spec 013), em quanto do caminho o elemento está a 10, 20, 33, 50 e 75% do tempo:
+
+| Curva | 10% | 20% | 33% | 50% | 75% |
+|---|---|---|---|---|---|
+| Entrada `(0.16, 1, 0.3, 1)` | 49% | 75% | 90% | 97% | 100% |
+| `ease-in` `(0.4, 0, 1, 1)` | 2% | 7% | 16% | 32% | 63% |
+| Emphasized-accelerate do M3 `(0.3, 0, 0.8, 0.15)` | 1% | 2% | 6% | 15% | 41% |
+| `ease-out` `(0, 0, 0.58, 1)` | 16% | 31% | 48% | 68% | 91% |
+
+Um menu que abre em 350 ms com a curva de entrada e fecha em 240 ms com `ease-in` parece fechar mais devagar do que abre, porque aos 80 ms andou 16%. A emphasized-accelerate do M3 começa ainda mais devagar e não serve para isso, ao contrário do que esta skill dizia antes de 04/12. Acima de 150 ms, use `ease-out` `(0, 0, 0.58, 1)` na saída, mantendo a duração de 60 a 75% da entrada (2.3). Fonte: medida no Chrome do Android (Samsung A55) e conta das curvas, spec 013 do PathWise; o limite de 150 ms é heurística. Força: **prática**.
 
 **3.3 Mola sem quique por padrão.** Use mola com bounce 0 (suave) ou amortecimento perto de 1. O quique entra só quando o gesto teve impulso (arrastar e soltar com velocidade, jogar uma folha): a energia do gesto continua no objeto. Em toque simples ou clique, nada de quique. Fontes: Apple WWDC23 ("Animate with springs": bounce 0 é suave, 0,15 ágil, 0,3 elástico, acima de 0,4 com cuidado, e o padrão é 0); Apple WWDC18 ("Designing Fluid Interfaces": quique só com momento); Material 3 Expressive (efeitos com amortecimento 1). Força: **prática**.
 
@@ -147,7 +156,7 @@ Pesquisa de 03/12 (issue #9). O mesmo elemento muda de lugar entre duas telas, a
 - `transition: all` e `transition-property: all`: trocar por lista explícita (4.5).
 - `animation-duration` ou `transition-duration` com `!important` e `0.01ms` ou `0s` em seletor `*`: remover (7.3).
 - Qualquer duração acima de 500 ms em interface; para gráfico, até cerca de 1000 ms (2.1).
-- `ease-in` ou `ease-in-out` em saída com mais de 175 ms (3.2); `ease-out` usado como curva de saída (3.1).
+- `ease-in`, `ease-in-out` ou emphasized-accelerate em saída com mais de 150 ms: trocar por `ease-out` `(0, 0, 0.58, 1)` (3.2). `ease-out` em saída de até 150 ms: trocar por `ease-in` (3.1).
 - `cubic-bezier` com segundo ou quarto valor fora de 0 a 1 em transição de `color`, `background-color` ou `opacity` (3.4).
 - `transition` ou `animation` de `filter`, `backdrop-filter`, `box-shadow` ou `blur(` com valor mudando entre estados (4.3).
 - `scale(0)` ou `scale(0.0` em estado inicial (5.1).

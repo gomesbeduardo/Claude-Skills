@@ -35,7 +35,7 @@ Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Orig
 
 | Termo | Definição | Regra |
 |---|---|---|
-| Ease-out | Curva que começa rápida e desacelera no fim; a de entrada e de resposta ao gesto. | `movimento.md`, seção 3 |
+| Ease-out | Curva que começa rápida e desacelera no fim; a de entrada, de resposta ao gesto e de saída com mais de 150 ms. | `movimento.md`, seção 3 |
 | Escalonamento (stagger) | Entrada de itens de uma lista com pequeno atraso entre eles. | `movimento.md`, item 1.5 |
 | Animação que nasce da origem | O elemento cresce a partir do gatilho que o abriu (`transform-origin`). | `movimento.md`, item 5.2 |
 | Animação interrompível | Animação que pode ser revertida ou redirecionada no meio sem pulo, em geral transição CSS. | `movimento.md`, seção 6 |
