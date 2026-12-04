@@ -289,6 +289,7 @@
   "autoCompactWindow": 400000,
   "autoUpdatesChannel": "latest",
   "timeFormat": "auto",
+  "skipWorkflowUsageWarning": true,
   "theme": "dark",
   "editorMode": "normal",
   "verbose": false,
@@ -325,6 +326,5 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
-  },
-  "skipWorkflowUsageWarning": true
+  }
 }
