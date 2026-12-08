@@ -4,11 +4,11 @@
     "claude-mem@thedotmack": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/17.2.6",
-        "version": "17.2.6",
+        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/17.3.0",
+        "version": "17.3.0",
         "installedAt": "2026-06-08T23:16:44.035Z",
-        "lastUpdated": "2026-12-07T22:34:47.135Z",
-        "gitCommitSha": "7da7e3828c8b70c7b58451e44df11e7b929139ee"
+        "lastUpdated": "2026-12-08T14:40:05.978Z",
+        "gitCommitSha": "2169963d0d5ce7064ba278e8ead8aaf89b8d4b27"
       }
     ],
     "vercel@claude-plugins-official": [
@@ -84,11 +84,11 @@
     "playwright@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/916f9de6aaf7",
-        "version": "916f9de6aaf7",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/c089d18a459b",
+        "version": "c089d18a459b",
         "installedAt": "2026-11-04T12:29:54.653Z",
-        "lastUpdated": "2026-12-07T22:34:47.141Z",
-        "gitCommitSha": "916f9de6aaf7389197650fe6ecac54288cd9d2c6"
+        "lastUpdated": "2026-12-08T14:40:05.981Z",
+        "gitCommitSha": "c089d18a459b7dbe7f9bef0b72051eff412c5f80"
       }
     ]
   }
