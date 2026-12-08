@@ -94,6 +94,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "bash $HOME/.claude/hooks/sem-upstream.sh",
+            "timeout": 30
+          },
+          {
+            "type": "command",
             "command": "$HOME/.claude/hooks/pr-revisao.sh",
             "timeout": 60
           },
