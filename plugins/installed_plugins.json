@@ -8,7 +8,11 @@
         "version": "17.3.1",
         "installedAt": "2026-06-08T23:16:44.035Z",
         "lastUpdated": "2026-12-08T19:22:49.696Z",
-        "gitCommitSha": "0714da95abbb43b5158215275f6e5583562152e8"
+        "gitCommitSha": "0714da95abbb43b5158215275f6e5583562152e8",
+        "entryDeclarations": {
+          "strict": true,
+          "relativeSource": "./plugin"
+        }
       }
     ],
     "vercel@claude-plugins-official": [
@@ -28,7 +32,11 @@
         "version": "6.1.1",
         "installedAt": "2026-07-05T22:32:16.729Z",
         "lastUpdated": "2026-07-05T22:32:16.729Z",
-        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99"
+        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99",
+        "entryDeclarations": {
+          "strict": true,
+          "sourceIsExternal": true
+        }
       }
     ],
     "frontend-design@claude-plugins-official": [
@@ -48,7 +56,11 @@
         "version": "4.3.1",
         "installedAt": "2026-09-23T22:05:09.096Z",
         "lastUpdated": "2026-09-23T22:05:09.096Z",
-        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b"
+        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b",
+        "entryDeclarations": {
+          "strict": true,
+          "relativeSource": "./plugin"
+        }
       }
     ],
     "habblaud@habblaud": [
