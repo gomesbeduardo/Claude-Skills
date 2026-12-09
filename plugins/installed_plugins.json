@@ -8,11 +8,7 @@
         "version": "17.3.1",
         "installedAt": "2026-06-08T23:16:44.035Z",
         "lastUpdated": "2026-12-08T19:22:49.696Z",
-        "gitCommitSha": "0714da95abbb43b5158215275f6e5583562152e8",
-        "entryDeclarations": {
-          "strict": true,
-          "relativeSource": "./plugin"
-        }
+        "gitCommitSha": "0714da95abbb43b5158215275f6e5583562152e8"
       }
     ],
     "vercel@claude-plugins-official": [
@@ -32,11 +28,7 @@
         "version": "6.1.1",
         "installedAt": "2026-07-05T22:32:16.729Z",
         "lastUpdated": "2026-07-05T22:32:16.729Z",
-        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99",
-        "entryDeclarations": {
-          "strict": true,
-          "sourceIsExternal": true
-        }
+        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99"
       }
     ],
     "frontend-design@claude-plugins-official": [
@@ -56,11 +48,7 @@
         "version": "4.3.1",
         "installedAt": "2026-09-23T22:05:09.096Z",
         "lastUpdated": "2026-09-23T22:05:09.096Z",
-        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b",
-        "entryDeclarations": {
-          "strict": true,
-          "relativeSource": "./plugin"
-        }
+        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b"
       }
     ],
     "habblaud@habblaud": [
@@ -96,15 +84,11 @@
     "playwright@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/97d48671a0c2",
-        "version": "97d48671a0c2",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/4f1a475e47fb",
+        "version": "4f1a475e47fb",
         "installedAt": "2026-11-04T12:29:54.653Z",
-        "lastUpdated": "2026-12-09T13:22:02.051Z",
-        "gitCommitSha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a",
-        "entryDeclarations": {
-          "strict": true,
-          "relativeSource": "./external_plugins/playwright"
-        }
+        "lastUpdated": "2026-12-09T17:35:21.366Z",
+        "gitCommitSha": "4f1a475e47fb7cc0cf237586d973cc3d14b2a9c2"
       }
     ]
   }
