@@ -4,11 +4,11 @@
     "claude-mem@thedotmack": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/17.3.5",
-        "version": "17.3.5",
+        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/17.3.7",
+        "version": "17.3.7",
         "installedAt": "2026-06-08T23:16:44.035Z",
-        "lastUpdated": "2026-12-11T00:56:32.645Z",
-        "gitCommitSha": "f8399365c72f1ae20e5b5ad3e75450a3a608726a",
+        "lastUpdated": "2026-12-12T01:16:13.599Z",
+        "gitCommitSha": "1757b16e91fbc3bebab81d445904bdc019611020",
         "entryDeclarations": {
           "strict": true,
           "relativeSource": "./plugin"
@@ -96,11 +96,11 @@
     "playwright@claude-plugins-official": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/2129cb698e2d",
-        "version": "2129cb698e2d",
+        "installPath": "/home/gomes/.claude/plugins/cache/claude-plugins-official/playwright/c976f697a0dd",
+        "version": "c976f697a0dd",
         "installedAt": "2026-11-04T12:29:54.653Z",
-        "lastUpdated": "2026-12-11T00:56:32.646Z",
-        "gitCommitSha": "2129cb698e2d84db817eeb381d24d0c770a4d7fd",
+        "lastUpdated": "2026-12-12T01:16:13.607Z",
+        "gitCommitSha": "c976f697a0dd0000000049a8b8b52626bfff20d2",
         "entryDeclarations": {
           "strict": true,
           "relativeSource": "./external_plugins/playwright"
