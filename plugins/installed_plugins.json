@@ -4,15 +4,11 @@
     "claude-mem@thedotmack": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/17.3.7",
-        "version": "17.3.7",
+        "installPath": "/home/gomes/.claude/plugins/cache/thedotmack/claude-mem/17.3.8",
+        "version": "17.3.8",
         "installedAt": "2026-06-08T23:16:44.035Z",
-        "lastUpdated": "2026-12-12T01:16:13.599Z",
-        "gitCommitSha": "1757b16e91fbc3bebab81d445904bdc019611020",
-        "entryDeclarations": {
-          "strict": true,
-          "relativeSource": "./plugin"
-        }
+        "lastUpdated": "2026-12-12T22:59:32.687Z",
+        "gitCommitSha": "0d98d9ba56127c793eb06ac585878ca27f6e6d0b"
       }
     ],
     "vercel@claude-plugins-official": [
@@ -32,11 +28,7 @@
         "version": "6.1.1",
         "installedAt": "2026-07-05T22:32:16.729Z",
         "lastUpdated": "2026-07-05T22:32:16.729Z",
-        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99",
-        "entryDeclarations": {
-          "strict": true,
-          "sourceIsExternal": true
-        }
+        "gitCommitSha": "d884ae04edebef577e82ff7c4e143debd0bbec99"
       }
     ],
     "frontend-design@claude-plugins-official": [
@@ -56,11 +48,7 @@
         "version": "4.3.1",
         "installedAt": "2026-09-23T22:05:09.096Z",
         "lastUpdated": "2026-09-23T22:05:09.096Z",
-        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b",
-        "entryDeclarations": {
-          "strict": true,
-          "relativeSource": "./plugin"
-        }
+        "gitCommitSha": "e0881d2de397d5e9761d7b35ff5017d8f5ebf69b"
       }
     ],
     "habblaud@habblaud": [
@@ -100,11 +88,7 @@
         "version": "c976f697a0dd",
         "installedAt": "2026-11-04T12:29:54.653Z",
         "lastUpdated": "2026-12-12T01:16:13.607Z",
-        "gitCommitSha": "c976f697a0dd0000000049a8b8b52626bfff20d2",
-        "entryDeclarations": {
-          "strict": true,
-          "relativeSource": "./external_plugins/playwright"
-        }
+        "gitCommitSha": "c976f697a0dd0000000049a8b8b52626bfff20d2"
       }
     ]
   }
