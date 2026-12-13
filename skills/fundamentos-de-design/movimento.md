@@ -149,6 +149,20 @@ Pesquisa de 03/12 (issue #9). O mesmo elemento muda de lugar entre duas telas, a
 - **Heurística, sem fonte:** não use em navegação frequente, pelo mesmo motivo do item 1.2.
 - A transição não é interrompível (item 6.3).
 
+### 8.5 Princípios clássicos de animação em interface
+
+Os reels de @charles.unemployed e @bendoescareer (12/12) listam os princípios da Disney (The Illusion of Life) junto com as leis de UX. Eles vêm da animação de personagem, e nem todos servem a interface. Esta tabela diz quando cada um entra, para não rediscutir a cada reel. Força: **prática**, com a Apple (WWDC18) e os itens acima como autoridade.
+
+| Princípio | Em interface |
+|---|---|
+| Slow in e slow out | Sempre: é a seção 3. |
+| Follow-through (partes assentam depois do corpo) | Só em movimento grande, como painel ou tela que entra; no máximo uma mola sem quique (item 3.3). |
+| Arcos | Só em deslocamento longo e livre, como objeto arremessado num gesto. Item de lista e painel andam em linha reta. |
+| Antecipação (recuo antes do movimento) | Não entra em toque nem em clique: a resposta começa na hora (item 1.4). Cabe em momento de marca. |
+| Exagero | Não entra na pressão, que fica em 0,96 a 0,98 (item 1.2a), nem em dashboard (item 8.3). |
+| Ação secundária | Um detalhe que acompanha a ação principal, como o check que se desenha depois do clique. No máximo um por ação. |
+| Pico e fim | As pessoas lembram o melhor momento e o final de um fluxo. O cuidado vai para a confirmação do fim, não para a abertura. |
+
 ## 9. Como conferir
 
 **No código (grep):**

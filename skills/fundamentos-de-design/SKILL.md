@@ -21,7 +21,7 @@ Regras de base de UI que valem em qualquer projeto e em qualquer superfície (c�
 - `sombra.md`: níveis de elevação, como montar a sombra, sombra no modo escuro e por que não animar o valor dela.
 - `interacao.md`: estados de controle, botão desabilitado, formulário e envio, barra de busca, gestos, tooltip, toast e drawer, toque no celular, escrita de interface.
 - `movimento.md`: decidir se anima, duração, curva, propriedades que podem animar, interrupção, movimento reduzido.
-- `vocabulario.md`: os 25 termos de design para spec, brief e revisão, com o arquivo que tem a regra de cada um.
+- `vocabulario.md`: os 32 termos de design para spec, brief e revisão, com o arquivo que tem a regra de cada um.
 
 Leia o arquivo do tópico antes de aplicar a regra pela primeira vez na tarefa.
 

@@ -94,6 +94,7 @@ Fontes consultadas para os arquivos da skill (`~/.claude/skills/fundamentos-de-d
 | `vercel-labs/web-interface-guidelines` | `interacao.md`, `tipografia-e-espaco.md` | Diretrizes de código para interface web. |
 | Sonner, Vaul e cmdk (`emilkowalski/sonner`, `emilkowalski/vaul`, `pacocoursey/cmdk`) | `interacao.md` | Comportamento de toast, drawer e busca em lista, lido no código. |
 | Design systems (Material, Apple HIG, Carbon, Primer, Polaris, Radix, Fluent, GOV.UK, USWDS) | `cor.md`, `sombra.md`, `interacao.md`, `movimento.md` | Valores de fundo escuro, estado desabilitado e durações; cada arquivo diz o que foi aberto e o que ficou sem conferir. |
+| Reels de 12/12/2026 (@ariakitjs, @cielowebdesign, @arjay_the_dev, @volkan.js, @diego.a.does, @murphmaxxing, @charles.unemployed, @bendoescareer) | `interacao.md`, `cor.md`, `movimento.md`, `vocabulario.md` | Notas e cruzamento em `~/dev/time-de-agentes-evolucao/pesquisa-painel-2026-12-09/` (`r4-reels-direct.md`, `r4-cruzamento-reels-skill.md`). Força marcada em cada regra; a ressalva do violeta é opinião. |
 | Reels de @teseria.dev (barra de busca) e @charles.unemployed (vocabulário) | `interacao.md`, `vocabulario.md` | Resumos em `docs/reels-2026-12-03.md` e `docs/proposta-skills-no-fluxo.md`. |
 
 ## Como conferir o estado

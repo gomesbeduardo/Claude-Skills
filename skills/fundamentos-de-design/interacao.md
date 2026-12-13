@@ -69,6 +69,7 @@ Fonte: Apple, WWDC18, "Designing Fluid Interfaces"; Rauno Freiberg, "Interaction
 - **Quique só com impulso.** O quique cabe quando o gesto soltou com velocidade. Toque simples ou troca de cor não quicam (decisão 10 de 03/12).
 - **Histerese de cerca de 10 pt.** O gesto só começa a mover o objeto depois de o dedo andar uns 10 pt, para o tremor do toque não virar arraste. (Vaul usa 2 px com mouse e 10 px com toque.)
 - **Evite toque duplo na ação principal.** Esperar um segundo toque obriga o toque único a esperar cerca de 0,5 s. A Apple recomenda não depender de timer escondido.
+- **Slider: a alça pequena tem área de toque de 44 px, e tocar na trilha leva a alça até o ponto tocado.** Daí em diante a alça segue o dedo 1:1, como em todo arraste. Fonte: reel de @cielowebdesign (12/12); a área de 44 px vem da seção 8. Força: **prática**.
 
 ## 5. Tooltip, menu e hover
 
@@ -83,6 +84,8 @@ Fonte: Apple, WWDC18, "Designing Fluid Interfaces"; Rauno Freiberg, "Interaction
 **Menu** (Rauno, **prática**):
 
 - submenu usa **cone de previsão**: enquanto o ponteiro cruza em direção ao submenu, o item de baixo não rouba o hover. Sem isso, o submenu fecha no caminho;
+- o cone é um **triângulo seguro** entre o ponteiro e as bordas do submenu, recalculado a cada movimento. Um atraso fixo para fechar resolve o mesmo problema, mas deixa todo submenu lento, inclusive quando a pessoa quer de fato trocar de item;
+- quando o submenu tem conteúdo fora do retângulo dele (um cartão com botão abaixo, por exemplo), a área segura vira um polígono que cobre esse conteúdo também, para o ponteiro chegar em diagonal sem fechar o menu. Fonte: Ariakit, reel de @ariakitjs (12/12). Força: **prática** (biblioteca);
 - o menu suspenso abre no `mousedown`, não no `click`, como os menus nativos.
 
 **Hover** (Rauno, Vercel):
@@ -145,6 +148,8 @@ Pesquisa de 03/12 (issue #9). Força: **prática**, salvo onde dito.
 | Acima de 10 s | Barra de progresso, com opção de cancelar |
 
 Esqueleto serve à carga de página inteira; spinner serve a um módulo só; upload e conversão levam barra de progresso.
+
+**Abertura em paralelo.** Antes de escolher indicador, veja se a espera precisa existir. As requisições de abertura que não dependem umas das outras saem juntas, e a tela mostra cada parte assim que ela chega, em vez de esperar a última. Quando a espera ainda é visível, cada linha mostra o próprio estado (feito, carregando, esperando), e um contador diz quanto falta ("18 de 20"). Medir vem antes de corrigir. Caso do reel de @arjay_the_dev (12/12): a abertura de um app caiu de 2,0 s para 0,2 s só com isso. Força: **prática**.
 
 **Regras da tela esqueleto:**
 

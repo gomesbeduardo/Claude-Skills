@@ -1,6 +1,6 @@
 # Vocabulário de design
 
-Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Origem: reel de @charles.unemployed (20 termos, mais 5 na legenda), resumido em `docs/proposta-skills-no-fluxo.md`. Cada linha traz a definição e, quando existe, o arquivo desta skill com a regra. "Sem regra própria" quer dizer que o termo é só vocabulário por enquanto.
+Trinta e dois termos para spec, brief e revisão usarem as mesmas palavras. Origem: reel de @charles.unemployed (20 termos, mais 5 na legenda), resumido em `docs/proposta-skills-no-fluxo.md`; os 7 últimos vieram dos reels de @charles.unemployed, @bendoescareer e @ariakitjs vistos em 12/12. Cada linha traz a definição e, quando existe, o arquivo desta skill com a regra. "Sem regra própria" quer dizer que o termo é só vocabulário por enquanto.
 
 ## Tipografia
 
@@ -40,6 +40,10 @@ Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Orig
 | Animação que nasce da origem | O elemento cresce a partir do gatilho que o abriu (`transform-origin`). | `movimento.md`, item 5.2 |
 | Animação interrompível | Animação que pode ser revertida ou redirecionada no meio sem pulo, em geral transição CSS. | `movimento.md`, seção 6 |
 | Transição de elemento compartilhado | O mesmo elemento muda de lugar entre duas telas, animando de uma posição para a outra. | `movimento.md`, item 8.4 |
+| Antecipação | Pequeno recuo antes do movimento principal, para a pessoa ver que ele vem. | `movimento.md`, item 8.5 |
+| Follow-through | Partes que continuam se mexendo um instante depois que o corpo para, e então assentam. | `movimento.md`, item 8.5 |
+| Arcos | Movimento por uma curva em vez de uma linha reta. | `movimento.md`, item 8.5 |
+| Pico e fim | As pessoas lembram de um fluxo pelo melhor momento e pelo final. | `movimento.md`, item 8.5 |
 
 ## Interação e fluxo
 
@@ -51,6 +55,9 @@ Vinte e cinco termos para spec, brief e revisão usarem as mesmas palavras. Orig
 | Atualização otimista | A interface mostra o resultado na hora e desfaz se a requisição falhar. | `interacao.md`, seção 7 |
 | Revelação progressiva | Mostrar só o necessário agora e abrir o resto sob demanda (detalhes, passos). | `interacao.md`, seção 11 |
 | Tela esqueleto | Contorno cinza do conteúdo que carrega, no lugar de um spinner. | `interacao.md`, seção 10 |
+| Lei de Hick | Mais opções, decisão mais lenta. | Sem regra própria |
+| Lei de Miller | A memória de curto prazo guarda cerca de 7 itens; agrupe a informação. | Sem regra própria |
+| Triângulo seguro | Área entre o ponteiro e o submenu em que o menu não fecha. | `interacao.md`, seção 5 |
 
 ## Origem dos termos
 

@@ -95,6 +95,7 @@ Monte as escalas em OKLCH (ou OKLab), não em HSL. No OKLab, o mesmo L dá o mes
 - Elevação por luminosidade: superfície mais alta, mais clara (Material, Carbon).
 - Acento menos saturado e mais claro no escuro, para não vibrar e manter o contraste. O Material usa tom 80 no escuro e 40 no claro (não conferido).
 - **Na revisão, "um acento e fundo escuro tingido" não é marcado como cara de IA.** A crítica da skill `frontend-design` a esse par não vale aqui: a regra desta skill é deliberada (decisão de 03/12), e o design system e o brief do projeto mandam sobre ambas.
+- **Ressalva (12/12): violeta ou roxo saturado com brilho é marcado.** O sinal de IA mais citado nos reels é o acento violeta com brilho (glow) ou o gradiente roxo-azul: a skill Unslop o procura primeiro (reel de @volkan.js), e os comentários dos reels de @diego.a.does e @murphmaxxing repetem o mesmo. Num projeto sem marca que exija violeta, escolha outro matiz; se o violeta ficar, ele vai sem brilho e sem gradiente. Brilho só em indicador de estado pequeno. Força: **opinião** recorrente, sem fonte primária.
 - Não inverta a paleta mecanicamente. Remapeie os papéis da camada semântica e recalcule os pares.
 
 ## 8. Onde o acento entra e onde não entra
