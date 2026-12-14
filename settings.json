@@ -129,6 +129,11 @@
             "type": "command",
             "command": "$HOME/.claude/hooks/recursos.sh",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "python3 -I $HOME/.claude/hooks/forja-sozinha.py",
+            "timeout": 5
           }
         ]
       }
