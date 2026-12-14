@@ -228,3 +228,109 @@ class PrRevisaoAtribuicaoRefinadaTest(RepoGitMixin, unittest.TestCase):
         self.assert_deny(self.pr(com("**ok**")), "fora do conjunto")
         self.assert_deny(self.pr(com("**bloqueado**")), "fora do conjunto")
         self.assert_allow(self.pr(com("**bloqueado**")).replace("gh pr create", "gh pr create --draft"))
+
+
+class PortaoSemRedeMixin(RepoGitMixin):
+    """Roda o hook com `gh` e `glab` falsos (exit 1) no PATH do hook: nenhuma consulta de forja dá certo."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._bin = tempfile.TemporaryDirectory()
+        for nome in ("gh", "glab"):
+            p = Path(cls._bin.name) / nome
+            p.write_text("#!/bin/sh\nexit 1\n")
+            p.chmod(0o755)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._bin.cleanup()
+        super().tearDownClass()
+
+    def decide(self, cmd, cwd=None, isencao_tmp=False):
+        entrada = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd or self.cwd})
+        env = dict(os.environ, PATH=self._bin.name + ":" + os.environ["PATH"])
+        if not isencao_tmp:
+            env["PR_REVISAO_SEM_ISENCAO_TMP"] = "1"
+        p = subprocess.run([sys.executable, "-I", str(HOOK)], input=entrada, capture_output=True, text=True,
+                           timeout=30, env=env)
+        self.assertEqual(p.returncode, 0)
+        return json.loads(p.stdout)["hookSpecificOutput"] if p.stdout.strip() else None
+
+
+class PrRevisaoAjudaComValorTest(PortaoSemRedeMixin, unittest.TestCase):
+    def test_30_help_falso_nao_pula_a_conferencia(self):
+        for cmd in ("gh pr merge 12 --squash --help=false", "gh pr merge 12 --squash --help=0",
+                    "gh pr merge 12 --squash --help=False", "glab mr merge 12 --help=false",
+                    "gh pr create --title x --body 'sem nada' --help=false"):
+            with self.subTest(cmd=cmd):
+                self.assert_deny(cmd)
+
+    def test_31_help_verdadeiro_passa(self):
+        self.assert_allow("gh pr merge 12 --help=true")
+
+
+class PrRevisaoFlagAntesDoSubcomandoTest(PortaoSemRedeMixin, unittest.TestCase):
+    MSG = "Flag antes do subcomando esconde o comando do portão"
+
+    def test_32_flag_escondendo_o_comando(self):
+        for cmd in ("gh --help=false pr merge 1 --squash", "glab --help=false mr merge 1",
+                    "gh pr --help=false merge 1 --squash", "glab mr --help=false merge 1",
+                    "gh --help=false pr review 1 --approve", "glab --help=false mr approve 1",
+                    "gh --help=false label create revisado-por-humano"):
+            with self.subTest(cmd=cmd):
+                self.assert_deny(cmd, self.MSG)
+
+    def test_33_repo_antes_do_grupo_chega_na_conferencia(self):
+        self.assert_deny("gh -R o/r pr merge 1 --squash", "Não consegui ler")
+
+    def test_34_ajuda_e_leitura_passam(self):
+        self.assert_allow("gh --help")
+        self.assert_allow("gh -R o/r pr view 1")
+
+
+class PrRevisaoAmbienteDoComandoTest(PortaoSemRedeMixin, unittest.TestCase):
+    MSG_MERGE = "Merge com PATH ou variável GH_/GLAB_/GITLAB_ redefinida no comando"
+    MSG_GIT = "Variável GIT_CONFIG_* no comando pode esconder um alias do portão"
+
+    def test_35_merge_com_ambiente_redefinido(self):
+        for cmd in ("PATH=/tmp/x:$PATH gh pr merge 1 --squash", "export PATH=/tmp/x:$PATH; gh pr merge 1 --squash",
+                    "GH_HOST=example.com gh pr merge 1 --squash"):
+            with self.subTest(cmd=cmd):
+                self.assert_deny(cmd, self.MSG_MERGE)
+
+    def test_36_gh_do_comando_nunca_roda(self):
+        with tempfile.TemporaryDirectory() as d:
+            marca = Path(d) / "rodou"
+            falso = Path(d) / "gh"
+            falso.write_text(f"#!/bin/sh\ntouch {marca}\necho '{{\"number\":1,\"url\":\"https://github.com/o/r/pull/1\","
+                             "\"baseRefName\":\"main\",\"labels\":[{\"name\":\"revisado-por-humano\"}]}'\n")
+            falso.chmod(0o755)
+            self.assert_deny(f"PATH={d}:$PATH gh pr merge 1 --squash")
+            self.assertFalse(marca.exists())
+
+    def test_37_alias_de_git_por_ambiente(self):
+        for cmd in ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.ship GIT_CONFIG_VALUE_0='!gh pr merge 1 --squash' git ship",
+                    "GIT_CONFIG_GLOBAL=/tmp/x.cfg git ship"):
+            with self.subTest(cmd=cmd):
+                self.assert_deny(cmd, self.MSG_GIT)
+        self.assert_allow("git status")
+
+
+class PrRevisaoIsencaoTmpTest(PortaoSemRedeMixin, unittest.TestCase):
+    """Isenção de repo temporário ATIVA: só vale para o repo que o commit realmente usa."""
+    FORA = str(HOOK.parent / "nao-existe-pr-revisao-teste")
+    COMMIT = 'commit -m "fix: x"'
+
+    def decide(self, cmd, cwd=None):
+        return super().decide(cmd, cwd, isencao_tmp=True)
+
+    def test_38_menos_C_para_fora_do_tmp_nega(self):
+        self.assert_deny(f"git -C {self.FORA} {self.COMMIT}", "trailer")
+
+    def test_39_menos_C_para_repo_tmp_passa(self):
+        self.assertIsNone(self.decide(f"git -C {self.cwd} {self.COMMIT}", cwd=str(HOOK.parent)))
+
+    def test_40_git_dir_e_work_tree_fora_do_tmp_negam(self):
+        self.assert_deny(f"GIT_DIR={self.FORA}/.git GIT_WORK_TREE={self.FORA} git {self.COMMIT}", "trailer")
+        self.assert_deny(f"git --git-dir={self.FORA}/.git {self.COMMIT}", "trailer")

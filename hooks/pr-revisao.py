@@ -17,7 +17,12 @@ só a main é protegida: push e merge só de mantenedores).
                   `- Segurança: **<veredito do revisor-seguranca>**` na seção Revisão.
   prazo do merge→ a conferência do merge decide em PRAZO_MERGE (45 s, só a constante vale, nunca o
                   ambiente do comando); passou disso, nega (o hook que estoura os 60 s libera o comando).
-  ajuda         → `--help`/`-h` em `pr|mr create|merge` só imprime a ajuda e não é conferido.
+  ajuda         → `--help`/`-h` (puro ou =true) em `pr|mr create|merge` só imprime a ajuda e não é
+                  conferido; `--help=false` é conferido. Flag antes do grupo ou do subcomando do gh/glab é
+                  negada (esconde o comando); `-R` e ajuda pura passam.
+  ambiente      → merge com PATH ou GH_/GLAB_/GITLAB_ mudados no comando é negado (a consulta à forja usa
+                  o PATH do hook); git com GIT_CONFIG* no comando é negado e o alias é lido com o ambiente
+                  do comando; `--git-dir`/`--work-tree`/GIT_DIR/GIT_WORK_TREE tiram a isenção de /tmp.
   atribuição    → corpo de PR/MR sem linha `Claude-Session:`, link de sessão nem "Generated with
                   [Claude Code", terminando em "Desenvolvido com apoio do Claude Code."; `git commit`
                   (-m, -F -, --trailer) cuja última linha é o trailer exato `Co-Authored-By: Claude
@@ -300,6 +305,24 @@ def valores(flags, *nomes):
 
 def tem(flags, *nomes):
     return any(n in flags for n in nomes)
+
+
+def eh_ajuda(flag):
+    """`--help`/`-h` sem valor ou com valor verdadeiro (pflag): `--help=false` roda o comando."""
+    n, _, v = flag.partition("=")
+    return n in ("--help", "-h") and (not _ or v.lower() in ("true", "t", "1"))
+
+
+def pede_ajuda(flags):
+    return any(v is True or str(v).lower() in ("true", "t", "1") for n in ("--help", "-h") for v in flags.get(n, []))
+
+
+def env_mudou(env, nomes=(), prefixos=()):
+    """Variáveis de `nomes` ou com `prefixos` que o comando acrescentou, trocou ou (só os prefixos) tirou."""
+    def conta(k):
+        return k in nomes or k.startswith(tuple(prefixos))
+    return sorted({k for k, v in env.items() if conta(k) and os.environ.get(k) != v}
+                  | {k for k in os.environ if k.startswith(tuple(prefixos)) and k not in env})
 
 
 def unico(vals, oque):
@@ -766,7 +789,7 @@ def checa_create(forja, args, ctx, repo=None):
                                  "-T", "--template", "-H", "--head", "-a", "--assignee", "-r", "--reviewer", "-m",
                                  "--milestone", "-p", "--project", "--recover"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no PR")
-        if tem(flags, "--web", "-w", "--help", "-h"):
+        if tem(flags, "--web", "-w") or pede_ajuda(flags):
             return
         corpo = corpo_de(flags, ["-F", "--body-file"], ["-b", "--body"], cwd)
         rascunho = tem(flags, "--draft", "-d")
@@ -776,7 +799,7 @@ def checa_create(forja, args, ctx, repo=None):
                                  "-l", "--label", "-a", "--assignee", "--reviewer", "-m", "--milestone", "--target-project",
                                  "-H", "--head"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no MR")
-        if tem(flags, "--web", "-w", "--help", "-h"):
+        if tem(flags, "--web", "-w") or pede_ajuda(flags):
             return
         corpo = corpo_de(flags, [], ["-d", "--description"], cwd)
         titulo = (valores(flags, "-t", "--title") or [""])[-1] or ""
@@ -819,6 +842,9 @@ def checa_merge(forja, args, repo, ctx, xargs):
     if os.environ.get("PAPERCLIP_RUN_ID") or os.environ.get("PAPERCLIP_AGENT_ID"):
         nega("Sessão de agente do Paperclip: merge nunca, nem de PR/MR só de doc. O merge é do responsável.")
     cwd, env = ctx["cwd"], ctx["env"]
+    if "PATH" in env and env["PATH"] != os.environ.get("PATH") or env_mudou(env, prefixos=("GH_", "GLAB_", "GITLAB_")):
+        nega("Merge com PATH ou variável GH_/GLAB_/GITLAB_ redefinida no comando não passa pelo portão. Rode o merge sem mexer no ambiente.")
+    env = dict(env, PATH=os.environ.get("PATH", ""))  # a consulta usa o gh/glab do hook, nunca o do comando
     # vale o prazo que acabar primeiro: o do merge ou o global do portão (que faz roda() devolver None)
     limite = min(time.monotonic() + PRAZO_MERGE, INICIO + PRAZO - 1)
     estourou = f"A conferência do merge passou de {PRAZO_MERGE} s sem resposta da forja. Tente de novo."
@@ -834,14 +860,14 @@ def checa_merge(forja, args, repo, ctx, xargs):
 
     if forja == "gh":
         flags, pos = opcoes(args, {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"})
-        if tem(flags, "--help", "-h"):
+        if pede_ajuda(flags):
             return
         auto = tem(flags, "--auto")
         if tem(flags, "--admin"):
             nega("`gh pr merge --admin` passa por cima da proteção de branch no servidor: só o responsável usa.")
     else:
         flags, pos = opcoes(args, {"-m", "--message", "--squash-message", "--sha"})
-        if tem(flags, "--help", "-h"):
+        if pede_ajuda(flags):
             return
         # No glab recente, --auto-merge vem ligado por padrão: só conta como direto com --auto-merge=false.
         auto = tem(flags, "--when-pipeline-succeeds") or not any(v == "false" for v in flags.get("--auto-merge", []))
@@ -958,11 +984,22 @@ def checa_api(forja, args):
             nega(f"Rótulo pela API negado: o rótulo `{ROTULO}` só o responsável põe, e valor por arquivo ou variável o portão não confere.")
 
 
+def grupo_e_sub(a):
+    """(grupo, sub, resto) de `a` (sem -R). None = ajuda pura, nada a conferir. Outra flag antes do grupo
+    ou do sub é negada: esconderia o comando do portão."""
+    for i in (0, 1):
+        if i < len(a) and a[i].startswith("-") and not (i == 1 and a[0] == "api"):
+            if eh_ajuda(a[i]):
+                return None
+            nega("Flag antes do subcomando esconde o comando do portão. Ponha as flags depois do subcomando (ex.: gh pr merge 1 --squash).")
+    return a[0], (a[1] if len(a) > 1 else ""), a[2:]
+
+
 def checa_gh(argv, ctx, xargs):
     repo, a = tira_repo(argv[1:])
-    if not a:
+    if not a or (pos := grupo_e_sub(a)) is None:
         return
-    grupo, sub, resto = a[0], (a[1] if len(a) > 1 else ""), a[2:]
+    grupo, sub, resto = pos
     if grupo == "pr" and sub in ("create", "new"):
         checa_create("gh", resto, ctx, repo)
     elif grupo == "pr" and sub == "merge":
@@ -992,9 +1029,9 @@ def checa_gh(argv, ctx, xargs):
 
 def checa_glab(argv, ctx, xargs):
     repo, a = tira_repo(argv[1:])
-    if not a:
+    if not a or (pos := grupo_e_sub(a)) is None:
         return
-    grupo, sub, resto = a[0], (a[1] if len(a) > 1 else ""), a[2:]
+    grupo, sub, resto = pos
     if grupo == "mr" and sub in ("create", "new"):
         checa_create("glab", resto, ctx)
     elif grupo == "mr" and sub in ("merge", "accept"):
@@ -1040,7 +1077,7 @@ def git_sub(argv, ctx, prof=0):
     if prof < 4 and sub not in GIT_BUILTIN:
         v = aliases.get(sub.lower())
         if v is None:
-            v = (roda(["git", "config", "--get", f"alias.{sub}"], cwd) or "").strip() or None
+            v = (roda(["git", "config", "--get", f"alias.{sub}"], cwd, env=ctx["env"]) or "").strip() or None
         if v is not None:
             if v.startswith("!"):
                 return "!", [v[1:]] + resto, cwd
@@ -1151,6 +1188,8 @@ def checa_curl(argv):
 
 
 def checa_git(argv, ctx, prof=0):
+    if env_mudou(ctx["env"], prefixos=("GIT_CONFIG",)):
+        nega("Variável GIT_CONFIG_* no comando pode esconder um alias do portão. Rode o git sem ela.")
     sub, resto, cwd = git_sub(argv, ctx)
     if sub == "!":
         for a2, x2, _, in2 in simples(restaura(" ".join([resto[0]] + [shlex.quote(r) for r in resto[1:]])), dict(ctx["env"]), 1):
@@ -1158,7 +1197,9 @@ def checa_git(argv, ctx, prof=0):
     elif sub == "push":
         checa_push(resto, cwd, ctx)
     elif sub == "commit":
-        checa_commit(resto, ctx.get("stdin", ""), ctx["cwd"])
+        externo = env_mudou(ctx["env"], nomes=("GIT_DIR", "GIT_WORK_TREE")) or any(
+            x.split("=", 1)[0] in ("--git-dir", "--work-tree") for x in argv[1:])
+        checa_commit(resto, ctx.get("stdin", ""), cwd, externo)
 
 
 def em_repo_temporario(cwd):
@@ -1170,9 +1211,10 @@ def em_repo_temporario(cwd):
     return any(real == r or real.startswith(r.rstrip("/") + "/") for r in map(os.path.realpath, raizes))
 
 
-def checa_commit(resto, stdin, cwd):
-    """Só confere mensagem legível no comando (-m, ou -F - com heredoc); o resto passa."""
-    if em_repo_temporario(cwd):
+def checa_commit(resto, stdin, cwd, repo_externo=False):
+    """Só confere mensagem legível no comando (-m, ou -F - com heredoc); o resto passa.
+    `repo_externo` (--git-dir, --work-tree, GIT_DIR, GIT_WORK_TREE): o repo não é o do cwd, sem isenção."""
+    if not repo_externo and em_repo_temporario(cwd):
         return
     flags, _ = opcoes(resto, {"-m", "--message", "-F", "--file", "-C", "-c", "--reuse-message", "--reedit-message",
                               "--fixup", "--squash", "--author", "--date", "-t", "--template", "--cleanup", "--trailer"})
