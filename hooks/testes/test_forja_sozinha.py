@@ -230,6 +230,18 @@ class ForjaArquivoForaDoRepoTest(unittest.TestCase):
     def test_home_variable_expanded(self):
         self.assert_deny_with("glab mr create -t x --attach $HOME/.ssh/id_ed25519.pub", "de fora do repo")
 
+    def test_unbalanced_quote_without_forge_command_allowed(self):
+        self.assertIsNone(self.decision("echo it's the gh hook"))
+
+    def test_short_flag_with_attached_value_denied(self):
+        self.assert_deny_with("gh issue create -t x -F/etc/hostname", "de fora do repo")
+
+    def test_clustered_short_flags_with_attached_value_denied(self):
+        self.assert_deny_with("gh issue create -t x -wF/etc/hostname", "de fora do repo")
+
+    def test_forge_command_with_unbalanced_quote_denied(self):
+        self.assert_deny_with("gh issue create -t it's -F x", "não conseguiu conferir")
+
 
 if __name__ == "__main__":
     unittest.main()

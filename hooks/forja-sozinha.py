@@ -191,8 +191,9 @@ def is_excluded(command, settings_path):
 def candidates(arg):
     """O argumento, sem `@` inicial, e a parte depois do primeiro `=` (`campo=@F`)."""
     found = [arg]
-    if "=" in arg:
-        found.append(arg.split("=", 1)[1])
+    if arg.startswith("-") and not arg.startswith("--"):
+        found += [arg[i:] for i in range(2, len(arg))]  # `-Fvalor`, `-wFvalor`
+    found += [c.split("=", 1)[1] for c in found if "=" in c]
     return {c[1:] if c.startswith("@") else c for c in found} | set(found)
 
 
@@ -202,7 +203,11 @@ def inside(path, root):
 
 def forge_file_denial(command, cwd):
     """Mensagem de negação se um argumento de gh/glab aponta para arquivo fora do repo ou segredo."""
-    name, args = command_word(shlex.split(command))
+    try:
+        words = shlex.split(command)
+    except ValueError:  # aspas desbalanceadas: só nega se o comando for gh/glab
+        return MSG_CHECK_FAILED if command_word(command.split())[0] in ("gh", "glab") else None
+    name, args = command_word(words)
     if name not in ("gh", "glab"):
         return None
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True,
