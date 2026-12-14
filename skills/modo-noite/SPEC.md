@@ -23,7 +23,7 @@ Decisões do Gomes em 18/11, tomadas por modal:
 
 Hoje uma tarefa longa para em quatro situações:
 - quando o Claude precisa de confirmação ou de uma decisão;
-- quando o contexto passa de 350 mil tokens, porque o hook `auto-handoff.sh` manda pedir `/clear`;
+- quando o contexto passa de 300 mil tokens, porque o hook `auto-handoff.sh` manda pedir `/clear`;
 - quando bate o limite de uso;
 - quando a sessão declara pronto sem estar.
 
@@ -208,7 +208,7 @@ A worktree da noite fica em `../<projeto>-noite`.
   - bloqueia a saída sem bloco de status, até 3 vezes;
   - bloqueia `continuar` sem handoff escrito;
   - fora isso, libera.
-- O `auto-handoff.sh` e o `time-de-agentes.sh` ficam quietos quando `CLAUDE_NOITE=1`, para não pedir `/clear` aos 350 mil tokens. No modo noite, o `time-de-agentes.sh` troca o lembrete do grilling por modal pelo de pendência.
+- O `auto-handoff.sh` e o `time-de-agentes.sh` ficam quietos quando `CLAUDE_NOITE=1`, para não pedir `/clear` aos 300 mil tokens. No modo noite, o `time-de-agentes.sh` troca o lembrete do grilling por modal pelo de pendência.
 
 ### `docs/noite.md`
 
@@ -285,7 +285,7 @@ Os testes dos hooks (contador, Stop e PreCompact) rodam com o JSON de entrada fi
 
 1. **Revisão à noite.** Tarefa de alto risco também recebe a revisão final à noite. A sessão `/pr-reviewer` chama o `code-reviewer` no Fable e, se aprovar, abre o PR. Isso consome o limite semanal do Fable. PR comum usa o Opus.
 2. **Tetos.** Por sessão, 90 min e 150 turnos. Por tarefa, 3 tentativas. Por noite, 9 h. Todos ajustáveis na fila (`teto_sessao_min`, `teto_turnos`, `tentativas_max`, `teto_noite_horas`).
-3. **CLAUDE.md global.** Ganha uma linha: no modo noite, as autorizações da fila valem como o pedido do responsável para push e PR (sem merge), e o limite de 2 compactações por sessão substitui o handoff aos 350 mil.
+3. **CLAUDE.md global.** Ganha uma linha: no modo noite, as autorizações da fila valem como o pedido do responsável para push e PR (sem merge), e o limite de 2 compactações por sessão substitui o handoff aos 300 mil.
 
 ## Contrato de implementação
 

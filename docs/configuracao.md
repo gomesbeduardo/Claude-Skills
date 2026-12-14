@@ -20,7 +20,7 @@ Instruções globais, lidas em toda sessão de todo projeto. As seções, na ord
 | Skills | Toda skill mora e é editada em `~/.claude/skills`, neste repositório. |
 | Commits, PR/MR e forja | `gh` ou `glab` pela origem, trailer do commit, padrão de PR/MR, comandos de forja sozinhos na linha. |
 | Processos e memória | Servidor com `timeout`, nada de processo solto, suíte completa só com autorização. |
-| Sessões | Teto de 350 mil tokens, handoff e `/clear`. |
+| Sessões | Teto de 300 mil tokens, handoff e `/clear`. |
 | Modo noite | O que a fila autoriza e o que nunca autoriza. |
 
 ## `settings.json`
@@ -31,7 +31,7 @@ Instruções globais, lidas em toda sessão de todo projeto. As seções, na ord
 | `effortLevel` | `high` | Esforço padrão da sessão principal. |
 | `advisorModel` | ausente | Sem a chave, a ferramenta `advisor` fica desligada. Para uma sessão só: `claude --advisor fable` (ou `opus`). O `/advisor <modelo>` dentro da sessão grava a escolha aqui e vale para as próximas sessões; `/advisor off` desliga de novo. Ligada, entra uma vez por entrega (ver [fluxo.md](fluxo.md)). |
 | `outputStyle` | `Concise` | Respostas curtas, com o resultado primeiro. |
-| `autoCompactWindow` | `400000` | Compacta antes de a sessão ficar cara; o handoff dos 350 mil vem antes disso. |
+| `autoCompactWindow` | `400000` | Compacta antes de a sessão ficar cara; o handoff dos 300 mil vem antes disso. |
 | `env.CLAUDE_CODE_DISABLE_AUTO_MEMORY` | `1` | Sem memória automática: o que vale fica escrito no `CLAUDE.md` e nas skills. |
 | `sandbox` | ligado | Cada comando Bash roda isolado. `gh`, `glab`, `git fetch`/`pull`/`push`/`clone`/`ls-remote` e `docker` estão em `excludedCommands`, para usar a credencial do keyring, e só saem do sandbox quando rodam sozinhos na linha. |
 | `hooks` | 14 entradas | Ver [hooks.md](hooks.md). |
