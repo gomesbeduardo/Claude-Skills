@@ -531,6 +531,24 @@ def separa(toks, docs):
 CHDIR = "PR_REVISAO_ENV_CHDIR"  # marca em `env`: um `env -C` abriu o comando
 
 
+def opcao(argv, valor):
+    """Lê a opção em argv[0] como o getopt. Devolve ([(flag, valor)], resto); letra a letra nas curtas."""
+    a, achadas = argv[0], []
+    if a.startswith("--"):
+        if "=" in a:
+            return [tuple(a.split("=", 1))], argv[1:]
+        if a in valor:
+            return [(a, argv[1] if len(argv) > 1 else "")], argv[2:]
+        return [(a, None)], argv[1:]
+    for i, c in enumerate(a[1:], 2):
+        if "-" + c in valor:
+            if a[i:]:
+                return achadas + [("-" + c, a[i:])], argv[1:]
+            return achadas + [("-" + c, argv[1] if len(argv) > 1 else "")], argv[2:]
+        achadas.append(("-" + c, None))
+    return achadas, argv[1:]
+
+
 def desembrulha(argv, env):
     """Abre wrappers. Devolve (argv, xargs, shell) — shell = (opções, args) quando é um shell."""
     xargs = False
@@ -542,30 +560,28 @@ def desembrulha(argv, env):
                 if argv[0] == "--":
                     argv = argv[1:]
                     break
-                argv = argv[1 + (argv[0] in val):]
+                achadas, argv = opcao(argv, val)
+                if b == "sudo" and any(f in ("-D", "--chdir") for f, _ in achadas):
+                    env[CHDIR] = "1"  # mesmo efeito de `env -C`
+            if b == "flock" and argv:  # arquivo de trava: um posicional antes do comando
+                if len(argv) > 2 and argv[1] in ("-c", "--command"):
+                    return [], xargs, (["-c"], [argv[2]])
+                argv = argv[1:]
         elif b == "env":
             argv = argv[1:]
             while argv:
                 a = argv[0]
-                if a in ("-S", "--split-string") or (a.startswith("-S") and len(a) > 2) or a.startswith("--split-string="):
-                    if a in ("-S", "--split-string"):
-                        s, resto = (argv[1] if len(argv) > 1 else ""), argv[2:]
-                    elif a.startswith("--split-string="):
-                        s, resto = a.split("=", 1)[1], argv[1:]
-                    else:
-                        s, resto = a[2:], argv[1:]
-                    try:
-                        argv = shlex.split(restaura(s)) + resto
-                    except ValueError:
-                        nega("`env -S` com texto que o portão não lê.")
-                    continue
-                if a in ("-C", "--chdir") or a.startswith("--chdir=") or (a.startswith("-C") and len(a) > 2):
-                    env[CHDIR] = "1"  # despacha() nega se o comando for gh/glab
-                    argv = argv[2 if a in ("-C", "--chdir") else 1:]
-                elif a in ("-u", "--unset"):
-                    argv = argv[2:]
-                elif a.startswith("-"):
-                    argv = argv[1:]
+                if a.startswith("-"):
+                    achadas, resto = opcao(argv, ("-C", "-u", "-S", "--chdir", "--unset", "--split-string"))
+                    argv = resto
+                    for f, v in achadas:
+                        if f in ("-C", "--chdir"):
+                            env[CHDIR] = "1"  # despacha() nega se o comando for gh/glab
+                        elif f in ("-S", "--split-string"):
+                            try:
+                                argv = shlex.split(restaura(v)) + argv
+                            except ValueError:
+                                nega("`env -S` com texto que o portão não lê.")
                 elif re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", a):
                     k, v = a.split("=", 1)
                     if k != CHDIR:  # a marca do `env -C` não se apaga por atribuição
@@ -576,7 +592,7 @@ def desembrulha(argv, env):
         elif b == "timeout":
             argv = argv[1:]
             while argv and argv[0].startswith("-"):
-                argv = argv[1 + (argv[0] in ("-s", "-k", "--signal", "--kill-after")):]
+                argv = opcao(argv, ("-s", "-k", "--signal", "--kill-after"))[1]
             argv = argv[1:]  # duração
         elif b == "xargs":
             argv, xargs = argv[1:], True

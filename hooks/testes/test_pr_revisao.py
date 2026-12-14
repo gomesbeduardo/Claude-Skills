@@ -451,3 +451,48 @@ class PrRevisaoCorpoDeArquivoTest(PortaoSemRedeMixin, unittest.TestCase):
 
     def test_67_flag_curta_com_igual_valido_passa(self):
         self.assert_allow("gh pr create --title 'feat: x' -F=corpo.md")
+
+
+class PrRevisaoInvolucrosTest(PortaoSemRedeMixin, unittest.TestCase):
+    CRIA = "gh pr create --title 'feat: x' --body-file corpo.md"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Path(cls.cwd, "corpo.md").write_text(CORPO + FINAL + "\n")
+        Path(cls.cwd, "ruim.md").write_text("lixo\n")
+        Path(cls.cwd, "sub").mkdir()
+
+    def test_68_env_opcao_curta_combinada_com_C_marca_o_chdir(self):
+        self.assert_deny("env -vC sub gh pr merge 5", "env -C")
+
+    def test_69_env_opcao_curta_combinada_com_u_chega_no_gh(self):
+        self.assert_deny("gh pr merge 5")  # sem invólucro: o portão nega, então "deny" prova que o gh foi lido
+        self.assert_deny("env -vu X gh pr merge 5")
+
+    def test_70_env_i_e_C_combinados_marcam_o_chdir(self):
+        self.assert_deny(f"env -iC sub {self.CRIA}", "env -C")
+
+    def test_71_env_C_com_valor_colado_depois_de_flag_marca_o_chdir(self):
+        self.assert_deny(f"env -vCsub {self.CRIA}", "env -C")
+
+    def test_72_flock_com_arquivo_de_trava_chega_no_gh(self):
+        self.assert_deny("flock lk gh pr merge 5")
+
+    def test_73_flock_com_comando_em_texto_chega_no_gh(self):
+        self.assert_deny("flock lk -c 'gh pr merge 5'")
+
+    def test_74_timeout_opcao_curta_combinada_chega_no_gh(self):
+        self.assert_deny("timeout -vk 5 10 gh pr merge 5")
+
+    def test_75_ionice_opcao_curta_combinada_chega_no_gh(self):
+        self.assert_deny("ionice -tc 3 gh pr merge 5")
+
+    def test_76_sudo_D_marca_o_chdir(self):
+        self.assert_deny(f"sudo -D sub {self.CRIA}", "env -C")
+
+    def test_77_timeout_com_k_separado_passa(self):
+        self.assert_allow(f"timeout -k 5 30 {self.CRIA}")
+
+    def test_78_nice_com_n_separado_passa(self):
+        self.assert_allow(f"nice -n 5 {self.CRIA}")
