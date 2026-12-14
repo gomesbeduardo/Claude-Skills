@@ -9,6 +9,10 @@ entrada=$(cat)
 cmd=$(printf '%s' "$entrada" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [ -n "$cmd" ] || exit 0
 
+# Argumento de `bash -c`, `sh -c`, `zsh -c` (um nível) vira comando próprio, conferido à parte.
+interno=$(printf '%s\n' "$cmd" | grep -oE "(^|[;&|(\`[:space:]])(ba|z)?sh[[:space:]]+-[a-z]*c[[:space:]]+('[^']*'|\"[^\"]*\")" \
+  | sed -E "s/^[^'\"]*['\"]//; s/['\"]\$//")
+
 # Tira corpo de heredoc e texto entre aspas.
 limpo=$(printf '%s\n' "$cmd" | awk '
   fim != "" { if ($0 ~ "^[[:space:]]*" fim "[[:space:]]*$") fim = ""; next }
@@ -16,6 +20,7 @@ limpo=$(printf '%s\n' "$cmd" | awk '
   match($0, /<<-?[[:space:]]*["\x27]?[A-Za-z_][A-Za-z0-9_]*/) {
     fim = substr($0, RSTART, RLENGTH); gsub(/<<-?[[:space:]]*["\x27]?/, "", fim)
   }' | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
+[ -z "$interno" ] || limpo+=$'\n'"$interno"
 
 nega() {
   jq -n --arg r "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
