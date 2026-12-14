@@ -334,3 +334,19 @@ class PrRevisaoIsencaoTmpTest(PortaoSemRedeMixin, unittest.TestCase):
     def test_40_git_dir_e_work_tree_fora_do_tmp_negam(self):
         self.assert_deny(f"GIT_DIR={self.FORA}/.git GIT_WORK_TREE={self.FORA} git {self.COMMIT}", "trailer")
         self.assert_deny(f"git --git-dir={self.FORA}/.git {self.COMMIT}", "trailer")
+
+
+class PrRevisaoWebEVersaoTest(PortaoSemRedeMixin, unittest.TestCase):
+    def test_41_web_falso_nao_pula_a_conferencia(self):
+        self.assert_deny("gh pr create --title x --body 'sem nada' --web=false")
+        self.assert_deny("glab mr create --title x --description 'sem nada' --web=false")
+
+    def test_42_web_verdadeiro_passa(self):
+        self.assert_allow("gh pr create --web")
+
+    def test_43_version_sozinha_passa(self):
+        self.assert_allow("gh --version")
+        self.assert_allow("glab --version")
+
+    def test_44_version_com_mais_argumentos_nega(self):
+        self.assert_deny("gh --version pr merge 1", "Flag antes do subcomando")

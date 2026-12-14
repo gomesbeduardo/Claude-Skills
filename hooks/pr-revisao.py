@@ -313,8 +313,13 @@ def eh_ajuda(flag):
     return n in ("--help", "-h") and (not _ or v.lower() in ("true", "t", "1"))
 
 
+def ativa(flags, *nomes):
+    """Flag booleana ligada: sem valor ou com valor verdadeiro (pflag); `--web=false` não liga."""
+    return any(v is True or str(v).lower() in ("true", "t", "1") for n in nomes for v in flags.get(n, []))
+
+
 def pede_ajuda(flags):
-    return any(v is True or str(v).lower() in ("true", "t", "1") for n in ("--help", "-h") for v in flags.get(n, []))
+    return ativa(flags, "--help", "-h")
 
 
 def env_mudou(env, nomes=(), prefixos=()):
@@ -789,7 +794,7 @@ def checa_create(forja, args, ctx, repo=None):
                                  "-T", "--template", "-H", "--head", "-a", "--assignee", "-r", "--reviewer", "-m",
                                  "--milestone", "-p", "--project", "--recover"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no PR")
-        if tem(flags, "--web", "-w") or pede_ajuda(flags):
+        if ativa(flags, "--web", "-w") or pede_ajuda(flags):
             return
         corpo = corpo_de(flags, ["-F", "--body-file"], ["-b", "--body"], cwd)
         rascunho = tem(flags, "--draft", "-d")
@@ -799,7 +804,7 @@ def checa_create(forja, args, ctx, repo=None):
                                  "-l", "--label", "-a", "--assignee", "--reviewer", "-m", "--milestone", "--target-project",
                                  "-H", "--head"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no MR")
-        if tem(flags, "--web", "-w") or pede_ajuda(flags):
+        if ativa(flags, "--web", "-w") or pede_ajuda(flags):
             return
         corpo = corpo_de(flags, [], ["-d", "--description"], cwd)
         titulo = (valores(flags, "-t", "--title") or [""])[-1] or ""
@@ -987,6 +992,8 @@ def checa_api(forja, args):
 def grupo_e_sub(a):
     """(grupo, sub, resto) de `a` (sem -R). None = ajuda pura, nada a conferir. Outra flag antes do grupo
     ou do sub é negada: esconderia o comando do portão."""
+    if a == ["--version"]:
+        return None
     for i in (0, 1):
         if i < len(a) and a[i].startswith("-") and not (i == 1 and a[0] == "api"):
             if eh_ajuda(a[i]):
