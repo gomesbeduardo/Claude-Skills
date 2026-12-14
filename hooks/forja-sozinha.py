@@ -11,9 +11,12 @@ menos `$(...)` e crase, que executam. Se o comando passa dangerouslyDisableSandb
 casa com sandbox.excludedCommands, o hook só avisa (additionalContext). Qualquer erro
 interno sai em silêncio, com código 0.
 """
+import glob
 import json
 import os
 import re
+import shlex
+import subprocess
 import sys
 
 MSG_DENY = (
@@ -25,6 +28,21 @@ MSG_DENY = (
 MSG_WARN = (
     "dangerouslyDisableSandbox desnecessário: este comando já está em "
     "sandbox.excludedCommands e roda fora do sandbox sem a flag."
+)
+MSG_OUTSIDE = (
+    "Comando gh/glab com arquivo de fora do repo e de /tmp/claude-<uid>/ (`{}`): gh e glab "
+    "rodam fora do sandbox e publicariam o arquivo. Copie o arquivo para o repo ou para o "
+    "scratchpad; se for mesmo para publicar, o responsável roda com `!`."
+)
+MSG_SECRET = (
+    "Comando gh/glab com arquivo de segredo (`{}`): o hook não deixa publicar `.env`, chave "
+    "ou credencial. Se for mesmo para publicar, o responsável roda com `!`."
+)
+MSG_CHECK_FAILED = "Comando gh/glab: o hook não conseguiu conferir os arquivos do comando. O responsável roda com `!`."
+MSG_BRACES = "Comando gh/glab com `{...}` num caminho: use o caminho literal."
+SECRET_NAME = re.compile(
+    r"\.env(?!\.(?:example|sample|template)$).*|.*\.(?:pem|key|p12|pfx)|id_.*(?<!\.pub)"
+    r"|\.credentials\.json|\.device-keys\.json|\.netrc|\.git-credentials|\.npmrc|\.pypirc"
 )
 SEPARATORS = re.compile(r"&&|\|\||\||;|\n|&|\$\(|`|\(|\)")
 FORGE_GIT = {"push", "fetch", "pull"}
@@ -170,6 +188,48 @@ def is_excluded(command, settings_path):
     return False
 
 
+def candidates(arg):
+    """O argumento, sem `@` inicial, e a parte depois do primeiro `=` (`campo=@F`)."""
+    found = [arg]
+    if "=" in arg:
+        found.append(arg.split("=", 1)[1])
+    return {c[1:] if c.startswith("@") else c for c in found} | set(found)
+
+
+def inside(path, root):
+    return os.path.commonpath([path, root]) == root
+
+
+def forge_file_denial(command, cwd):
+    """Mensagem de negação se um argumento de gh/glab aponta para arquivo fora do repo ou segredo."""
+    name, args = command_word(shlex.split(command))
+    if name not in ("gh", "glab"):
+        return None
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True,
+                         text=True, timeout=5).stdout.strip()
+    scratch = os.environ.get("FORJA_SOZINHA_TMP") or f"/tmp/claude-{os.getuid()}"
+    roots = [os.path.realpath(r) for r in (top, scratch) if r]
+    for arg in args:
+        for cand in candidates(arg):
+            if re.search(r"\{[^}]*(?:,|\.\.)[^}]*\}", cand) and ("/" in cand or cand[0] in "~$"):
+                return MSG_BRACES
+            path = os.path.expanduser(os.path.expandvars(cand))
+            matches = glob.glob(os.path.join(cwd, path)) if re.search(r"[*?\[]", path) else [os.path.join(cwd, path)]
+            for match in matches:
+                if not os.path.exists(match):
+                    continue
+                real = os.path.realpath(match)
+                if not any(inside(real, root) for root in roots):
+                    return MSG_OUTSIDE.format(real)
+                if SECRET_NAME.fullmatch(os.path.basename(match)) or SECRET_NAME.fullmatch(os.path.basename(real)):
+                    return MSG_SECRET.format(real)
+    return None
+
+
+def deny(reason):
+    return {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}
+
+
 def decide(data):
     if data.get("tool_name") != "Bash":
         return None
@@ -178,6 +238,13 @@ def decide(data):
     if is_chained_forge(command):
         return {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                 "permissionDecisionReason": MSG_DENY}
+    if re.search(r"\b(?:gh|glab)\b", command):
+        try:
+            reason = forge_file_denial(command, data.get("cwd") or os.getcwd())
+        except Exception:  # portão de segurança: erro inesperado nega, não libera
+            reason = MSG_CHECK_FAILED
+        if reason:
+            return deny(reason)
     if tool_input.get("dangerouslyDisableSandbox") is True:
         settings = os.environ.get("FORJA_SOZINHA_SETTINGS") or os.path.expanduser("~/.claude/settings.json")
         try:
