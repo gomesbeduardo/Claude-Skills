@@ -118,7 +118,7 @@ No GitLab:
 glab mr create --target-branch <base> --title "<conventional commit>" --description-file <arquivo>  # GitLab
 ```
 
-O corpo vai sempre em arquivo, nunca por stdin (`-`) nem por substituição de comando: o hook nega os dois.
+O corpo vai sempre em arquivo, nunca por stdin (`-`) nem por substituição de comando: o hook `pr-revisao` nega stdin e o hook `forja-sozinha` nega a substituição de comando.
 
 **Selos**, logo depois de abrir (`gh pr edit N --add-label` / `glab mr update N --label`):
 `revisado-por-fable` (revisão final da `pr-reviewer` com o Fable) ou `revisado-por-opus`
@@ -129,9 +129,9 @@ ou sem o veredito, e o push direto em branch protegida. Negou? Corrija; nunca co
 ### 8. Entregar
 
 Mande o link ao responsável com o resumo da revisão e os achados abertos. Por último, o `forja`
-comenta no próprio PR/MR (`gh pr comment N --body-file F` / `glab mr note`) a lista
+comenta no próprio PR/MR (`gh pr comment N --body-file F` / `glab api --method POST projects/:fullpath/merge_requests/N/notes -F body=@F`) a lista
 **Mudanças na forja** (branch, PR/MR, rótulo, proteção ou variável alterados, uma linha cada, que
-ele devolve na resposta); repita-a no relatório. PR importante (código, teste, regra, spec, ADR, deploy, banco, API, ou para
+ele devolve na resposta); repita-a no relatório. O `glab mr note create` não tem flag de arquivo, e `< arquivo` deixa o comando dentro do sandbox, onde ele falha com 401. A rota do `glab api` foi conferida só contra o `--help` (14/12). PR importante (código, teste, regra, spec, ADR, deploy, banco, API, ou para
 a `main`) espera o rótulo `revisado-por-humano`, que só o responsável põe, depois do último commit.
 
 **"Posso mergear?"**: confira o rótulo humano posterior ao último commit, os portões verdes e

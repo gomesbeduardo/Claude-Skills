@@ -13,7 +13,7 @@ Veja a origem: `git remote get-url origin`. Contém `github.com` → `gh`. Qualq
 | `gh pr create --base B --body-file F` | `glab mr create --target-branch B --description-file F` |
 | `gh pr view N --json …` | `glab mr view N -F json` (campos `target_branch`, `labels`, `sha`, `web_url`) |
 | `gh pr diff N` | `glab mr diff N` |
-| `gh pr comment` | `glab mr note` |
+| `gh pr comment N --body-file F` | `glab api --method POST projects/:fullpath/merge_requests/N/notes -F body=@F` (comentário a partir de arquivo) |
 | `gh pr merge` | `glab mr merge` |
 | `gh pr edit N --add-label X` | `glab mr update N --label X` |
 | `gh issue create/list/view/comment/close` | `glab issue create/list/view/note/close` |
@@ -23,7 +23,7 @@ Veja a origem: `git remote get-url origin`. Contém `github.com` → `gh`. Qualq
 | `gh secret set` | `glab variable set --masked` |
 | `--jq` | sem pipe: `-F json` (ou `--output json`) e estreite pelos parâmetros da API (`per_page`, `state`) |
 
-O `glab` lê o corpo do MR com `--description-file F`, como o `gh` lê com `--body-file F`. Stdin (`-`) e substituição de comando são negados pelo hook.
+O `glab` lê o corpo do MR com `--description-file F`, como o `gh` lê com `--body-file F`. O hook `pr-revisao` nega stdin (`-`) e o hook `forja-sozinha` nega substituição de comando.
 
 ## Sandbox
 
