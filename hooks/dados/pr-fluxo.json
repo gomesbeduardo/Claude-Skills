@@ -24,6 +24,11 @@
     "fluxo": "com",
     "pasta": "/home/gomes/dev/bot_reze/docs/superpowers/specs"
   },
+  "github.com/gomesbeduardo/central-do-time": {
+    "data": "2026-12-14",
+    "fluxo": "com",
+    "pasta": "/home/gomes/dev/central-do-time"
+  },
   "github.com/gomesbeduardo/claude-skills": {
     "data": "2026-11-12",
     "fluxo": "sem",
