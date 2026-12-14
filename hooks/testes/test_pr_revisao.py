@@ -350,3 +350,43 @@ class PrRevisaoWebEVersaoTest(PortaoSemRedeMixin, unittest.TestCase):
 
     def test_44_version_com_mais_argumentos_nega(self):
         self.assert_deny("gh --version pr merge 1", "Flag antes do subcomando")
+
+
+class PrRevisaoCorpoDeArquivoTest(PortaoSemRedeMixin, unittest.TestCase):
+    MR = "glab mr create --title 'feat: x' --target-branch main"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Path(cls.cwd, "corpo.md").write_text(CORPO + FINAL + "\n")
+        Path(cls.cwd, "sem-revisao.md").write_text(CORPO.split("## Revisão")[0] + FINAL + "\n")
+        Path(cls.cwd, "pasta").mkdir()
+
+    def test_45_description_file_valido_passa(self):
+        self.assert_allow(f"{self.MR} --description-file corpo.md")
+
+    def test_46_description_file_com_igual_passa(self):
+        self.assert_allow(f"{self.MR} --description-file=corpo.md")
+
+    def test_47_description_file_sem_revisao_nega(self):
+        self.assert_deny(f"{self.MR} --description-file sem-revisao.md", "Faltam as seções: ## Revisão")
+
+    def test_48_description_file_inexistente_nega(self):
+        self.assert_deny(f"{self.MR} --description-file nao-existe.md", "não existe ou sem permissão")
+
+    def test_49_description_file_diretorio_nega(self):
+        self.assert_deny(f"{self.MR} --description-file pasta", "arquivo comum")
+
+    def test_50_description_file_stdin_nega(self):
+        self.assert_deny(f"{self.MR} --description-file -", "entrada padrão")
+
+    def test_51_description_e_description_file_negam(self):
+        self.assert_deny(f"{self.MR} -d 'x' --description-file corpo.md", "mais de uma vez")
+
+    def test_52_gh_body_file(self):
+        self.assert_allow("gh pr create --title 'feat: x' --body-file corpo.md")
+        self.assert_deny("gh pr create --title 'feat: x' --body-file sem-revisao.md", "Faltam as seções: ## Revisão")
+
+    def test_53_arquivo_grande_demais_nega(self):
+        Path(self.cwd, "grande.md").write_text("x" * (1024 * 1024 + 1))
+        self.assert_deny(f"{self.MR} --description-file grande.md", "grande demais")

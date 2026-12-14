@@ -708,13 +708,23 @@ def checa_rotulo_valores(vals, onde):
             nega(f"O rótulo `{ROTULO}` é a revisão humana: só o responsável põe, pelo site da forja. O Claude não aplica nem cria esse rótulo. Peça a revisão ao responsável.")
 
 
+MAX_CORPO = 1024 * 1024
+
+
 def le(caminho):
     caminho = restaura(caminho)
+    if not os.path.isfile(caminho):  # antes do open: FIFO travaria o portão
+        if os.path.lexists(caminho):
+            nega(f"O corpo do PR/MR precisa vir de um arquivo comum: `{caminho}`.")
+        nega(f"Não consegui ler o arquivo do corpo do PR/MR (não existe ou sem permissão): `{caminho}`.")
     try:
-        with open(caminho) as f:
-            return f.read()
+        with open(caminho, encoding="utf-8", errors="replace") as f:
+            texto = f.read(MAX_CORPO + 1)
     except OSError:
-        nega(f"Não achei o arquivo do corpo do PR/MR: `{caminho}`.")
+        nega(f"Não consegui ler o arquivo do corpo do PR/MR (não existe ou sem permissão): `{caminho}`.")
+    if len(texto) > MAX_CORPO:
+        nega(f"Arquivo do corpo do PR/MR grande demais (mais de 1 MiB): `{caminho}`.")
+    return texto
 
 
 def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
@@ -802,11 +812,11 @@ def checa_create(forja, args, ctx, repo=None):
     else:
         flags, _ = opcoes(args, {"-d", "--description", "-t", "--title", "-b", "--target-branch", "-s", "--source-branch",
                                  "-l", "--label", "-a", "--assignee", "--reviewer", "-m", "--milestone", "--target-project",
-                                 "-H", "--head"})
+                                 "-H", "--head", "--description-file"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no MR")
         if ativa(flags, "--web", "-w") or pede_ajuda(flags):
             return
-        corpo = corpo_de(flags, [], ["-d", "--description"], cwd)
+        corpo = corpo_de(flags, ["--description-file"], ["-d", "--description"], cwd)
         titulo = (valores(flags, "-t", "--title") or [""])[-1] or ""
         rascunho = tem(flags, "--draft", "--wip") or bool(re.match(r"^\s*(draft:|\[draft\]|\(draft\)|wip:)", titulo, re.I))
         base = unico(valores(flags, "-b", "--target-branch"), "Branch de destino (--target-branch)")
