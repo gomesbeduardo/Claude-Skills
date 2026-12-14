@@ -6,7 +6,9 @@
 # manda delegar ao worker. Subagentes (worker, explorer…) editam, menos em área sensível:
 # `.env*`, lockfiles, package.json, `.github/`, `.gitlab*`, `migrations` e `auth` (estes dois só
 # fora de .md/.mdx/.txt/.rst; `author` passa) e os globs de "sensivel" na mesma config. O
-# `revisor-seguranca` não edita nada.
+# `revisor-seguranca` não edita nada. Subagente também não escreve `.git`, nem `.claude/
+# time-de-agentes.json`, `settings.json` ou `settings.local.json`, e a raiz dele é o toplevel do
+# git (só a config da raiz vale; sem git, a config mais próxima, ignorando marcadores `.git`).
 #
 #   - Arquivo que não é código (.md, .json, .yml…)        → passa.
 #   - Arquivo fora de um projeto com a config              → passa (~/.claude, scratchpad…).
@@ -58,13 +60,26 @@ if [ -n "$agente" ]; then
   msg="Área sensível: subagente não edita $arquivo. Quem coda aqui é a sessão principal, com o ok do responsável (skill time-de-agentes § Área sensível)."
   base=${arquivo##*/}
   case "$base" in
-    .env*|package-lock.json|npm-shrinkwrap.json|deno.lock|pnpm-lock.yaml|yarn.lock|bun.lock|bun.lockb|poetry.lock|uv.lock|Pipfile.lock|Cargo.lock|Gemfile.lock|composer.lock|go.sum|package.json) negar "$msg" ;;
+    .git|.env*|package-lock.json|npm-shrinkwrap.json|deno.lock|pnpm-lock.yaml|yarn.lock|bun.lock|bun.lockb|poetry.lock|uv.lock|Pipfile.lock|Cargo.lock|Gemfile.lock|composer.lock|go.sum|package.json) negar "$msg" ;;
   esac
-  acha_config
+  case "$arquivo" in
+    */.claude/time-de-agentes.json|*/.claude/settings.json|*/.claude/settings.local.json) negar "$msg" ;;
+  esac
   # Regras de segmento e substring valem para o caminho dentro do projeto, não para o absoluto.
-  if [ -n "$config" ]; then raiz=$(realpath -m -- "$(dirname "$(dirname "$config")")")
-  elif [ -e "$dir/.git" ]; then raiz=$dir
-  else raiz=""; fi
+  d=$arquivo
+  while [ ! -d "$d" ]; do d=$(dirname "$d"); done
+  config=""; raiz=""
+  if top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null); then
+    raiz=$(realpath -m -- "$top")
+    [ -f "$raiz/.claude/time-de-agentes.json" ] && config="$raiz/.claude/time-de-agentes.json"
+  else
+    d=$(dirname "$arquivo")
+    while [ "$d" != "/" ]; do   # sem git: config mais próxima, ignorando .git (pode ser falso)
+      if [ -f "$d/.claude/time-de-agentes.json" ]; then config="$d/.claude/time-de-agentes.json"; raiz=$d; break; fi
+      d=$(dirname "$d")
+    done
+    if [ -z "$config" ]; then acha_config; [ -e "$dir/.git" ] && raiz=$dir; fi
+  fi
   rel=${arquivo#"$raiz"/}
   case "/$rel" in
     */.github/*|*/.gitlab*) negar "$msg" ;;

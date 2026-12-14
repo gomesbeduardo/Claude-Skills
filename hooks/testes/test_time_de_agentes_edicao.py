@@ -174,5 +174,41 @@ class TimeDeAgentesEdicaoTest(unittest.TestCase):
         self.assertLess(time.monotonic() - t0, 2)
 
 
+    def git_repo(self, rel="gitrepo", sensivel=("src/pay/*",)):
+        root = self.tmp / rel
+        subprocess.run(["git", "init", "-q", str(root)], check=True, timeout=20)
+        self.config({"opusCodaDireto": [], "sensivel": list(sensivel)}, root=root)
+        return root
+
+    def test_subagent_cannot_write_guard_files(self):
+        root = self.git_repo()
+        for rel in ("src/.claude/time-de-agentes.json", ".claude/time-de-agentes.json",
+                    "src/pay/.git", ".claude/settings.json", ".claude/settings.local.json"):
+            with self.subTest(rel=rel):
+                self.assert_deny(edit(root / rel, tool="Write", **SUB), "Área sensível: subagente não edita")
+
+    def test_subagent_nested_config_is_ignored_in_git_repo(self):
+        root = self.git_repo()
+        nested = root / "src" / ".claude"
+        nested.mkdir(parents=True)
+        (nested / "time-de-agentes.json").write_text("{}")
+        self.assert_deny(edit(root / "src/pay/x.ts", **SUB), "Área sensível: subagente não edita")
+
+    def test_subagent_bogus_git_file_does_not_hide_config(self):
+        root = self.git_repo()
+        (root / "src" / "pay").mkdir(parents=True)
+        (root / "src" / "pay" / ".git").write_text("gitdir: /nonexistent\n")
+        self.assert_deny(edit(root / "src/pay/x.ts", **SUB), "Área sensível: subagente não edita")
+
+    def test_subagent_inner_git_repo_uses_its_own_toplevel(self):
+        outer = self.git_repo("outer", sensivel=("*",))
+        subprocess.run(["git", "init", "-q", str(outer / "sub")], check=True, timeout=20)
+        self.assert_allow(edit(outer / "sub" / "x.ts", **SUB))
+
+    def test_subagent_other_path_allowed_in_git_repo(self):
+        root = self.git_repo()
+        self.assert_allow(edit(root / "src/other/x.ts", **SUB))
+
+
 if __name__ == "__main__":
     unittest.main()
