@@ -3,19 +3,51 @@
 # Nega: (1) processo que se solta da sessão (nohup, setsid, disown, screen -d, tmux new, & solto
 # sem wait no fim); (2) servidor ou watch (dev, preview, --watch, tail -f...) sem `timeout` de até
 # 60 min na frente. Só avisa: memória disponível abaixo de 2 GB antes de comando pesado.
-# Texto entre aspas e corpo de heredoc são ignorados, para não pegar mensagem de commit.
+# Texto entre aspas e corpo de heredoc são ignorados, para não pegar mensagem de commit; só o
+# argumento de `-c` de um shell em posição de comando (bash, sh, zsh, com caminho e flags) é conferido.
 teto=3600
 entrada=$(cat)
 cmd=$(printf '%s' "$entrada" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [ -n "$cmd" ] || exit 0
 
-# Tira corpo de heredoc e texto entre aspas.
-limpo=$(printf '%s\n' "$cmd" | awk '
+# Tira corpo de heredoc.
+semhd=$(printf '%s\n' "$cmd" | awk '
   fim != "" { if ($0 ~ "^[[:space:]]*" fim "[[:space:]]*$") fim = ""; next }
   { print }
   match($0, /<<-?[[:space:]]*["\x27]?[A-Za-z_][A-Za-z0-9_]*/) {
     fim = substr($0, RSTART, RLENGTH); gsub(/<<-?[[:space:]]*["\x27]?/, "", fim)
-  }' | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
+  }')
+# Texto entre aspas some.
+limpo=$(printf '%s\n' "$semhd" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
+# Argumento de `-c` de um shell em posição de comando (um nível) vira comando próprio, conferido à parte.
+# Aspas viram marcadores \001N\001, então shell citado em texto não conta.
+interno=$(printf '%s\n' "$semhd" | awk '
+  { txt = txt $0 "\n" }
+  END {
+    L = length(txt); n = 0
+    for (i = 1; i <= L; i++) {
+      c = substr(txt, i, 1)
+      if (c == "\\") { fora = fora c substr(txt, i + 1, 1); i++; continue }
+      if (c == "\x27" || c == "\"") {
+        for (j = i + 1; j <= L; j++) {
+          d = substr(txt, j, 1)
+          if (c == "\"" && d == "\\") { j++; continue }
+          if (d == c) break
+        }
+        q[++n] = substr(txt, i + 1, j - i - 1); fora = fora "\001" n "\001"; i = j; continue
+      }
+      fora = fora c
+    }
+    esp = "[[:space:]]"
+    re = "(^|[;&|(`\n])" esp "*"
+    re = re "((([^[:space:];&|()]*/)?env|exec|command|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|timeout" esp "+[^[:space:]]+)" esp "+)*"
+    re = re "([^[:space:];&|()]*/)?(ba|z)?sh(" esp "+-[A-Za-z]+)*" esp "+-[A-Za-z]*c" esp "+\001[0-9]+\001"
+    while (match(fora, re)) {
+      m = substr(fora, RSTART, RLENGTH); sub(/\001$/, "", m); sub(/.*\001/, "", m)
+      print q[m]; fora = substr(fora, RSTART + RLENGTH)
+    }
+  }')
+[ -z "$interno" ] || limpo+=$'\n'"$interno"
 
 nega() {
   jq -n --arg r "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'

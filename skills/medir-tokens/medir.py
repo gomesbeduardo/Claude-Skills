@@ -17,7 +17,8 @@ import argparse, collections, datetime as dt, glob, json, os, statistics, sys
 RAIZ = os.path.expanduser("~/.claude/projects")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(AQUI, "base.json")
-TETO = 350_000
+TETO = 300_000
+TETO_BASE = 350_000  # teto vigente quando base.json foi medida
 # Agente renomeado (29/10): os registros antigos contam sob o nome novo.
 NOME_NOVO = {"reviewer-opus": "code-reviewer"}
 
@@ -147,7 +148,7 @@ def relatorio(r, base):
           f"- Chamadas: {cmp(r['principal']['chamadas'], bp.get('chamadas'))}",
           f"- Contexto médio por chamada: {cmp(r['principal']['ctx_medio_k'], bp.get('ctx_medio_k'))} mil (meta: bem abaixo da base)",
           f"- Contexto p90 / máximo: {r['principal']['ctx_p90_k']} / {r['principal']['ctx_max_k']} mil",
-          f"- Chamadas acima do teto de 350 mil: {cmp(r['principal']['pct_acima_teto'], bp.get('pct_acima_teto'))}% (meta: perto de 0)",
+          f"- Chamadas acima do teto de 300 mil: {cmp(r['principal']['pct_acima_teto'], bp.get('pct_acima_teto'))}% (base medida com teto de {TETO_BASE // 1000} mil; meta: perto de 0)",
           "", "## Cortes de 19/10", "",
           f"- `advisor` (Fable) chamado: {cmp(r['chamadas'].get('advisor', 0), bc.get('advisor'))} vezes (meta: uma por entrega, antes do primeiro worker; zero no spec-writer e no code-reviewer)",
           f"- `SendMessage`: {cmp(r['chamadas'].get('SendMessage', 0), bc.get('SendMessage'))} (meta: só dúvida de subagente e pedido de parada)",

@@ -73,7 +73,9 @@ base, o foco sugerido na linha `revisor-seguranca:` do relatório da `pr-reviewe
 projeto. Achado crítico, alto ou médio volta ao `worker`, com um teste por achado, e você confere
 pelo diff; não há nova rodada do revisor. Baixo vira recomendação no corpo. O veredito entra na
 seção `## Revisão`, numa linha própria:
-`- Segurança: **aprovado | achados corrigidos | dispensado (PR sem código)**`.
+`- Segurança: **sem achados | aprovado com ajustes | dispensado (PR sem código)**`. Em PR/MR com
+código, o hook `pr-revisao.py` só aceita **sem achados** ou **aprovado com ajustes** (todos os
+crítico, alto e médio corrigidos); **bloqueado** só em rascunho (`--draft`).
 
 ### 6. Corpo no padrão de empresa
 
@@ -93,7 +95,7 @@ Conventional Commits. Seções, nesta ordem:
 - `## Revisão`: a linha `- PR reviewer (Fable): **<veredito>**` (ou `(Opus)`) com **um** valor (aprovado,
   aprovado com ajustes, bloqueado, dispensado), os achados numa tabela (gravidade, eixo,
   `arquivo:linha`, problema, o que foi feito) e as recomendações (baixos). Logo abaixo, a linha
-  `- Segurança: **<aprovado | achados corrigidos | dispensado (PR sem código)>**`.
+  `- Segurança: **<sem achados | aprovado com ajustes | dispensado (PR sem código)>**`.
 - `## Checklist`: spec conferida item a item, testes novos, portões verdes, design system, docs.
 
 Termina com "Desenvolvido com apoio do Claude Code." Grave o corpo num arquivo.

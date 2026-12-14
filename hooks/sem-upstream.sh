@@ -15,6 +15,7 @@ cmd=$(printf '%s' "$entrada" | jq -r '.tool_input.command // empty' 2>/dev/null)
 cwd=$(printf '%s' "$entrada" | jq -r '.cwd // empty' 2>/dev/null)
 [ -d "$cwd" ] || cwd=$PWD
 baixo=$(printf '%s' "$cmd" | tr '[:upper:]' '[:lower:]')
+case "$baixo" in *git*|*gh*) ;; *) exit 0 ;; esac
 
 nega() {
   jq -n --arg r "Trava do original: $1 O trabalho só muda no seu repositório (origin). Nada vai para o repositório original." \
@@ -41,7 +42,7 @@ cita_bloqueado() {
   return 1
 }
 
-ini='(^|[;&|(`[:space:]])'
+ini='(^|[;&|(`/[:space:]])'
 
 # (1) git push
 if printf '%s' "$baixo" | grep -Eq "${ini}git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push([[:space:]]|$)"; then
