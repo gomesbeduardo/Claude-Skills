@@ -412,3 +412,7 @@ class PrRevisaoCorpoDeArquivoTest(PortaoSemRedeMixin, unittest.TestCase):
 
     def test_60_env_sem_chdir_passa(self):
         self.assert_allow(f"env FOO=1 {self.MR} --description-file corpo.md")
+
+    def test_61_env_C_com_atribuicao_da_marca_nega(self):
+        Path(self.cwd, "sub").mkdir(exist_ok=True)
+        self.assert_deny(f"env -C sub PR_REVISAO_ENV_CHDIR= {self.MR} --description-file corpo.md", "env -C")

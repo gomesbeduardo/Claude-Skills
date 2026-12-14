@@ -566,7 +566,8 @@ def desembrulha(argv, env):
                     argv = argv[1:]
                 elif re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", a):
                     k, v = a.split("=", 1)
-                    env[k] = v
+                    if k != CHDIR:  # a marca do `env -C` não se apaga por atribuição
+                        env[k] = v
                     argv = argv[1:]
                 else:
                     break
