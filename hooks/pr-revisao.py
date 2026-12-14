@@ -270,6 +270,8 @@ def opcoes(args, com_valor):
         if a.startswith("--") and "=" in a:
             n, v = a.split("=", 1)
             flags.setdefault(n, []).append(v)
+        elif re.fullmatch(r"-[A-Za-z]=.*", a, re.S) and a[:2] in com_valor:
+            flags.setdefault(a[:2], []).append(a[3:])  # pflag: -X=valor é o valor sem o "="
         elif a in com_valor:
             flags.setdefault(a, []).append(args[i + 1] if i + 1 < len(args) else None)
             i += 1
@@ -731,6 +733,9 @@ def le(caminho):
     return texto
 
 
+MSG_GLOB = "Caminho do corpo do PR/MR com `*`, `?`, `[`, `]`, `{` ou `}`: o shell pode trocar pelo nome de outro arquivo. Use o nome literal."
+
+
 def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
     arqs, corpos = valores(flags, *nomes_arquivo), valores(flags, *nomes_corpo)
     if len(arqs) + len(corpos) > 1:
@@ -740,12 +745,16 @@ def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
             nega("Corpo do PR/MR pela entrada padrão não pode ser conferido. Grave o corpo num arquivo e passe o caminho.")
         if nao_literal(p):
             nega(f"Caminho do corpo com variável que o portão não resolve (`{p}`). Use o caminho literal.")
+        if re.search(r"[*?\[\]{}]", p):
+            nega(MSG_GLOB)
         if p.startswith("~"):
             nega("Caminho do corpo do PR/MR começando com `~`: o portão não sabe se o shell expande. Use caminho relativo à pasta do repo ou absoluto.")
         return le(os.path.join(cwd, p))
     for v in corpos:
         m = re.fullmatch(r"\s*\$\(\s*(?:cat\s+|<\s*)([^\s$`()]+)\s*\)\s*", v or "")
         if m:
+            if re.search(r"[*?\[\]{}]", m.group(1)):
+                nega(MSG_GLOB)
             return le(os.path.join(cwd, os.path.expanduser(m.group(1))))
         if nao_literal(v):
             nega("Corpo do PR/MR com expansão que o portão não confere (variável ou `$(...)` que não é `$(cat arquivo)`). Grave o corpo num arquivo e use o caminho literal.")
@@ -785,7 +794,7 @@ def checa_corpo(corpo, rascunho):
         nega("O revisor final bloqueou este trabalho. Corrija os achados e revise de novo, ou abra como rascunho (--draft) deixando claro que está bloqueado.")
     if veredito != "dispensado":
         sem_comentario = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S)
-        seg = re.search(r"^\s*-\s*Segurança:\s*\*\*([^*\n]+)\*\*", sem_comentario, re.M | re.I)
+        seg = re.search(r"^[ \t]*-[ \t]*Segurança:[ \t]*\*\*([^*\n]+)\*\*", sem_comentario, re.M | re.I)
         if not seg:
             nega("Falta a linha `- Segurança: **...**` (veredito do revisor-seguranca) na seção de revisão do PR/MR.")
         valor = seg.group(1).strip().lower()
@@ -796,7 +805,7 @@ def checa_corpo(corpo, rascunho):
 
 
 def checa_atribuicao_corpo(corpo):
-    if re.search(r"^[\s>*+-]*Claude-Session:|claude\.ai/code/session|Generated with \[?Claude Code", corpo, re.I | re.M):
+    if re.search(r"^[ \t>*+-]*Claude-Session:|claude\.ai/code/session|Generated with \[?Claude Code", corpo, re.I | re.M):
         nega("O corpo do PR/MR tem a atribuição padrão do Claude Code (Claude-Session, link de sessão ou \"Generated with\"). Tire essas linhas.")
     linhas = corpo.rstrip().splitlines()
     if not linhas or linhas[-1].strip() != RODAPE_PR:

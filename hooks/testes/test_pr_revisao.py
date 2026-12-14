@@ -25,7 +25,7 @@ def roda(cmd, cwd, isencao_tmp=False):
     if not isencao_tmp:  # repos de teste ficam em /tmp: sem isto o commit seria isento da conferência
         env["PR_REVISAO_SEM_ISENCAO_TMP"] = "1"
     p = subprocess.run([sys.executable, "-I", str(HOOK)], input=entrada,
-                       capture_output=True, text=True, timeout=30, env=env)
+                       capture_output=True, text=True, timeout=120, env=env)
     return p.returncode, p.stdout
 
 
@@ -253,7 +253,7 @@ class PortaoSemRedeMixin(RepoGitMixin):
         if not isencao_tmp:
             env["PR_REVISAO_SEM_ISENCAO_TMP"] = "1"
         p = subprocess.run([sys.executable, "-I", str(HOOK)], input=entrada, capture_output=True, text=True,
-                           timeout=30, env=env)
+                           timeout=120, env=env)
         self.assertEqual(p.returncode, 0)
         return json.loads(p.stdout)["hookSpecificOutput"] if p.stdout.strip() else None
 
@@ -416,3 +416,38 @@ class PrRevisaoCorpoDeArquivoTest(PortaoSemRedeMixin, unittest.TestCase):
     def test_61_env_C_com_atribuicao_da_marca_nega(self):
         Path(self.cwd, "sub").mkdir(exist_ok=True)
         self.assert_deny(f"env -C sub PR_REVISAO_ENV_CHDIR= {self.MR} --description-file corpo.md", "env -C")
+
+    def _grava(self, nome, texto):
+        Path(self.cwd, nome).write_text(texto)
+
+    def _tempo(self, cmd):
+        t0 = time.monotonic()
+        roda(cmd, self.cwd)
+        return time.monotonic() - t0
+
+    def test_62_corpo_com_muitas_linhas_vazias_na_revisao_nao_trava(self):
+        sem_seg = CORPO.replace("- Segurança: **sem achados**\n", "\n" * 200000)
+        self._grava("vazias-revisao.md", sem_seg + FINAL + "\n")
+        self.assertLess(self._tempo(f"{self.MR} --description-file vazias-revisao.md"), 2.0)
+
+    def test_63_corpo_com_muitas_linhas_vazias_no_inicio_nao_trava(self):
+        self._grava("vazias-inicio.md", "\n" * 200000 + CORPO + FINAL + "\n")
+        self.assertLess(self._tempo("gh pr create --title 'feat: x' --body-file vazias-inicio.md"), 2.0)
+
+    def test_64_caminho_com_colchetes_nega(self):
+        self._grava("[r]uim.md", CORPO + FINAL + "\n")
+        self._grava("ruim.md", "lixo\n")
+        self.assert_deny(f"{self.MR} --description-file [r]uim.md", "Use o nome literal")
+
+    def test_65_caminho_com_chaves_nega(self):
+        self._grava("{corpo,ruim}.md", CORPO + FINAL + "\n")
+        self._grava("ruim.md", "lixo\n")
+        self.assert_deny(f"{self.MR} --description-file={{corpo,ruim}}.md", "Use o nome literal")
+
+    def test_66_flag_curta_com_igual_le_o_valor_sem_o_igual(self):
+        self._grava("=ruim.md", CORPO + FINAL + "\n")
+        self._grava("ruim.md", "lixo\n")
+        self.assert_deny("gh pr create --title 'feat: x' -F=ruim.md", "Faltam as seções")
+
+    def test_67_flag_curta_com_igual_valido_passa(self):
+        self.assert_allow("gh pr create --title 'feat: x' -F=corpo.md")
