@@ -3,7 +3,10 @@
 #
 # A sessão principal (Opus) só edita CÓDIGO nos caminhos que o projeto declara em
 # `.claude/time-de-agentes.json` → "opusCodaDireto". Fora deles a edição é NEGADA e o motivo
-# manda delegar ao worker. Subagentes (worker, explorer…) passam sempre: é o trabalho deles.
+# manda delegar ao worker. Subagentes (worker, explorer…) editam, menos em área sensível:
+# `.env*`, lockfiles, package.json, `.github/`, `.gitlab*`, `migrations` e `auth` (estes dois só
+# fora de .md/.mdx/.txt/.rst; `author` passa) e os globs de "sensivel" na mesma config. O
+# `revisor-seguranca` não edita nada.
 #
 #   - Arquivo que não é código (.md, .json, .yml…)        → passa.
 #   - Arquivo fora de um projeto com a config              → passa (~/.claude, scratchpad…).
@@ -16,10 +19,67 @@
 # também atravessa `/` — `functions/*` cobre `functions/a/b.ts`.
 input=$(cat)
 
-# Dentro de um subagente o input traz agent_id.
-[ -n "$(jq -r '.agent_id // empty' <<<"$input")" ] && exit 0
+negar() { # $1 = motivo
+  jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
+  exit 0
+}
+
+casa() { # $1 = caminho relativo, $2 = padrão (sem * é literal; com * é glob em que * cruza /)
+  if [[ "$2" == *"*"* ]]; then
+    # shellcheck disable=SC2053
+    [[ "$1" == $2 ]]
+  else
+    [ "$1" = "$2" ]
+  fi
+}
+
+# Sobe a partir do arquivo até achar a config do projeto; deixa `dir` na raiz do repo (ou onde parou).
+acha_config() {
+  dir=$(dirname "$arquivo")
+  config=""
+  while [ "$dir" != "/" ] && [ -n "$dir" ]; do
+    if [ -f "$dir/.claude/time-de-agentes.json" ]; then config="$dir/.claude/time-de-agentes.json"; break; fi
+    [ -e "$dir/.git" ] && break   # raiz do repo sem config (.git é arquivo em git worktree)
+    dir=$(dirname "$dir")
+  done
+}
 
 arquivo=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")
+agente=$(jq -r '.agent_id // empty' <<<"$input")
+
+if [ -n "$agente" ]; then
+  [ "$(jq -r '.agent_type // empty' <<<"$input")" = revisor-seguranca ] && negar "O revisor-seguranca só lê: relate o achado, quem corrige é o worker."
+  [ -z "$arquivo" ] && exit 0
+  msg="Área sensível: subagente não edita $arquivo. Quem coda aqui é a sessão principal, com o ok do responsável (skill time-de-agentes § Área sensível)."
+  base=${arquivo##*/}
+  case "$base" in
+    .env|.env.*|package-lock.json|pnpm-lock.yaml|yarn.lock|bun.lock|bun.lockb|poetry.lock|uv.lock|Pipfile.lock|Cargo.lock|Gemfile.lock|composer.lock|go.sum|package.json) negar "$msg" ;;
+  esac
+  acha_config
+  # Regras de segmento e substring valem para o caminho dentro do projeto, não para o absoluto.
+  if [ -n "$config" ]; then raiz=$(dirname "$(dirname "$config")")
+  elif [ -e "$dir/.git" ]; then raiz=$dir
+  else raiz=""; fi
+  rel=${arquivo#"$raiz"/}
+  case "/$rel" in
+    */.github/*|*/.gitlab*) negar "$msg" ;;
+  esac
+  case "$base" in
+    *.md|*.mdx|*.txt|*.rst) ;;
+    *)
+      # "author", "authors", "authored", "authorship" não são auth; "authorization", "oauth" são.
+      sem_autor=$(sed -E 's/author(s|ed|ship)?([^a-z]|$)/_\2/g' <<<"${rel,,}")
+      [[ "${rel,,}" == *migrations* || "$sem_autor" == *auth* ]] && negar "$msg"
+      ;;
+  esac
+  if [ -n "$config" ]; then
+    while IFS= read -r padrao; do
+      [ -n "$padrao" ] && casa "$rel" "$padrao" && negar "$msg"
+    done < <(jq -r '.sensivel[]? // empty' "$config")
+  fi
+  exit 0
+fi
+
 [ -z "$arquivo" ] && exit 0
 
 case "$arquivo" in
@@ -27,14 +87,7 @@ case "$arquivo" in
   *) exit 0 ;;
 esac
 
-# Sobe a partir do arquivo até achar a config do projeto.
-dir=$(dirname "$arquivo")
-config=""
-while [ "$dir" != "/" ] && [ -n "$dir" ]; do
-  if [ -f "$dir/.claude/time-de-agentes.json" ]; then config="$dir/.claude/time-de-agentes.json"; break; fi
-  [ -d "$dir/.git" ] && break   # chegou na raiz do repo sem config
-  dir=$(dirname "$dir")
-done
+acha_config
 
 saida() { # $1 = allow|deny, $2 = texto
   if [ "$1" = deny ]; then
@@ -46,7 +99,7 @@ saida() { # $1 = allow|deny, $2 = texto
 }
 
 if [ -z "$config" ]; then
-  [ -d "$dir/.git" ] || exit 0   # não é projeto: scratchpad, ~/.claude etc.
+  [ -e "$dir/.git" ] || exit 0   # não é projeto: scratchpad, ~/.claude etc.
   saida allow "time-de-agentes: este projeto não tem .claude/time-de-agentes.json, então a trava não está ativa. Você (Opus, sessão principal) vai editar $arquivo: só faça direto se for área sensível; senão delegue ao worker. Configure a trava (skill time-de-agentes § Trava por projeto)."
 fi
 
@@ -55,12 +108,7 @@ rel=${arquivo#"$raiz"/}
 
 while IFS= read -r padrao; do
   [ -z "$padrao" ] && continue
-  if [[ "$padrao" == *"*"* ]]; then
-    # shellcheck disable=SC2053
-    [[ "$rel" == $padrao ]] && exit 0
-  else
-    [ "$rel" = "$padrao" ] && exit 0
-  fi
+  casa "$rel" "$padrao" && exit 0
 done < <(jq -r '.opusCodaDireto[]? // empty' "$config")
 
 saida deny "time-de-agentes: $rel não está em opusCodaDireto ($config). A sessão principal não coda fora das áreas sensíveis — mande esta fatia para o worker com o brief da skill (objetivo, arquivos, travas, pronto quando, devolva, commit) e revise o diff. Se o arquivo DEVE ser seu, o responsável acrescenta o caminho à config."
