@@ -80,6 +80,37 @@ class ExploreWatchTest(unittest.TestCase):
     def test_deny_task_variant(self):
         self.assert_deny(payload("How does the cache work?", tool="Task"))
 
+    def assert_deny_sensitive(self, stdin_text):
+        code, out = run(stdin_text)
+        self.assertEqual(code, 0)
+        data = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(data["permissionDecision"], "deny")
+        self.assertIn("área sensível", data["permissionDecisionReason"])
+
+    def test_allow_location_with_flow(self):
+        self.assert_allow(payload("Where is the checkout flow defined?"))
+
+    def test_allow_location_with_rules(self):
+        self.assert_allow(payload("Onde ficam as regras de lint?"))
+
+    def test_deny_flow_without_location(self):
+        self.assert_deny(payload("Qual o fluxo de checkout?"))
+
+    def test_deny_sensitive_autenticacao(self):
+        self.assert_deny_sensitive(payload("Lista os arquivos que tratam de autenticação"))
+
+    def test_deny_sensitive_secrets(self):
+        self.assert_deny_sensitive(payload("Find where secrets are loaded"))
+
+    def test_deny_sensitive_auth_word(self):
+        self.assert_deny_sensitive(payload("Onde fica o middleware de auth?"))
+
+    def test_allow_target_stripped_getauthtoken(self):
+        self.assert_allow(payload("Acha quem chama `getAuthToken`"))
+
+    def test_allow_authors_not_auth(self):
+        self.assert_allow(payload("List files touched by the authors of the release"))
+
     def test_pass_other_tool(self):
         self.assert_allow(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}))
 

@@ -86,6 +86,20 @@ class MedirTest(unittest.TestCase):
         self.assertEqual(mod.TETO, 300_000)
         self.assertNotIn("350 mil", MEDIR.read_text())
 
+    def test_relatorio_rotula_base_com_teto_350k(self):
+        spec = importlib.util.spec_from_file_location("medir", MEDIR)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        r = {"periodo": ("a", "b"), "projeto": "p", "total_M": 1,
+             "principal": {"chamadas": 1, "ctx_medio_k": 1, "ctx_p90_k": 1, "ctx_max_k": 1, "pct_acima_teto": 5},
+             "chamadas": {},
+             "workers": {"n": 0, "chamadas_mediana": 0, "chamadas_p90": 0, "chamadas_max": 0,
+                         "acima_40": 0, "leram_prd_plano": 0, "ctx_final_p90_k": 0},
+             "grupos": {}}
+        base = {"periodo": ("a", "b"), "projeto": "p", "principal": {"pct_acima_teto": 10}}
+        linha = [l for l in mod.relatorio(r, base).splitlines() if "acima do teto" in l][0]
+        self.assertIn("base medida com teto de 350 mil", linha)
+
 
 if __name__ == "__main__":
     unittest.main()
