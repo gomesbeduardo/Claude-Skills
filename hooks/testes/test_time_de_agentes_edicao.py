@@ -1,6 +1,7 @@
 import json
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -135,6 +136,42 @@ class TimeDeAgentesEdicaoTest(unittest.TestCase):
         for rel in ("src/authors/list.ts", "AUTHORS", "src/authored_by.ts"):
             with self.subTest(rel=rel):
                 self.sub_allow(rel)
+
+    def test_subagent_sensivel_path_is_normalized(self):
+        self.config({"opusCodaDireto": [], "sensivel": ["src/billing/*"]})
+        (self.repo / "src" / "billing").mkdir(parents=True)
+        (self.repo / "link").symlink_to(self.repo / "src" / "billing")
+        for raw in ("src/x/../billing/a.ts", "src//billing/a.ts", "src/./billing/a.ts", "link/a.ts"):
+            with self.subTest(raw=raw):
+                self.assert_deny(edit(f"{self.repo}/{raw}", **SUB), "Área sensível: subagente não edita")
+
+    def test_subagent_auth_dotdot_denied(self):
+        self.sub_deny("src/x/../auth/a.ts")
+
+    def test_subagent_env_prefix_and_more_lockfiles_denied(self):
+        for rel in (".envrc", ".env-production", ".env_local", "npm-shrinkwrap.json", "deno.lock"):
+            with self.subTest(rel=rel):
+                self.sub_deny(rel)
+
+    def test_subagent_author_casings(self):
+        for rel in ("src/AuthorCard.tsx", "src/authorList.ts"):
+            with self.subTest(rel=rel):
+                self.sub_allow(rel)
+        for rel in ("src/AuthorizationService.ts", "src/AUTHORIZATION.py"):
+            with self.subTest(rel=rel):
+                self.sub_deny(rel)
+
+    def test_subagent_relative_path_uses_cwd_and_returns_fast(self):
+        t0 = time.monotonic()
+        self.assert_deny({"tool_name": "Edit", "tool_input": {"file_path": "src/auth/a.ts"},
+                          "cwd": str(self.repo), **SUB}, "Área sensível: subagente não edita")
+        self.assertLess(time.monotonic() - t0, 2)
+        # $TMPDIR (/tmp/claude-1000) não está dentro de repo git; o diretório abaixo não tem .git até "/".
+        nogit = self.tmp / "nogit"
+        nogit.mkdir()
+        t0 = time.monotonic()
+        run(HOOK, {"tool_name": "Edit", "tool_input": {"file_path": "src/x.ts"}, "cwd": str(nogit), **SUB})
+        self.assertLess(time.monotonic() - t0, 2)
 
 
 if __name__ == "__main__":

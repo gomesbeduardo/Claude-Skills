@@ -46,6 +46,11 @@ acha_config() {
 
 arquivo=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")
 agente=$(jq -r '.agent_id // empty' <<<"$input")
+# Normaliza (.., //, ./, symlinks) antes de qualquer regra; caminho relativo parte do cwd do payload.
+if [ -n "$arquivo" ]; then
+  [[ "$arquivo" == /* ]] || arquivo="$(jq -r '.cwd // empty' <<<"$input")/$arquivo"
+  arquivo=$(realpath -m -- "$arquivo")
+fi
 
 if [ -n "$agente" ]; then
   [ "$(jq -r '.agent_type // empty' <<<"$input")" = revisor-seguranca ] && negar "O revisor-seguranca só lê: relate o achado, quem corrige é o worker."
@@ -53,11 +58,11 @@ if [ -n "$agente" ]; then
   msg="Área sensível: subagente não edita $arquivo. Quem coda aqui é a sessão principal, com o ok do responsável (skill time-de-agentes § Área sensível)."
   base=${arquivo##*/}
   case "$base" in
-    .env|.env.*|package-lock.json|pnpm-lock.yaml|yarn.lock|bun.lock|bun.lockb|poetry.lock|uv.lock|Pipfile.lock|Cargo.lock|Gemfile.lock|composer.lock|go.sum|package.json) negar "$msg" ;;
+    .env*|package-lock.json|npm-shrinkwrap.json|deno.lock|pnpm-lock.yaml|yarn.lock|bun.lock|bun.lockb|poetry.lock|uv.lock|Pipfile.lock|Cargo.lock|Gemfile.lock|composer.lock|go.sum|package.json) negar "$msg" ;;
   esac
   acha_config
   # Regras de segmento e substring valem para o caminho dentro do projeto, não para o absoluto.
-  if [ -n "$config" ]; then raiz=$(dirname "$(dirname "$config")")
+  if [ -n "$config" ]; then raiz=$(realpath -m -- "$(dirname "$(dirname "$config")")")
   elif [ -e "$dir/.git" ]; then raiz=$dir
   else raiz=""; fi
   rel=${arquivo#"$raiz"/}
@@ -67,8 +72,10 @@ if [ -n "$agente" ]; then
   case "$base" in
     *.md|*.mdx|*.txt|*.rst) ;;
     *)
-      # "author", "authors", "authored", "authorship" não são auth; "authorization", "oauth" são.
-      sem_autor=$(sed -E 's/author(s|ed|ship)?([^a-z]|$)/_\2/g' <<<"${rel,,}")
+      # "author", "authors", "authored", "authorship" não são auth (em minúsculas, Capitalizado ou
+      # MAIÚSCULAS, sobre o caminho original); "authorization", "oauth" são.
+      sem_autor=$(sed -E 's/author(s|ed|ship)?([^a-z]|$)/_\2/g; s/Author(s|ed|ship)?([^a-z]|$)/_\2/g; s/AUTHOR(S|ED|SHIP)?([^A-Z]|$)/_\2/g' <<<"$rel")
+      sem_autor=${sem_autor,,}
       [[ "${rel,,}" == *migrations* || "$sem_autor" == *auth* ]] && negar "$msg"
       ;;
   esac
