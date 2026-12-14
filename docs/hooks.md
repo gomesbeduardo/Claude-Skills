@@ -31,14 +31,6 @@ um está em `settings.json`, na chave `hooks`. Voltar ao [README](../README.md).
 | [`recursos-orfaos.sh`](../hooks/recursos-orfaos.sh) | Abertura de sessão | Encerra processos abertos por sessões do Claude que já morreram e lista sessões abertas há mais de 24 horas. Registro em `~/.cache/claude-lembrete/recursos.log`. |
 | [`versiona-claude.sh`](../hooks/versiona-claude.sh) | Fim do turno | Commit automático do que mudou nesta pasta e push em segundo plano, suspenso se o diff tiver cara de segredo. |
 
-## Específicos de um projeto ou desta máquina
-
-| Hook | Evento | O que faz |
-|---|---|---|
-| [`pad-sync.py`](../hooks/pad-sync.py) | Abertura de sessão | Só no projeto dash-asten: atualiza no Pad (o painel de entregas) a etapa que o GitLab já sabe. |
-| [`pad-em-dia.py`](../hooks/pad-em-dia.py) | Fim do turno | Só no dash-asten: cobra a atualização do Pad depois de commit, push, MR ou mudança de spec. |
-| `~/dev/portfolio/scripts/sync.py` e `lembrete.py` | Abertura e fim | Ficam no repositório do portfólio, fora daqui. Numa máquina sem essa pasta, apague as duas entradas do `settings.json`. |
-
 ## Ferramentas de apoio
 
 - [`hooks/pr-fluxo`](../hooks/pr-fluxo): registra se um repo usa PR/MR. `~/.claude/hooks/pr-fluxo com`

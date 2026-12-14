@@ -140,18 +140,6 @@
             "type": "command",
             "command": "$HOME/.claude/hooks/recursos-orfaos.sh",
             "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/pad-sync.py",
-            "timeout": 45,
-            "statusMessage": "Sincronizando o Pad com o GitLab"
-          },
-          {
-            "type": "command",
-            "command": "python3 -I $HOME/dev/portfolio/scripts/sync.py",
-            "timeout": 35,
-            "statusMessage": "Sincronizando o portfólio no Pad"
           }
         ]
       }
@@ -173,16 +161,6 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/versiona-claude.sh",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/pad-em-dia.py",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "python3 -I $HOME/dev/portfolio/scripts/lembrete.py",
             "timeout": 10
           }
         ]
@@ -269,8 +247,6 @@
       "git clone *",
       "git ls-remote *",
       "docker *",
-      "~/pad-teste/bin/pad *",
-      "/home/gomes/pad-teste/bin/pad *",
       "code",
       "code *",
       "xdg-open *",
