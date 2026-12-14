@@ -2,6 +2,7 @@
 name: forja
 description: Executa operações na forja (GitHub com gh, GitLab com glab) a partir de conteúdo já pronto - criar, editar, comentar e fechar issue; abrir PR/MR com o corpo que o brief entrega; pôr e tirar rótulo; ler status e log de CI. Não escreve o texto (redator ou sessão principal), não faz merge, não aprova MR e nunca põe o rótulo revisado-por-humano. Sonnet
 model: sonnet
+maxTurns: 30
 effort: low
 disallowedTools: [Edit, NotebookEdit, Agent]
 skills: [forja]

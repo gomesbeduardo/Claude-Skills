@@ -2,6 +2,7 @@
 name: redator
 description: Escreve e edita texto que não é código, a partir de decisões já tomadas - doc do projeto (README, docs/), aplicar na spec uma resposta que o responsável já deu, enxugar arquivo de estado ou handoff, converter prancha aprovada em Markdown, rascunhar corpo de issue ou de PR/MR. Não cria regra de negócio, cálculo nem modelo de dados (isso é do spec-writer), não escreve código (worker) e não publica nada na forja (forja). Sonnet
 model: sonnet
+maxTurns: 40
 effort: medium
 disallowedTools: [NotebookEdit, Agent]
 skills: [stop-slop]

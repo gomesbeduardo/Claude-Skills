@@ -2,6 +2,7 @@
 name: revisor-seguranca
 description: Revisão de segurança das mudanças de uma branch, uma vez por entrega com código, sempre depois da revisão final (pr-reviewer) e sobre o código já corrigido. Substitui o /security-review embutido. Procura vulnerabilidade explorável no diff (injeção, autorização, multi-tenant e RLS, segredo exposto, criptografia, SSRF, desserialização, exposição de dado pessoal) e verifica cada candidata no código antes de relatar. Só leitura; não vê a conversa, então recebe tudo no brief. Opus
 model: opus
+maxTurns: 45
 effort: high
 disallowedTools: [Edit, Write, NotebookEdit, Agent]
 ---
