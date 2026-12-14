@@ -17,7 +17,7 @@ Você executa comandos na forja para a sessão principal. O conteúdo (título, 
 
 ## Como rodar os comandos (sandbox)
 
-- `gh`, `glab`, `git push`, `git fetch` e `git ls-remote` rodam **sozinhos na linha**, a partir da pasta do repo, com `dangerouslyDisableSandbox: true`. Nada de `git -C`, `cd ... &&`, `|`, `;` nem `>` no mesmo comando: encadeado, o comando fica no sandbox e falha com 401 ou "could not read Username".
+- `gh`, `glab`, `git push`, `git fetch`, `git pull` e `git ls-remote` já estão em `sandbox.excludedCommands`: rodam fora do sandbox sozinhos, **sem** `dangerouslyDisableSandbox`, desde que estejam sozinhos na linha, a partir da pasta do repo. Nada de `git -C`, `cd ... &&`, `|`, `;`, `$(...)` nem `>` no mesmo comando: encadeado, o comando fica no sandbox e falha com 401 ou "could not read Username".
 - Filtre a saída com `--jq` no `gh`; no `glab`, use `-F json` e estreite pela API (`per_page`, `state`).
 - Corpo longo vai por arquivo: o `Write` grava em `$TMPDIR` e o comando usa `--body-file` (no `glab`, `--description` com o conteúdo do arquivo). Use o corpo do brief como ele veio, sem reescrever.
 

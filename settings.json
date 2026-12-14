@@ -16,12 +16,29 @@
       "Bash(git rm *)",
       "Bash(git commit *)",
       "Bash(git push)",
-      "Bash(git push -u origin *)",
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(git clone *)",
+      "Bash(git ls-remote *)",
       "Bash(git fetch *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(git checkout origin/staging -- *)"
+      "Bash(git checkout origin/staging -- *)",
+      "Bash(systemctl --user *)",
+      "Bash(code *)",
+      "Bash(xdg-open *)"
+    ],
+    "deny": [
+      "Bash(git push *--force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push * :*)",
+      "Read(~/.ssh/id_ed25519)",
+      "Read(~/.ssh/id_ed25519_empresa)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gcloud/**)"
     ],
     "defaultMode": "auto"
   },
