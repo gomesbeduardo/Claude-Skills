@@ -18,9 +18,15 @@ só a main é protegida: push e merge só de mantenedores).
   prazo do merge→ a conferência do merge decide em PRAZO_MERGE (45 s, só a constante vale, nunca o
                   ambiente do comando); passou disso, nega (o hook que estoura os 60 s libera o comando).
   ajuda         → `--help`/`-h` em `pr|mr create|merge` só imprime a ajuda e não é conferido.
-  atribuição    → corpo de PR/MR sem Claude-Session, link de sessão nem "Generated with", terminando
-                  em "Desenvolvido com apoio do Claude Code."; `git commit` com mensagem legível só
-                  com o trailer exato `Co-Authored-By: Claude <noreply@anthropic.com>`, sem Claude-Session.
+  atribuição    → corpo de PR/MR sem linha `Claude-Session:`, link de sessão nem "Generated with
+                  [Claude Code", terminando em "Desenvolvido com apoio do Claude Code."; `git commit`
+                  (-m, -F -, --trailer) cuja última linha é o trailer exato `Co-Authored-By: Claude
+                  <noreply@anthropic.com>` (co-autor Claude = e-mail noreply@anthropic.com), sem
+                  Claude-Session. Commit em cwd sob /tmp, /var/tmp ou $TMPDIR do hook é isento; a
+                  variável PR_REVISAO_SEM_ISENCAO_TMP=1 no ambiente do hook (não do comando) desliga
+                  a isenção e existe para os testes.
+  segurança (v) → valor entre ** **: `sem achados` ou `aprovado com ajustes`; `bloqueado` só em
+                  rascunho. Linha dentro de comentário HTML não conta.
   rótulo        → o Claude nunca põe nem cria o rótulo (tirar pode). Aprovação (`glab mr
                   approve`, `gh pr review --approve`) é do responsável.
   API/curl      → merge, aprovação, rótulo, escrita de ref/arquivo/commit e proteção de branch
@@ -733,14 +739,20 @@ def checa_corpo(corpo, rascunho):
     veredito = v.group(1).lower()
     if veredito == "bloqueado" and not rascunho:
         nega("O revisor final bloqueou este trabalho. Corrija os achados e revise de novo, ou abra como rascunho (--draft) deixando claro que está bloqueado.")
-    if veredito != "dispensado" and not re.search(r"^\s*-\s*Segurança:\s*\*\*[^*\n]+\*\*", m.group(1), re.M | re.I):
-        nega("Falta a linha `- Segurança: **...**` (veredito do revisor-seguranca) na seção de revisão do PR/MR.")
+    if veredito != "dispensado":
+        sem_comentario = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S)
+        seg = re.search(r"^\s*-\s*Segurança:\s*\*\*([^*\n]+)\*\*", sem_comentario, re.M | re.I)
+        if not seg:
+            nega("Falta a linha `- Segurança: **...**` (veredito do revisor-seguranca) na seção de revisão do PR/MR.")
+        valor = seg.group(1).strip().lower()
+        if valor not in ("sem achados", "aprovado com ajustes") and not (valor == "bloqueado" and rascunho):
+            nega("Valor de Segurança fora do conjunto: use **sem achados** ou **aprovado com ajustes** (**bloqueado** só em rascunho, --draft).")
     checa_atribuicao_corpo(corpo)
     return veredito
 
 
 def checa_atribuicao_corpo(corpo):
-    if re.search(r"Claude-Session|claude\.ai/code/session|Generated with", corpo, re.I):
+    if re.search(r"^[\s>*+-]*Claude-Session:|claude\.ai/code/session|Generated with \[?Claude Code", corpo, re.I | re.M):
         nega("O corpo do PR/MR tem a atribuição padrão do Claude Code (Claude-Session, link de sessão ou \"Generated with\"). Tire essas linhas.")
     linhas = corpo.rstrip().splitlines()
     if not linhas or linhas[-1].strip() != RODAPE_PR:
@@ -1146,13 +1158,24 @@ def checa_git(argv, ctx, prof=0):
     elif sub == "push":
         checa_push(resto, cwd, ctx)
     elif sub == "commit":
-        checa_commit(resto, ctx.get("stdin", ""))
+        checa_commit(resto, ctx.get("stdin", ""), ctx["cwd"])
 
 
-def checa_commit(resto, stdin):
+def em_repo_temporario(cwd):
+    """Isenção de repo temporário; só o ambiente do hook conta (nunca o do comando)."""
+    if os.environ.get("PR_REVISAO_SEM_ISENCAO_TMP"):
+        return False
+    raizes = ["/tmp", "/var/tmp"] + ([os.environ["TMPDIR"]] if os.environ.get("TMPDIR") else [])
+    real = os.path.realpath(cwd)
+    return any(real == r or real.startswith(r.rstrip("/") + "/") for r in map(os.path.realpath, raizes))
+
+
+def checa_commit(resto, stdin, cwd):
     """Só confere mensagem legível no comando (-m, ou -F - com heredoc); o resto passa."""
+    if em_repo_temporario(cwd):
+        return
     flags, _ = opcoes(resto, {"-m", "--message", "-F", "--file", "-C", "-c", "--reuse-message", "--reedit-message",
-                              "--fixup", "--squash", "--author", "--date", "-t", "--template", "--cleanup"})
+                              "--fixup", "--squash", "--author", "--date", "-t", "--template", "--cleanup", "--trailer"})
     if tem(flags, "-C", "-c", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--no-edit"):
         return
     partes = [v for v in valores(flags, "-m", "--message") if not nao_literal(v)]
@@ -1161,13 +1184,15 @@ def checa_commit(resto, stdin):
         partes.append(stdin)
     elif arqs or not partes:
         return
-    msg = "\n".join(partes)
-    if "Claude-Session:" in msg:
+    msg = "\n".join(partes + valores(flags, "--trailer"))  # o git põe os --trailer no fim da mensagem
+    if re.search(r"Claude-Session:", msg, re.I):
         nega("A mensagem do commit tem `Claude-Session:`. O commit termina só com `" + TRAILER + "`.")
-    linhas = [l.strip() for l in msg.splitlines()]
-    if any(re.match(r"co-authored-by:.*claude", l, re.I) and l != TRAILER for l in linhas):
+    if re.search(r"Generated with \[?Claude Code", msg, re.I):
+        nega("A mensagem do commit tem a atribuição \"Generated with Claude Code\". O commit termina só com `" + TRAILER + "`.")
+    linhas = [l.strip() for l in msg.splitlines() if l.strip()]
+    if any(re.match(r"co-authored-by:.*<noreply@anthropic\.com>", l, re.I) and l != TRAILER for l in linhas):
         nega("Trailer Co-Authored-By do Claude fora do padrão. Use exatamente `" + TRAILER + "`.")
-    if TRAILER not in linhas:
+    if not linhas or linhas[-1] != TRAILER:
         nega("A mensagem do commit precisa terminar com o trailer `" + TRAILER + "`.")
 
 

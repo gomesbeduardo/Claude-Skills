@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -18,10 +19,13 @@ SEM_SEGURANCA = CORPO.replace("- Segurança: **sem achados**\n", "")
 DISPENSADO = SEM_SEGURANCA.replace("**aprovado**", "**dispensado**")
 
 
-def roda(cmd, cwd):
+def roda(cmd, cwd, isencao_tmp=False):
     entrada = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd})
+    env = dict(os.environ)
+    if not isencao_tmp:  # repos de teste ficam em /tmp: sem isto o commit seria isento da conferência
+        env["PR_REVISAO_SEM_ISENCAO_TMP"] = "1"
     p = subprocess.run([sys.executable, "-I", str(HOOK)], input=entrada,
-                       capture_output=True, text=True, timeout=30)
+                       capture_output=True, text=True, timeout=30, env=env)
     return p.returncode, p.stdout
 
 
@@ -180,3 +184,47 @@ class PrRevisaoPrazoMergeTest(unittest.TestCase):
         with self.assertRaises(mod.Nega) as c:
             mod.checa_merge("gh", ["5"], None, self.CTX, False)
         self.assertIn("passou de 45 s sem resposta da forja", str(c.exception))
+
+
+class PrRevisaoAtribuicaoRefinadaTest(RepoGitMixin, unittest.TestCase):
+    def test_20_commit_com_flag_trailer(self):
+        self.assert_allow(f"git commit -m 'fix: x' --trailer '{TRAILER}'")
+        self.assert_allow(f"git commit -m 'fix: x' --trailer='{TRAILER}'")
+
+    def test_21_commit_generated_with(self):
+        self.assert_deny(f'git commit -m "fix: x" -m "{TRAILER}" '
+                         '-m "Generated with [Claude Code](https://claude.com/claude-code)"', "Generated with")
+
+    def test_22_commit_texto_depois_do_trailer(self):
+        self.assert_deny(f'git commit -m "fix: x" -m "{TRAILER}" -m "texto depois"', "Co-Authored-By")
+
+    def test_23_commit_coautor_jean_claude(self):
+        self.assert_allow('git commit -m "fix: x" -m "Co-authored-by: Jean-Claude <jc@example.com>" '
+                          f'-m "{TRAILER}"')
+
+    def test_24_commit_isencao_em_repo_temporario(self):
+        cmd = 'git commit -m "fix: x"'
+        code, out = roda(cmd, self.cwd, isencao_tmp=True)
+        self.assertEqual((code, out.strip()), (0, ""))
+        # variavel no ambiente do comando nao liga nem desliga a isencao
+        code, out = roda("PR_REVISAO_SEM_ISENCAO_TMP=1 " + cmd, self.cwd, isencao_tmp=True)
+        self.assertEqual((code, out.strip()), (0, ""))
+        self.assert_deny(cmd, "Co-Authored-By")
+
+    def test_25_corpo_generated_with_no_meio_do_texto(self):
+        self.assert_allow(self.pr(CORPO.replace("## Riscos\nx", "## Riscos\nTipos generated with openapi-typescript.")
+                                  + FINAL))
+        self.assert_allow(self.pr(CORPO.replace("## Riscos\nx", "## Riscos\nO hook nega a linha Claude-Session: no corpo.")
+                                  + FINAL))
+
+    def test_26_seguranca_dentro_de_comentario_html(self):
+        corpo = SEM_SEGURANCA.replace("**aprovado**\n", "**aprovado**\n<!--\n- Segurança: **sem achados**\n-->\n")
+        self.assert_deny(self.pr(corpo + FINAL), "Segurança")
+
+    def test_27_seguranca_conjunto_fechado(self):
+        def com(valor):
+            return CORPO.replace("**sem achados**", valor) + FINAL
+        self.assert_allow(self.pr(com("**aprovado com ajustes**")))
+        self.assert_deny(self.pr(com("**ok**")), "fora do conjunto")
+        self.assert_deny(self.pr(com("**bloqueado**")), "fora do conjunto")
+        self.assert_allow(self.pr(com("**bloqueado**")).replace("gh pr create", "gh pr create --draft"))
