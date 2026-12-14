@@ -1,7 +1,9 @@
+import importlib.util
 import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -10,8 +12,10 @@ FINAL = "Desenvolvido com apoio do Claude Code."
 TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
 CORPO = (
     "## Contexto\nx\n\n## O que mudou\nx\n\n## Como testar\nx\n\n## Riscos\nx\n\n"
-    "## Revisão\n- PR reviewer (Opus): **aprovado**\n\n"
+    "## Revisão\n- PR reviewer (Opus): **aprovado**\n- Segurança: **sem achados**\n\n"
 )
+SEM_SEGURANCA = CORPO.replace("- Segurança: **sem achados**\n", "")
+DISPENSADO = SEM_SEGURANCA.replace("**aprovado**", "**dispensado**")
 
 
 def roda(cmd, cwd):
@@ -21,7 +25,9 @@ def roda(cmd, cwd):
     return p.returncode, p.stdout
 
 
-class PrRevisaoAtribuicaoTest(unittest.TestCase):
+class RepoGitMixin:
+    """Repo git temporário e helpers de decisão, compartilhados pelas classes de teste."""
+
     @classmethod
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory()
@@ -50,6 +56,8 @@ class PrRevisaoAtribuicaoTest(unittest.TestCase):
     def pr(self, corpo):
         return f"gh pr create --title 'feat: x' --body '{corpo}'"
 
+
+class PrRevisaoAtribuicaoTest(RepoGitMixin, unittest.TestCase):
     # PR/MR
     def test_01_corpo_valido(self):
         self.assert_allow(self.pr(CORPO + FINAL))
@@ -94,3 +102,81 @@ class PrRevisaoAtribuicaoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrRevisaoSegurancaEAjudaTest(RepoGitMixin, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        g = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+        (Path(cls.cwd) / "a.txt").write_text("a")
+        subprocess.run(["git", "-C", cls.cwd, "add", "a.txt"], check=True)
+        subprocess.run(g[:1] + ["-C", cls.cwd] + g[1:] + ["commit", "-q", "-m", "a"], check=True)
+        subprocess.run(["git", "-C", cls.cwd, "update-ref", "refs/remotes/origin/feat", "HEAD"], check=True)
+        (Path(cls.cwd) / "nota.md").write_text("n")
+        subprocess.run(["git", "-C", cls.cwd, "add", "nota.md"], check=True)
+        subprocess.run(g[:1] + ["-C", cls.cwd] + g[1:] + ["commit", "-q", "-m", "n"], check=True)
+
+    def test_10_sem_linha_de_seguranca(self):
+        self.assert_deny(self.pr(SEM_SEGURANCA + FINAL), "Falta a linha `- Segurança: **...**`")
+
+    def test_11_com_linha_de_seguranca(self):
+        self.assert_allow(self.pr(CORPO + FINAL))
+
+    def test_12_dispensado_sem_codigo_nao_exige_seguranca(self):
+        self.assert_allow(f"gh pr create --base feat --title 'docs: x' --body '{DISPENSADO}{FINAL}'")
+
+    def test_13_ajuda_nao_e_pr_sem_corpo(self):
+        for cmd in ("glab mr create --help", "gh pr create --help", "gh pr create -h", "gh pr merge --help"):
+            with self.subTest(cmd=cmd):
+                self.assert_allow(cmd)
+
+
+def carrega_modulo():
+    spec = importlib.util.spec_from_file_location("pr_revisao_mod", HOOK)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class PrRevisaoPrazoMergeTest(unittest.TestCase):
+    CTX = {"cwd": "/", "env": {}}
+
+    def test_14_forja_lenta_nega_dentro_do_prazo(self):
+        mod = carrega_modulo()
+        mod.PRAZO_MERGE = 2
+        mod.roda = lambda *a, **k: time.sleep(3)  # bloqueia além do prazo e devolve None
+        t0 = time.monotonic()
+        with self.assertRaises(mod.Nega) as c:
+            mod.checa_merge("gh", ["5"], None, self.CTX, False)
+        self.assertLess(time.monotonic() - t0, 4)
+        self.assertIn("passou de 2 s sem resposta da forja", str(c.exception))
+
+    def test_15_forja_rapida_mantem_decisao(self):
+        mod = carrega_modulo()
+        info = json.dumps({"number": 5, "url": "https://github.com/acme/app/pull/5", "baseRefName": "main", "labels": []})
+
+        def forja(args, *a, **k):
+            return info if args[:3] == ["gh", "pr", "view"] else ""
+
+        mod.roda = forja
+        with self.assertRaises(mod.Nega) as c:
+            mod.checa_merge("gh", ["5"], None, self.CTX, False)
+        self.assertIn("Merge só depois da revisão humana", str(c.exception))
+        info_pessoal = info.replace("acme/app", "gomesbeduardo/claude-skills")
+        mod.roda = lambda args, *a, **k: info_pessoal
+        self.assertIsNone(mod.checa_merge("gh", ["5"], None, self.CTX, False))
+
+    def test_16_ambiente_do_comando_nao_muda_o_prazo(self):
+        mod = carrega_modulo()
+        mod.roda = lambda *a, **k: None
+        with self.assertRaises(mod.Nega):
+            mod.checa_merge("gh", ["5"], None, {"cwd": "/", "env": {"PRAZO_MERGE": "999"}}, False)
+        self.assertEqual(mod.PRAZO_MERGE, 45)
+
+    def test_17_prazo_global_esgotado_nega_em_vez_de_decidir_sem_dados(self):
+        mod = carrega_modulo()
+        mod.INICIO = time.monotonic() - mod.PRAZO  # o prazo global do portão já acabou: roda() devolve None
+        with self.assertRaises(mod.Nega) as c:
+            mod.checa_merge("gh", ["5"], None, self.CTX, False)
+        self.assertIn("passou de 45 s sem resposta da forja", str(c.exception))

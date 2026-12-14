@@ -13,6 +13,11 @@ só a main é protegida: push e merge só de mantenedores).
                   commit (no GitLab, também depois do último push, pela hora do servidor).
                   Merge automático de PR importante e `--admin` são negados. Exceção: os repos
                   pessoais de REPOS_PESSOAIS (GitHub) fazem merge sem o rótulo; `--admin` segue negado.
+  segurança     → corpo de PR/MR com código (veredito diferente de "dispensado") precisa da linha
+                  `- Segurança: **<veredito do revisor-seguranca>**` na seção Revisão.
+  prazo do merge→ a conferência do merge decide em PRAZO_MERGE (45 s, só a constante vale, nunca o
+                  ambiente do comando); passou disso, nega (o hook que estoura os 60 s libera o comando).
+  ajuda         → `--help`/`-h` em `pr|mr create|merge` só imprime a ajuda e não é conferido.
   atribuição    → corpo de PR/MR sem Claude-Session, link de sessão nem "Generated with", terminando
                   em "Desenvolvido com apoio do Claude Code."; `git commit` com mensagem legível só
                   com o trailer exato `Co-Authored-By: Claude <noreply@anthropic.com>`, sem Claude-Session.
@@ -76,6 +81,7 @@ PALAVRAS = {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", 
             "case", "esac", "in", "for", "select", "function", "coproc"}
 SEPARA = set(";&|()\n")
 TIMEOUT = 12
+PRAZO_MERGE = 45  # a conferência do merge decide em até isto; senão nega
 INICIO, PRAZO = time.monotonic(), 45  # abaixo dos 60 s do settings.json
 # Aliases e funções de push do oh-my-zsh (plugin git), expandidos para o git de verdade.
 OMZ = {
@@ -727,6 +733,8 @@ def checa_corpo(corpo, rascunho):
     veredito = v.group(1).lower()
     if veredito == "bloqueado" and not rascunho:
         nega("O revisor final bloqueou este trabalho. Corrija os achados e revise de novo, ou abra como rascunho (--draft) deixando claro que está bloqueado.")
+    if veredito != "dispensado" and not re.search(r"^\s*-\s*Segurança:\s*\*\*[^*\n]+\*\*", m.group(1), re.M | re.I):
+        nega("Falta a linha `- Segurança: **...**` (veredito do revisor-seguranca) na seção de revisão do PR/MR.")
     checa_atribuicao_corpo(corpo)
     return veredito
 
@@ -746,7 +754,7 @@ def checa_create(forja, args, ctx, repo=None):
                                  "-T", "--template", "-H", "--head", "-a", "--assignee", "-r", "--reviewer", "-m",
                                  "--milestone", "-p", "--project", "--recover"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no PR")
-        if tem(flags, "--web", "-w"):
+        if tem(flags, "--web", "-w", "--help", "-h"):
             return
         corpo = corpo_de(flags, ["-F", "--body-file"], ["-b", "--body"], cwd)
         rascunho = tem(flags, "--draft", "-d")
@@ -756,7 +764,7 @@ def checa_create(forja, args, ctx, repo=None):
                                  "-l", "--label", "-a", "--assignee", "--reviewer", "-m", "--milestone", "--target-project",
                                  "-H", "--head"})
         checa_rotulo_valores(valores(flags, "-l", "--label"), "Rótulo no MR")
-        if tem(flags, "--web", "-w"):
+        if tem(flags, "--web", "-w", "--help", "-h"):
             return
         corpo = corpo_de(flags, [], ["-d", "--description"], cwd)
         titulo = (valores(flags, "-t", "--title") or [""])[-1] or ""
@@ -799,13 +807,30 @@ def checa_merge(forja, args, repo, ctx, xargs):
     if os.environ.get("PAPERCLIP_RUN_ID") or os.environ.get("PAPERCLIP_AGENT_ID"):
         nega("Sessão de agente do Paperclip: merge nunca, nem de PR/MR só de doc. O merge é do responsável.")
     cwd, env = ctx["cwd"], ctx["env"]
+    # vale o prazo que acabar primeiro: o do merge ou o global do portão (que faz roda() devolver None)
+    limite = min(time.monotonic() + PRAZO_MERGE, INICIO + PRAZO - 1)
+    estourou = f"A conferência do merge passou de {PRAZO_MERGE} s sem resposta da forja. Tente de novo."
+
+    def forja_roda(args, cwd, env=None):
+        resta = limite - time.monotonic()
+        if resta <= 0:
+            nega(estourou)
+        saida = roda(args, cwd, timeout=min(TIMEOUT, resta), env=env)
+        if saida is None and time.monotonic() >= limite:
+            nega(estourou)
+        return saida
+
     if forja == "gh":
         flags, pos = opcoes(args, {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "--match-head-commit"})
+        if tem(flags, "--help", "-h"):
+            return
         auto = tem(flags, "--auto")
         if tem(flags, "--admin"):
             nega("`gh pr merge --admin` passa por cima da proteção de branch no servidor: só o responsável usa.")
     else:
         flags, pos = opcoes(args, {"-m", "--message", "--squash-message", "--sha"})
+        if tem(flags, "--help", "-h"):
+            return
         # No glab recente, --auto-merge vem ligado por padrão: só conta como direto com --auto-merge=false.
         auto = tem(flags, "--when-pipeline-succeeds") or not any(v == "false" for v in flags.get("--auto-merge", []))
     alvo = pos[0] if pos else None
@@ -816,8 +841,8 @@ def checa_merge(forja, args, repo, ctx, xargs):
     extra = ["-R", repo] if repo else []
     datas_push = []
     if forja == "gh":
-        out = roda(["gh", "pr", "view"] + ([alvo] if alvo else []) + extra + ["--json", "number,url,baseRefName,labels"], cwd, env=env)
-        out = out if out is not None else roda(["gh", "pr", "view"] + ([alvo] if alvo else []) + extra + ["--json", "number,url,baseRefName,labels"], cwd, env=env)  # rede instável: uma nova tentativa
+        out = forja_roda(["gh", "pr", "view"] + ([alvo] if alvo else []) + extra + ["--json", "number,url,baseRefName,labels"], cwd, env=env)
+        out = out if out is not None else forja_roda(["gh", "pr", "view"] + ([alvo] if alvo else []) + extra + ["--json", "number,url,baseRefName,labels"], cwd, env=env)  # rede instável: uma nova tentativa
         if out is None:
             nega(f"Não consegui ler o PR (`gh pr view {alvo or ''}`) para conferir a revisão humana. Merge bloqueado até dar para conferir.")
         info = json.loads(out)
@@ -826,33 +851,33 @@ def checa_merge(forja, args, repo, ctx, xargs):
         nwo = re.sub(r"^https://[^/]+/([^/]+/[^/]+)/pull/.*$", r"\1", info["url"])
         if nwo.lower() in REPOS_PESSOAIS:
             return  # repo pessoal: merge sem o rótulo humano (ver REPOS_PESSOAIS)
-        fs = roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
+        fs = forja_roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
                    ".[] | .filename, (.previous_filename // empty)"], cwd, env=env)
-        fs = fs if fs is not None else roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
+        fs = fs if fs is not None else forja_roda(["gh", "api", f"repos/{nwo}/pulls/{num}/files", "--paginate", "--jq",
                                              ".[] | .filename, (.previous_filename // empty)"], cwd, env=env)  # rede instável
         arqs = sorted(set((fs or "").split("\n")) - {""})
         cheio = fs is None or len(arqs) >= 3000
-        commits = roda(["gh", "api", f"repos/{nwo}/pulls/{num}/commits", "--paginate", "--jq", ".[].commit.committer.date"], cwd, env=env)
-        eventos = roda(["gh", "api", f"repos/{nwo}/issues/{num}/events", "--paginate", "--jq",
+        commits = forja_roda(["gh", "api", f"repos/{nwo}/pulls/{num}/commits", "--paginate", "--jq", ".[].commit.committer.date"], cwd, env=env)
+        eventos = forja_roda(["gh", "api", f"repos/{nwo}/issues/{num}/events", "--paginate", "--jq",
                         f'.[] | select(.event == "labeled" and .label.name == "{ROTULO}") | .created_at'], cwd, env=env)
         datas_commit = (commits or "").split()
         datas_rotulo = (eventos or "").split()
         versoes_ok = True
     else:
-        out = roda(["glab", "mr", "view"] + ([alvo] if alvo else []) + extra + ["-F", "json"], cwd, env=env)
-        out = out if out is not None else roda(["glab", "mr", "view"] + ([alvo] if alvo else []) + extra + ["-F", "json"], cwd, env=env)  # rede instável: uma nova tentativa
+        out = forja_roda(["glab", "mr", "view"] + ([alvo] if alvo else []) + extra + ["-F", "json"], cwd, env=env)
+        out = out if out is not None else forja_roda(["glab", "mr", "view"] + ([alvo] if alvo else []) + extra + ["-F", "json"], cwd, env=env)  # rede instável: uma nova tentativa
         if out is None:
             nega(f"Não consegui ler o MR (`glab mr view {alvo or ''}`) para conferir a revisão humana. Merge bloqueado até dar para conferir.")
         info = json.loads(out)
         num, base, pid = info["iid"], info["target_branch"], info["project_id"]
         rotulos = list(info.get("labels", []))
-        ch = jsons(roda(["glab", "api", f"projects/{pid}/merge_requests/{num}/changes"], cwd, env=env) or "")
+        ch = jsons(forja_roda(["glab", "api", f"projects/{pid}/merge_requests/{num}/changes"], cwd, env=env) or "")
         mudancas = ch[0].get("changes", []) if ch else []
         arqs = sorted({p for c in mudancas for p in (c.get("new_path"), c.get("old_path")) if p})
         cheio = not ch or bool(ch[0].get("overflow"))
-        commits = roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/commits"], cwd, env=env)
-        eventos = roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/resource_label_events"], cwd, env=env)
-        versoes = roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/versions"], cwd, env=env)
+        commits = forja_roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/commits"], cwd, env=env)
+        eventos = forja_roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/resource_label_events"], cwd, env=env)
+        versoes = forja_roda(["glab", "api", "--paginate", f"projects/{pid}/merge_requests/{num}/versions"], cwd, env=env)
         datas_commit = [c.get("committed_date") for c in jsons(commits) if c.get("committed_date")] if commits else []
         datas_rotulo = [e["created_at"] for e in jsons(eventos)
                         if e.get("action") == "add" and (e.get("label") or {}).get("name") == ROTULO] if eventos else []
