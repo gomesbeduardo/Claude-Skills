@@ -464,9 +464,6 @@ def tokens(texto):
 
 
 def expande(palavra, env):
-    if palavra.startswith("~"):
-        palavra = os.path.expanduser(palavra)
-
     def troca(m):
         nome = m.group(1) or m.group(2)
         return env[nome] if nome in env else m.group(0)
@@ -529,6 +526,9 @@ def separa(toks, docs):
     return cmds
 
 
+CHDIR = "PR_REVISAO_ENV_CHDIR"  # marca em `env`: um `env -C` abriu o comando
+
+
 def desembrulha(argv, env):
     """Abre wrappers. Devolve (argv, xargs, shell) — shell = (opções, args) quando é um shell."""
     xargs = False
@@ -557,7 +557,10 @@ def desembrulha(argv, env):
                     except ValueError:
                         nega("`env -S` com texto que o portão não lê.")
                     continue
-                if a in ("-u", "--unset", "-C", "--chdir"):
+                if a in ("-C", "--chdir") or a.startswith("--chdir=") or (a.startswith("-C") and len(a) > 2):
+                    env[CHDIR] = "1"  # despacha() nega se o comando for gh/glab
+                    argv = argv[2 if a in ("-C", "--chdir") else 1:]
+                elif a in ("-u", "--unset"):
                     argv = argv[2:]
                 elif a.startswith("-"):
                     argv = argv[1:]
@@ -736,7 +739,9 @@ def corpo_de(flags, nomes_arquivo, nomes_corpo, cwd):
             nega("Corpo do PR/MR pela entrada padrão não pode ser conferido. Grave o corpo num arquivo e passe o caminho.")
         if nao_literal(p):
             nega(f"Caminho do corpo com variável que o portão não resolve (`{p}`). Use o caminho literal.")
-        return le(os.path.join(cwd, os.path.expanduser(p)))
+        if p.startswith("~"):
+            nega("Caminho do corpo do PR/MR começando com `~`: o portão não sabe se o shell expande. Use caminho relativo à pasta do repo ou absoluto.")
+        return le(os.path.join(cwd, p))
     for v in corpos:
         m = re.fullmatch(r"\s*\$\(\s*(?:cat\s+|<\s*)([^\s$`()]+)\s*\)\s*", v or "")
         if m:
@@ -1271,10 +1276,10 @@ def despacha(argv, ctx, xargs, prof=0):
         argv, b = novo + args, "git"
     if b in ("cd", "pushd") and len(argv) > 1 and not nao_literal(argv[1]):
         ctx["cwd"] = os.path.normpath(os.path.join(ctx["cwd"], os.path.expanduser(argv[1])))
-    elif b == "gh":
-        checa_gh(argv, ctx, xargs)
-    elif b == "glab":
-        checa_glab(argv, ctx, xargs)
+    elif b in ("gh", "glab"):
+        if ctx["env"].pop(CHDIR, None):
+            nega("Comando de forja com `env -C`/`--chdir`: o portão confere o corpo e o repo pela pasta da sessão e não acompanha a troca de pasta. Rode da pasta do repo, sem `env -C`.")
+        (checa_gh if b == "gh" else checa_glab)(argv, ctx, xargs)
     elif b == "git":
         checa_git(argv, ctx, prof)
     elif b in ("curl", "wget", "http", "https"):

@@ -390,3 +390,25 @@ class PrRevisaoCorpoDeArquivoTest(PortaoSemRedeMixin, unittest.TestCase):
     def test_53_arquivo_grande_demais_nega(self):
         Path(self.cwd, "grande.md").write_text("x" * (1024 * 1024 + 1))
         self.assert_deny(f"{self.MR} --description-file grande.md", "grande demais")
+
+    def test_54_env_C_antes_do_glab_nega(self):
+        Path(self.cwd, "sub").mkdir(exist_ok=True)
+        self.assert_deny(f"env -C sub {self.MR} --description-file corpo.md", "env -C")
+
+    def test_55_env_chdir_igual_nega(self):
+        self.assert_deny(f"env --chdir=sub {self.MR} --description-file corpo.md", "env -C")
+
+    def test_56_env_C_colado_antes_do_gh_nega(self):
+        self.assert_deny("env -Csub gh pr create --title 'feat: x' --body-file corpo.md", "env -C")
+
+    def test_57_env_chdir_separado_antes_do_gh_nega(self):
+        self.assert_deny("env --chdir sub gh pr create --title 'feat: x' --body-file corpo.md", "env -C")
+
+    def test_58_caminho_com_til_entre_aspas_nega(self):
+        self.assert_deny(f"{self.MR} --description-file '~/corpo.md'", "começando com `~`")
+
+    def test_59_caminho_com_til_no_gh_nega(self):
+        self.assert_deny("gh pr create --title 'feat: x' --body-file ~/corpo.md", "começando com `~`")
+
+    def test_60_env_sem_chdir_passa(self):
+        self.assert_allow(f"env FOO=1 {self.MR} --description-file corpo.md")
