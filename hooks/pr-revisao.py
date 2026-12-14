@@ -13,6 +13,9 @@ só a main é protegida: push e merge só de mantenedores).
                   commit (no GitLab, também depois do último push, pela hora do servidor).
                   Merge automático de PR importante e `--admin` são negados. Exceção: os repos
                   pessoais de REPOS_PESSOAIS (GitHub) fazem merge sem o rótulo; `--admin` segue negado.
+  atribuição    → corpo de PR/MR sem Claude-Session, link de sessão nem "Generated with", terminando
+                  em "Desenvolvido com apoio do Claude Code."; `git commit` com mensagem legível só
+                  com o trailer exato `Co-Authored-By: Claude <noreply@anthropic.com>`, sem Claude-Session.
   rótulo        → o Claude nunca põe nem cria o rótulo (tirar pode). Aprovação (`glab mr
                   approve`, `gh pr review --approve`) é do responsável.
   API/curl      → merge, aprovação, rótulo, escrita de ref/arquivo/commit e proteção de branch
@@ -49,6 +52,8 @@ import time
 from datetime import datetime
 
 ROTULO = "revisado-por-humano"
+RODAPE_PR = "Desenvolvido com apoio do Claude Code."
+TRAILER = "Co-Authored-By: Claude <noreply@anthropic.com>"
 # Repos pessoais no GitHub em que o responsável dispensou o rótulo humano no merge (26/10/2026).
 # Só a regra de merge muda: corpo do PR, rótulo, aprovação, API e push seguem iguais.
 REPOS_PESSOAIS = {"gomesbeduardo/pop-macos", "gomesbeduardo/claude-skills",
@@ -616,7 +621,7 @@ def simples(texto, env, prof=0, todo=None, loc=None):
         if argv and argv[0] == "alias" and SENSIVEL.search(" ".join(argv[1:])):
             nega("Alias que roda gh/glab/git push esconde o comando do portão. Rode o comando completo.")
         if argv:
-            yield argv, xargs, cenv
+            yield argv, xargs, cenv, "\n".join(restaura(e) for e in cmd["entrada"])
 
 
 # ----------------------------------------------------------------------------- forjas
@@ -722,7 +727,16 @@ def checa_corpo(corpo, rascunho):
     veredito = v.group(1).lower()
     if veredito == "bloqueado" and not rascunho:
         nega("O revisor final bloqueou este trabalho. Corrija os achados e revise de novo, ou abra como rascunho (--draft) deixando claro que está bloqueado.")
+    checa_atribuicao_corpo(corpo)
     return veredito
+
+
+def checa_atribuicao_corpo(corpo):
+    if re.search(r"Claude-Session|claude\.ai/code/session|Generated with", corpo, re.I):
+        nega("O corpo do PR/MR tem a atribuição padrão do Claude Code (Claude-Session, link de sessão ou \"Generated with\"). Tire essas linhas.")
+    linhas = corpo.rstrip().splitlines()
+    if not linhas or linhas[-1].strip() != RODAPE_PR:
+        nega(f"O corpo do PR/MR termina com a linha `{RODAPE_PR}`. Ponha essa linha no fim.")
 
 
 def checa_create(forja, args, ctx, repo=None):
@@ -1102,10 +1116,34 @@ def checa_curl(argv):
 def checa_git(argv, ctx, prof=0):
     sub, resto, cwd = git_sub(argv, ctx)
     if sub == "!":
-        for a2, x2, _ in simples(restaura(" ".join([resto[0]] + [shlex.quote(r) for r in resto[1:]])), dict(ctx["env"]), 1):
-            despacha(a2, dict(ctx, cwd=cwd), x2, prof + 1)
+        for a2, x2, _, in2 in simples(restaura(" ".join([resto[0]] + [shlex.quote(r) for r in resto[1:]])), dict(ctx["env"]), 1):
+            despacha(a2, dict(ctx, cwd=cwd, stdin=in2), x2, prof + 1)
     elif sub == "push":
         checa_push(resto, cwd, ctx)
+    elif sub == "commit":
+        checa_commit(resto, ctx.get("stdin", ""))
+
+
+def checa_commit(resto, stdin):
+    """Só confere mensagem legível no comando (-m, ou -F - com heredoc); o resto passa."""
+    flags, _ = opcoes(resto, {"-m", "--message", "-F", "--file", "-C", "-c", "--reuse-message", "--reedit-message",
+                              "--fixup", "--squash", "--author", "--date", "-t", "--template", "--cleanup"})
+    if tem(flags, "-C", "-c", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--no-edit"):
+        return
+    partes = [v for v in valores(flags, "-m", "--message") if not nao_literal(v)]
+    arqs = valores(flags, "-F", "--file")
+    if arqs == ["-"]:
+        partes.append(stdin)
+    elif arqs or not partes:
+        return
+    msg = "\n".join(partes)
+    if "Claude-Session:" in msg:
+        nega("A mensagem do commit tem `Claude-Session:`. O commit termina só com `" + TRAILER + "`.")
+    linhas = [l.strip() for l in msg.splitlines()]
+    if any(re.match(r"co-authored-by:.*claude", l, re.I) and l != TRAILER for l in linhas):
+        nega("Trailer Co-Authored-By do Claude fora do padrão. Use exatamente `" + TRAILER + "`.")
+    if TRAILER not in linhas:
+        nega("A mensagem do commit precisa terminar com o trailer `" + TRAILER + "`.")
 
 
 def despacha(argv, ctx, xargs, prof=0):
@@ -1136,8 +1174,8 @@ def despacha(argv, ctx, xargs, prof=0):
 
 def avalia(cmd, cwd):
     ctx = {"cwd": cwd, "env": dict(os.environ)}
-    for argv, xargs, env in simples(cmd, ctx["env"]):
-        ctx["env"] = env
+    for argv, xargs, env, stdin in simples(cmd, ctx["env"]):
+        ctx["env"], ctx["stdin"] = env, stdin
         despacha(argv, ctx, xargs)
 
 
