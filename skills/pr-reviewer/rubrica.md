@@ -140,7 +140,7 @@ Plataforma <GitLab|GitHub|local> · base <sha7> · head <sha7> · sessão <nova 
 Revisor: <code-reviewer no Opus | code-reviewer no Fable, esforço médio> · profundidade <rápida|padrão|profunda>
 Estado: <concluída, com achados | concluída, sem achados acionáveis confirmados | parcial: … | desatualizada>
 Veredito: <bloqueado | aprovado com ajustes | aprovado>  (decisão de merge é do responsável)
-security-review: <recomendado | não necessário>, porque <o que o diff toca, ex. auth, entrada externa, dado sensível, dependência>
+revisor-seguranca: roda depois desta revisão (sempre que o PR/MR tem código); foco sugerido: <o que o diff toca, ex. auth, entrada externa, dado sensível, dependência>
 
 ### Achados confirmados
 | # | Grav. | Conf. | Eixo | Arquivo:linha | Problema e cenário | Impacto | Correção |
