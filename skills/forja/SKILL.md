@@ -10,7 +10,7 @@ Veja a origem: `git remote get-url origin`. Contém `github.com` → `gh`. Qualq
 
 | GitHub | GitLab |
 |---|---|
-| `gh pr create --base B --body-file F` | `glab mr create --target-branch B ...` (corpo do MR: ver pendência de teste do glab, 14/12) |
+| `gh pr create --base B --body-file F` | `glab mr create --target-branch B --description-file F` |
 | `gh pr view N --json …` | `glab mr view N -F json` (campos `target_branch`, `labels`, `sha`, `web_url`) |
 | `gh pr diff N` | `glab mr diff N` |
 | `gh pr comment` | `glab mr note` |
@@ -23,8 +23,7 @@ Veja a origem: `git remote get-url origin`. Contém `github.com` → `gh`. Qualq
 | `gh secret set` | `glab variable set --masked` |
 | `--jq` | sem pipe: `-F json` (ou `--output json`) e estreite pelos parâmetros da API (`per_page`, `state`) |
 
-Plano B enquanto a pendência do glab não fecha: `glab mr create --target-branch B --description "$(cat F)"`.
-É comando composto, então roda no sandbox e pode falhar com 401; nesse caso o responsável o roda com `!`.
+O `glab` lê o corpo do MR com `--description-file F`, como o `gh` lê com `--body-file F`. Stdin (`-`) e substituição de comando são negados pelo hook.
 
 ## Sandbox
 
