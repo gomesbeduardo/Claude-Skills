@@ -92,6 +92,30 @@ class ForjaSozinhaTest(unittest.TestCase):
         self.assert_deny("env GH_HOST=x gh pr list | cat")
         self.assert_deny("\\gh pr list && ls")
 
+    def test_keywords_and_wrappers_denied(self):
+        self.assert_deny("for i in 1 2; do gh pr view $i; done")
+        self.assert_deny("if gh pr view 1; then echo ok; fi")
+        self.assert_deny("sudo gh pr list | cat")
+        self.assert_deny("cat ids.txt | xargs -n1 gh pr view")
+        self.assert_deny("time gh pr list | head")
+        self.assert_deny("! gh pr view 1 && echo x")
+        self.assert_deny("{ gh pr list; }")
+
+    def test_shell_dash_c_with_forge_denied(self):
+        self.assert_deny("bash -c 'cd /x && gh pr list'")
+        self.assert_deny('sh -c "gh pr list"')
+        self.assert_deny("/bin/bash -lc 'glab mr list'")
+
+    def test_quoted_heredoc_marker_does_not_hide_lines(self):
+        self.assert_deny('echo "<<EOF"\ngh pr list | head')
+
+    def test_trailing_semicolon_and_comment_allowed(self):
+        self.assert_allow("gh pr list;")
+        self.assert_allow("gh pr list  # lista (abertos)")
+
+    def test_forge_words_inside_commit_message_allowed(self):
+        self.assert_allow('git commit -m "for i in x; do gh pr view; done"')
+
     def test_unnecessary_sandbox_flag_warns(self):
         code, out = self.run_hook(self.bash("git push origin main", dangerouslyDisableSandbox=True))
         self.assertEqual(code, 0)

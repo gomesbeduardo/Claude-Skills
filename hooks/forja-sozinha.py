@@ -28,25 +28,15 @@ MSG_WARN = (
 )
 SEPARATORS = re.compile(r"&&|\|\||\||;|\n|&|\$\(|`|\(|\)")
 FORGE_GIT = {"push", "fetch", "pull"}
-
-
-def strip_heredocs(command):
-    kept, terminator = [], None
-    for line in command.split("\n"):
-        if terminator is not None:
-            if line.strip() == terminator:
-                terminator = None
-            continue
-        kept.append(line)
-        m = re.search(r"(?<!<)<<(?!<)-?\s*(['\"]?)(\w+)\1", line)
-        if m:
-            terminator = m.group(2)
-    return "\n".join(kept)
+KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "{", "!", "time"}
+ARG_FLAGS = {"-u", "-g", "-n", "-I", "-P", "-L", "-d", "-s", "-E", "-a"}
+SHELL_C = re.compile(r"(?:^|[;&|\n(`]\s*)(?:\S*/)?(?:ba|z)?sh\s+(?:-\S+\s+)*?-\w*c\w*\s+(['\"])(.*?)\1")
+HEREDOC = re.compile(r"<<(?!<)-?\s*(['\"]?)(\w+)\1")
 
 
 def executable_text(command):
-    """Devolve o comando sem texto literal: cada trecho entre aspas vira `x`; fica só o que executa."""
-    out, stack, i = [], ["code"], 0
+    """Devolve só o que executa: aspas viram `x`; corpo de heredoc e comentário somem."""
+    out, stack, i, heredoc = [], ["code"], 0, None
     while i < len(command):
         c, mode = command[i], stack[-1]
         if mode == "single":
@@ -65,6 +55,25 @@ def executable_text(command):
                 stack.append("tick")
                 out.append("`")
         else:
+            if c == "\n" and heredoc:
+                out.append(c)
+                i += 1
+                while i < len(command):
+                    end = command.find("\n", i)
+                    end = len(command) if end < 0 else end
+                    done = command[i:end].strip() == heredoc
+                    i = end + 1
+                    if done:
+                        break
+                heredoc = None
+                continue
+            if c == "#" and (not out or out[-1] in " \t\n;&|("):
+                while i < len(command) and command[i] != "\n":
+                    i += 1
+                continue
+            m = HEREDOC.match(command, i) if c == "<" and command[i - 1 : i] != "<" else None
+            if m:
+                heredoc = m.group(2)
             if c == "\\":
                 nxt = command[i + 1 : i + 2]
                 if nxt.isalpha():
@@ -95,13 +104,17 @@ def executable_text(command):
 
 
 def command_word(words):
-    """Pula atribuições, env, command, exec e timeout; devolve (nome, argumentos)."""
+    """Pula atribuições, palavras-chave, env, command, exec, sudo, xargs e timeout; devolve (nome, argumentos)."""
     i = 0
     while i < len(words):
         w = words[i]
         name = w.rsplit("/", 1)[-1]
-        if re.match(r"\w+=", w) or (name in ("env", "command", "exec") or name.startswith("-")):
+        if re.match(r"\w+=", w) or w in KEYWORDS or name in ("env", "command", "exec") or name.startswith("-"):
             i += 1
+        elif name in ("sudo", "xargs"):
+            i += 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 2 if words[i] in ARG_FLAGS else 1
         elif name == "timeout":
             i += 1
             while i < len(words) and words[i].startswith("-"):
@@ -129,9 +142,15 @@ def classify(segment):
     return False, False, False
 
 
+def has_forge(script):
+    return any(classify(seg)[0] for seg in SEPARATORS.split(executable_text(script)))
+
+
 def is_chained_forge(command):
-    code = executable_text(strip_heredocs(command.replace("\\\n", " ")))
-    code = re.sub(r"[0-9]*[<>]&[0-9-]*|&>", ">", code).strip()
+    if any(has_forge(m.group(2)) for m in SHELL_C.finditer(command)):
+        return True
+    code = executable_text(command.replace("\\\n", " "))
+    code = re.sub(r"[0-9]*[<>]&[0-9-]*|&>", ">", code).strip(" \t\n;")
     forge = cd = dash_c = False
     for segment in SEPARATORS.split(code):
         f, c, d = classify(segment)
