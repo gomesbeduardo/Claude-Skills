@@ -20,12 +20,13 @@ git diff --stat $base...$head; git diff $base...$head
 
 ## GitLab (`glab`, também em instância própria)
 
+Cada comando roda sozinho na linha, sem `|`, `;`, `$(...)` nem `>`: encadeado, ele fica no sandbox e falha. O agente lê o JSON e escolhe os campos.
+
 Leitura (`:id` é o projeto do remoto atual; testado em `git.avmb.com.br`):
 
 ```sh
-glab mr view <iid> --output json | jq '{state, draft, source_branch, target_branch, sha, diff_refs}'
-glab api --paginate "projects/:id/merge_requests/<iid>/diffs?per_page=100" \
-  | jq -s 'add | map({old_path, new_path, renamed_file, deleted_file, collapsed, too_large})'
+glab mr view <iid> --output json   # leia state, draft, source_branch, target_branch, sha, diff_refs
+glab api --paginate "projects/:id/merge_requests/<iid>/diffs?per_page=100"   # leia old_path, new_path, renamed_file, deleted_file, collapsed, too_large
 glab api --paginate "projects/:id/merge_requests/<iid>/discussions?per_page=100"
 glab api "projects/:id/merge_requests/<iid>/pipelines"
 git fetch origin <source_branch>   # o diff local é git diff <base_sha>...<head_sha>
@@ -37,10 +38,10 @@ git fetch origin <source_branch>   # o diff local é git diff <base_sha>...<head
   local e diga no relatório. O endpoint `/changes` está obsoleto desde a 15.7: não use.
 
 Publicar (só no modo publicar). Comentário ancorado é uma **discussion** com `position`; nota
-simples (`glab mr note`) não tem âncora e serve para o resumo.
+simples (`…/notes`) não tem âncora e serve para o resumo.
 
 ```sh
-glab mr note <iid> -m "$(cat resumo.md)"
+glab api --method POST projects/:fullpath/merge_requests/<iid>/notes -F body=@resumo.md
 glab api projects/:id/merge_requests/<iid>/discussions --input achado-1.json
 ```
 

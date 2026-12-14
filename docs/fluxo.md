@@ -69,7 +69,7 @@ O Claude nunca faz merge de PR importante sozinho: o hook de PR exige o rótulo
 
 ## Sessões
 
-- Teto de cerca de 350 mil tokens de contexto por sessão. O hook `auto-handoff.sh` avisa; aí a
+- Teto de cerca de 300 mil tokens de contexto por sessão. O hook `auto-handoff.sh` avisa; aí a
   sessão grava o handoff no arquivo de estado do projeto e pede o `/clear`.
 - No máximo duas sessões de desenvolvimento por projeto (em geral back e UI) e uma de ajustes e
   processo, coordenadas pelo arquivo de estado, não por mensagem.

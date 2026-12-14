@@ -85,10 +85,13 @@ projeto manda guardar worktrees, e remova no fim.
 
 - **Alto risco:** regra de negócio, cálculo, contagem ou classificação de dado, modelo de dados,
   ou área sensível (auth, segredo, banco, dependência, CI/deploy, o portão de PR). Na dúvida, é
-  alto. Revisor: `Agent` com `subagent_type: code-reviewer`, `model: fable`,
+  alto. Hook deste repo (Claude-Skills, `hooks/`) que age como portão (`pr-revisao`,
+  `forja-sozinha`, `time-de-agentes-edicao`) é entrega comum: Opus, não Fable (decisão do
+  responsável, 14/12). O portão de PR em projeto de produto continua sensível.
+  Revisor do alto risco: `Agent` com `subagent_type: code-reviewer`, `model: fable`,
   `effort: medium` (pedido do responsável, 22/10), mais o adendo de alto risco de `rubrica.md`.
 - **Comum:** tela, UI, refatoração sem regra. Revisor: `code-reviewer` como está (Opus, high).
-- **Adendos de `rubrica.md` por tipo de fatia** (mesmos nomes da `time-de-agentes`, § Skills por
+- **Adendos de `rubrica.md` por tipo de fatia** (mesmos nomes da `time-de-agentes`, `references/sessoes.md`, § Skills por
   tipo de fatia), colados no brief junto com o do risco; é só texto do brief, não chamada nova:
   - Tela ou componente: adendo de UI.
   - Correção de bug: adendo de bug (teste de regressão).

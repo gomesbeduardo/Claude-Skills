@@ -23,7 +23,7 @@ um está em `settings.json`, na chave `hooks`. Voltar ao [README](../README.md).
 |---|---|---|
 | [`time-de-agentes.sh`](../hooks/time-de-agentes.sh) | Envio de mensagem | Em pedido de desenvolvimento, lembra a sessão, numa linha, de seguir a skill `time-de-agentes` e, antes do PR/MR, a `review-pr`. Em qualquer mensagem, avisa quando o contexto passou de 300 mil tokens. |
 | [`guidelines-ui.sh`](../hooks/guidelines-ui.sh) | Antes de Bash | Antes de abrir PR/MR cujo diff tem `.tsx`, `.jsx` ou `.css` fora de teste, lembra de rodar a skill `web-design-guidelines`. Não bloqueia. |
-| [`auto-handoff.sh`](../hooks/auto-handoff.sh) | Depois de cada ferramenta | Ao passar de 350 mil tokens de contexto, manda a sessão gravar o handoff e pedir o `/clear`. |
+| [`auto-handoff.sh`](../hooks/auto-handoff.sh) | Depois de cada ferramenta | Ao passar de 300 mil tokens de contexto, manda a sessão gravar o handoff e pedir o `/clear`. |
 
 ## Manutenção
 
