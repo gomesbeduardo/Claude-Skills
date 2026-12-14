@@ -22,8 +22,8 @@ Build a coherent identity and its requested applications. Treat supplied brand f
    mkdir -p "${BRANDKIT_WORKDIR}"
    ```
 
-2. Read [prerequisites](references/prerequisites.md). Check tools before the stage that needs them. Never install system packages without the user's permission.
-3. If `higgsfield` is missing, install it only after permission:
+2. Read [prerequisites](references/prerequisites.md). Check tools before the stage that needs them. Never install system packages without asking the owner by modal (`AskUserQuestion`) and getting approval.
+3. If `higgsfield` is missing, ask the owner by modal (`AskUserQuestion`) and install it only after approval:
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/higgsfield-ai/cli/main/install.sh | sh

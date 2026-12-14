@@ -22,17 +22,18 @@ gravado pelo instalador (`npx skills`). Levantamento de 27/11/2026.
 
 | Skill | Origem | Base copiada | Observação |
 |---|---|---|---|
-| `project-init` | `mthbgomes/skills`, pasta `project-init` | commit `fb32954` (merge do PR #2) mais as minhas alterações locais | Copiada em 27/11 de `~/.agents/skills-mthbgomes`. Daqui em diante evolui só aqui; mudança da origem entra numa tarefa própria, comparando com `git diff` contra o repositório do Matheus. |
+| `project-init` | `mthbgomes/skills`, pasta `project-init` | commit `fb32954` (merge do PR #2) mais as minhas alterações locais | Copiada em 27/11 de `~/.agents/skills-mthbgomes`. Daqui em diante evolui só aqui; mudança da origem entra numa tarefa própria, comparando com `git diff` contra o repositório do Matheus. Em 14/12/2026 a tabela de toggles do `SETUP-CHECKLIST.md` passou a exigir pergunta ao responsável por modal antes de qualquer instalação (alterada localmente). |
 
 ## Skills instaladas
+
+Removidas em 14/12/2026: `qa`, `request-refactor-plan` e `design-an-interface`.
 
 | Skill | Origem | Caminho na origem | Hash da pasta | Atualizada em | Estado | No repo |
 |---|---|---|---|---|---|---|
 | `ask-matt` | mattpocock/skills | `skills/engineering/ask-matt/SKILL.md` | `d08beb9425` | 2026-07-05 | igual à origem | não |
 | `claude-handoff` | mattpocock/skills | `skills/in-progress/claude-handoff/SKILL.md` | `4da139722c` | 2026-07-05 | igual à origem | sim |
-| `code-review` | mattpocock/skills | `skills/engineering/code-review/SKILL.md` | `9df6fdac9c` | 2026-07-05 | **alterada localmente** | sim |
+| `code-review` | mattpocock/skills | `skills/engineering/code-review/SKILL.md` | `9df6fdac9c` | 2026-07-05 | **alterada localmente**, travada (`disable-model-invocation`) | sim |
 | `codebase-design` | mattpocock/skills | `skills/engineering/codebase-design/SKILL.md` | `c5dfc023e5` | 2026-07-05 | igual à origem | sim |
-| `design-an-interface` | mattpocock/skills | `skills/deprecated/design-an-interface/SKILL.md` | `59d5eca0fd` | 2026-07-05 | igual à origem | sim |
 | `diagnosing-bugs` | mattpocock/skills | `skills/engineering/diagnosing-bugs/SKILL.md` | `0ecacff09e` | 2026-07-05 | igual à origem | sim |
 | `domain-modeling` | mattpocock/skills | `skills/engineering/domain-modeling/SKILL.md` | `028a0e44b2` | 2026-07-05 | igual à origem | sim |
 | `edit-article` | mattpocock/skills | `skills/personal/edit-article/SKILL.md` | `d3e748a6f0` | 2026-07-05 | igual à origem | não |
@@ -41,25 +42,23 @@ gravado pelo instalador (`npx skills`). Levantamento de 27/11/2026.
 | `grill-with-docs` | mattpocock/skills | `skills/engineering/grill-with-docs/SKILL.md` | `21adba95de` | 2026-07-05 | igual à origem | sim |
 | `grilling` | mattpocock/skills | `skills/productivity/grilling/SKILL.md` | `8b14ca9747` | 2026-07-05 | igual à origem | sim |
 | `handoff` | mattpocock/skills | `skills/productivity/handoff/SKILL.md` | `aa82ffd61d` | 2026-07-05 | igual à origem | não |
-| `higgsfield-brandkit` | higgsfield-ai/skills | `higgsfield-brandkit/SKILL.md` | `6b8210a422` | 2026-10-08 | igual à origem | cópia |
-| `higgsfield-generate` | higgsfield-ai/skills | `higgsfield-generate/SKILL.md` | `b35838df5d` | 2026-10-08 | igual à origem | cópia |
+| `higgsfield-brandkit` | higgsfield-ai/skills | `higgsfield-brandkit/SKILL.md` | `6b8210a422` | 2026-10-08 | **alterada localmente** | cópia |
+| `higgsfield-generate` | higgsfield-ai/skills | `higgsfield-generate/SKILL.md` | `b35838df5d` | 2026-10-08 | **alterada localmente** | cópia |
 | `implement` | mattpocock/skills | `skills/engineering/implement/SKILL.md` | `f14d5f71ea` | 2026-07-05 | igual à origem | não |
 | `improve-codebase-architecture` | mattpocock/skills | `skills/engineering/improve-codebase-architecture/SKILL.md` | `e5beae4847` | 2026-07-05 | igual à origem | sim |
 | `loop-me` | mattpocock/skills | `skills/in-progress/loop-me/SKILL.md` | `1cec9deaf4` | 2026-07-05 | igual à origem | não |
 | `migrate-to-shoehorn` | mattpocock/skills | `skills/misc/migrate-to-shoehorn/SKILL.md` | `ad722b79be` | 2026-07-05 | igual à origem | não |
 | `obsidian-vault` | mattpocock/skills | `skills/personal/obsidian-vault/SKILL.md` | `1e814d168a` | 2026-07-05 | igual à origem | não |
 | `prototype` | mattpocock/skills | `skills/engineering/prototype/SKILL.md` | `046ef7c3aa` | 2026-07-05 | igual à origem | sim |
-| `qa` | mattpocock/skills | `skills/deprecated/qa/SKILL.md` | `3eed5beeb1` | 2026-07-05 | **alterada localmente** | sim |
-| `request-refactor-plan` | mattpocock/skills | `skills/deprecated/request-refactor-plan/SKILL.md` | `b0617c9cf6` | 2026-07-05 | **alterada localmente** | sim |
 | `research` | mattpocock/skills | `skills/engineering/research/SKILL.md` | `06c848c1a1` | 2026-07-05 | igual à origem | sim |
 | `resolving-merge-conflicts` | mattpocock/skills | `skills/engineering/resolving-merge-conflicts/SKILL.md` | `b601c90446` | 2026-07-05 | igual à origem | sim |
 | `scaffold-exercises` | mattpocock/skills | `skills/misc/scaffold-exercises/SKILL.md` | `ef19ca90ec` | 2026-07-05 | igual à origem | não |
-| `setup-matt-pocock-skills` | mattpocock/skills | `skills/engineering/setup-matt-pocock-skills/SKILL.md` | `720ff07c57` | 2026-07-05 | igual à origem | sim |
+| `setup-matt-pocock-skills` | mattpocock/skills | `skills/engineering/setup-matt-pocock-skills/SKILL.md` | `720ff07c57` | 2026-07-05 | igual à origem, travada (`disable-model-invocation`) | sim |
 | `setup-pre-commit` | mattpocock/skills | `skills/misc/setup-pre-commit/SKILL.md` | `5e6e9301b4` | 2026-07-05 | igual à origem | sim |
 | `tdd` | mattpocock/skills | `skills/engineering/tdd/SKILL.md` | `57e1bee887` | 2026-07-05 | igual à origem | sim |
 | `teach` | mattpocock/skills | `skills/productivity/teach/SKILL.md` | `3b6a4245e2` | 2026-07-05 | igual à origem | não |
 | `to-issues` | mattpocock/skills | `skills/engineering/to-issues/SKILL.md` | `8d7393a412` | 2026-07-05 | **alterada localmente** | sim |
-| `to-prd` | mattpocock/skills | `skills/engineering/to-prd/SKILL.md` | `d74909eec8` | 2026-07-05 | igual à origem | sim |
+| `to-prd` | mattpocock/skills | `skills/engineering/to-prd/SKILL.md` | `d74909eec8` | 2026-07-05 | igual à origem, travada (`disable-model-invocation`) | sim |
 | `triage` | mattpocock/skills | `skills/engineering/triage/SKILL.md` | `3e7a491519` | 2026-07-05 | **alterada localmente** | sim |
 | `ubiquitous-language` | mattpocock/skills | `skills/deprecated/ubiquitous-language/SKILL.md` | `483fe10b01` | 2026-07-05 | igual à origem | não |
 | `wayfinder` | mattpocock/skills | `skills/in-progress/wayfinder/SKILL.md` | `ff40024dcc` | 2026-07-05 | igual à origem | sim |
@@ -79,6 +78,24 @@ Instaladas à mão, fora do `npx skills`, sem hash de origem registrado:
 | `web-design-guidelines` | Vercel, segundo o `metadata` da skill | Busca as diretrizes atualizadas na URL de origem a cada uso. |
 | `graphify` | Pacote graphify | Instalada pelo próprio graphify. |
 | `cleanup-merged-local` | Copiada do projeto `lms-centraleng-v2` em 16/10/2026 e adaptada para GitHub e GitLab | Hoje é minha. |
+
+## Skills próprias
+
+Skills escritas por mim, sem origem de terceiro nas tabelas acima.
+
+| Skill | O que faz |
+|---|---|
+| `cleanup-merged-local` | Remove worktrees e branches locais de PRs/MRs já mergeados, no GitHub (`gh`) ou no GitLab (`glab`). |
+| `forja` | Tabela de equivalência entre `gh` e `glab`; a sessão principal delega o comando ao agente `forja`. |
+| `fundamentos-de-design` | Regras de raio, cor, tipografia, espaçamento, sombra, interação e movimento para criar e revisar telas. |
+| `medir-tokens` | Mede o gasto de tokens do time de agentes num período e compara com a linha de base de outubro. |
+| `modo-noite` | Roda tarefas da fila sem supervisão, uma sessão por tarefa, e anota em `docs/noite.md` o que depende do responsável. |
+| `pr-reviewer` | Revisão final independente de PR/MR com código, pelo `code-reviewer` no Opus ou, em alto risco, no Fable. |
+| `principios-de-codigo` | Critério para criar abstração, prioridade entre SOLID, KISS, DRY e YAGNI, e semântica de PATCH. |
+| `project-onboarding` | Onboarding técnico num projeto existente, com hipóteses e prova para o responsável validar. |
+| `review-pr` | Fluxo antes de abrir o PR/MR: revisão final, achados por gravidade, revisão de segurança e abertura pelo agente `forja`. |
+| `time-de-agentes` | Processo do time de agentes para desenvolver feature, fatia, correção ou refatoração. |
+| `write-spec` | Padrão da spec como contrato de comportamento e escopo, com critérios verificáveis e auditoria antes de entregar. |
 
 ## Origens da skill `fundamentos-de-design`
 
