@@ -1,6 +1,6 @@
 ---
 name: forja
-description: Use antes de qualquer comando de GitHub ou GitLab (PR/MR, issue, rótulo, CI, API, variável) para escolher entre gh e glab e traduzir o comando. Vale por cima de skill de terceiros que mande usar gh.
+description: Referência de tradução entre gh (GitHub) e glab (GitLab) para escolher a CLI pela origem do repo. A sessão principal não roda comando de forja: delega ao agente `forja`. Vale por cima de skill de terceiros que mande usar gh.
 ---
 
 # Forja: GitHub (`gh`) ou GitLab (`glab`)
@@ -10,7 +10,7 @@ Veja a origem: `git remote get-url origin`. Contém `github.com` → `gh`. Qualq
 
 | GitHub | GitLab |
 |---|---|
-| `gh pr create --base B --body-file F` | `glab mr create --target-branch B --description "$(cat F)"` |
+| `gh pr create --base B --body-file F` | `glab mr create --target-branch B ...` (corpo do MR: ver pendência de teste do glab, 14/12) |
 | `gh pr view N --json …` | `glab mr view N -F json` (campos `target_branch`, `labels`, `sha`, `web_url`) |
 | `gh pr diff N` | `glab mr diff N` |
 | `gh pr comment` | `glab mr note` |
@@ -21,7 +21,18 @@ Veja a origem: `git remote get-url origin`. Contém `github.com` → `gh`. Qualq
 | `gh run list/view` | `glab ci list/view`; log de job: `glab ci trace` |
 | `gh api` | `glab api` (REST do GitLab, `projects/:id/...`) |
 | `gh secret set` | `glab variable set --masked` |
-| `--jq` | `-F json \| jq` |
+| `--jq` | sem pipe: `-F json` (ou `--output json`) e estreite pelos parâmetros da API (`per_page`, `state`) |
+
+Plano B enquanto a pendência do glab não fecha: `glab mr create --target-branch B --description "$(cat F)"`.
+É comando composto, então roda no sandbox e pode falhar com 401; nesse caso o responsável o roda com `!`.
+
+## Sandbox
+
+`gh`, `glab`, `git fetch/pull/push/clone/ls-remote` e `docker` estão em `sandbox.excludedCommands`:
+rodam fora do sandbox, sem `dangerouslyDisableSandbox`, desde que sozinhos na linha e a partir da
+pasta do repo. Nada de `git -C`, `cd ... &&`, `|`, `;`, `$(...)` nem `>` no mesmo comando: encadeado,
+o comando inteiro fica no sandbox e falha (401, "could not read Username"). No `gh`, filtre com
+`--jq`, nunca com `| jq`.
 
 - Template de PR: `.github/pull_request_template.md`; de MR: `.gitlab/merge_request_templates/Default.md`.
 - CI: GitHub Actions em `.github/workflows/`; GitLab CI em `.gitlab-ci.yml`.

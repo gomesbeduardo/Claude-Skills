@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Pede a revisão final uma vez pela skill pr-reviewer, de preferência numa sessão nova (o code-reviewer no Fable em PR/MR de alto risco, no Opus no comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração. Não faz merge de PR importante.
+description: Use SEMPRE antes de abrir o PR/MR — e quando o responsável pergunta "revisa o PR", "review antes do PR", "posso mergear?", ou a entrega ficou pronta para PR. Pede a revisão final uma vez pela skill pr-reviewer, de preferência numa sessão nova (o code-reviewer no Fable em PR/MR de alto risco, no Opus no comum com código; sem revisor em PR/MR só de doc, spec ou processo), trata os achados por gravidade, chama o revisor-seguranca uma vez, monta o corpo no padrão de empresa e abre o PR/MR para a branch de integração pelo agente forja. Não faz merge de PR importante.
 ---
 
 # review-pr
@@ -26,7 +26,7 @@ git diff --name-only origin/<base>...HEAD
 ```
 
 - **Sem código** (só `.md` — doc, spec, ADR, plano, `CLAUDE.md` — e imagens): não há revisor
-  por agente. Veredito **dispensado**; quem aprova é o responsável. Pule para o passo 5.
+  por agente, nem o `revisor-seguranca`. Veredito **dispensado**; quem aprova é o responsável. Pule para o passo 6.
 - Diff enorme: a entrega não era uma fatia só. Proponha quebrar antes de revisar.
 
 ### 2. Pré-condições (você confere)
@@ -65,7 +65,17 @@ passa depois e a bateria inteira rodando. Você confere pelo diff `BASE..HEAD`; 
 revisão por agente**. Se a correção exige decisão de regra ou o achado não fecha, leve ao
 responsável. Baixo vira recomendação no corpo.
 
-### 5. Corpo no padrão de empresa
+### 5. Segurança, uma vez, depois das correções
+
+Com as correções do passo 4 feitas e conferidas, chame o agente `revisor-seguranca` (Opus, só
+leitura) uma vez, sobre o código já corrigido. Ele não vê a conversa: o brief leva a branch, a
+base, o foco sugerido na linha `revisor-seguranca:` do relatório da `pr-reviewer` e as regras do
+projeto. Achado crítico, alto ou médio volta ao `worker`, com um teste por achado, e você confere
+pelo diff; não há nova rodada do revisor. Baixo vira recomendação no corpo. O veredito entra na
+seção `## Revisão`, numa linha própria:
+`- Segurança: **aprovado | achados corrigidos | dispensado (PR sem código)**`.
+
+### 6. Corpo no padrão de empresa
 
 Use o template do projeto (`.gitlab/merge_request_templates/Default.md` ou
 `.github/pull_request_template.md`). Escrito para quem não acompanhou o trabalho, sem jargão
@@ -82,16 +92,29 @@ Conventional Commits. Seções, nesta ordem:
 - `## Fora do escopo`.
 - `## Revisão`: a linha `- PR reviewer (Fable): **<veredito>**` (ou `(Opus)`) com **um** valor (aprovado,
   aprovado com ajustes, bloqueado, dispensado), os achados numa tabela (gravidade, eixo,
-  `arquivo:linha`, problema, o que foi feito) e as recomendações (baixos).
+  `arquivo:linha`, problema, o que foi feito) e as recomendações (baixos). Logo abaixo, a linha
+  `- Segurança: **<aprovado | achados corrigidos | dispensado (PR sem código)>**`.
 - `## Checklist`: spec conferida item a item, testes novos, portões verdes, design system, docs.
 
 Termina com "Desenvolvido com apoio do Claude Code." Grave o corpo num arquivo.
 
-### 6. Subir e abrir
+### 7. Subir e abrir (agente `forja`)
+
+Esta sessão não roda comando de forja. Com o corpo gravado em arquivo, chame o agente `forja` com o
+caminho do arquivo, a base, o título em Conventional Commits, a branch, o rótulo do selo e, se o
+responsável autorizou, a linha "Push autorizado pelo responsável". O `forja` sobe a branch, abre o
+PR/MR, põe o selo e devolve os links e a lista **Mudanças na forja**. Comandos que ele roda:
 
 ```sh
 git push -u origin <tipo>/<assunto>
 gh pr create --base <base> --title "<conventional commit>" --body-file <arquivo>                      # GitHub
+```
+
+No GitLab, o corpo do MR depende de uma pendência: se o `glab mr create` aceita o corpo vindo de
+arquivo ainda não foi verificado (corpo do MR: ver pendência de teste do glab, 14/12). Enquanto isso,
+o comando abaixo é o plano B e, se falhar no sandbox, o responsável o roda com `!`:
+
+```sh
 glab mr create --target-branch <base> --title "<conventional commit>" --description "$(cat <arquivo>)"  # GitLab
 ```
 
@@ -101,12 +124,13 @@ glab mr create --target-branch <base> --title "<conventional commit>" --descript
 todos os crítico, alto e médio fechados. Selo informa, não libera merge. O hook `pr-revisao.sh` nega a abertura sem as seções
 ou sem o veredito, e o push direto em branch protegida. Negou? Corrija; nunca contorne.
 
-### 7. Entregar
+### 8. Entregar
 
-Mande o link ao responsável com o resumo da revisão e os achados abertos. Por último, comente no
-próprio PR/MR (`gh pr comment N --body-file F` / `glab mr note N -m "$(cat F)"`) a lista
-**Mudanças na forja** (branch, PR/MR, rótulo, proteção ou variável alterados, uma linha cada) e
-repita no relatório. PR importante (código, teste, regra, spec, ADR, deploy, banco, API, ou para
+Mande o link ao responsável com o resumo da revisão e os achados abertos. Por último, o `forja`
+comenta no próprio PR/MR (`gh pr comment N --body-file F` / `glab mr note`) a lista
+**Mudanças na forja** (branch, PR/MR, rótulo, proteção ou variável alterados, uma linha cada, que
+ele devolve na resposta); repita-a no relatório. No GitLab, o corpo da nota segue a mesma pendência
+de teste do glab (14/12). PR importante (código, teste, regra, spec, ADR, deploy, banco, API, ou para
 a `main`) espera o rótulo `revisado-por-humano`, que só o responsável põe, depois do último commit.
 
 **"Posso mergear?"**: confira o rótulo humano posterior ao último commit, os portões verdes e
@@ -116,7 +140,8 @@ nenhum crítico, alto ou médio aberto. Sem o rótulo, a resposta é "falta a su
 
 - ❌ Rodar a revisão final duas vezes no mesmo PR/MR, ou o Fable num PR/MR comum.
 - ❌ Passar ao revisor o seu resumo do que foi feito, ou abrir o PR/MR com relatório de outro head.
-- ❌ Chamar revisor por agente para PR/MR sem código.
+- ❌ Chamar revisor por agente (inclusive o `revisor-seguranca`) para PR/MR sem código, ou rodar o
+  `revisor-seguranca` antes da revisão final e das correções dela.
 - ❌ Tratar o veredito como aprovação de merge, ou abrir PR com crítico ou alto aberto (só como
   rascunho, bloqueado).
 - ❌ PR com base na `main`; pôr o rótulo `revisado-por-humano`; aprovar o próprio MR

@@ -1,6 +1,6 @@
 ---
 name: modo-noite
-description: Roda tarefas da fila sem supervisão, de noite, uma sessão nova por tarefa, anotando em docs/noite.md o que depende do responsável. Use quando o responsável pedir "modo noite", "/modo-noite preparar", "monta a fila da noite", "vou dormir, roda isso", ou quando a sessão for aberta pelo orquestrador com "/modo-noite executar #N", "/modo-noite ajustar #N" ou "/modo-noite publicar #N".
+description: 'Subcomandos preparar, executar N, ajustar N e publicar N. Roda tarefas da fila sem supervisão, de noite, uma sessão nova por tarefa, anotando em docs/noite.md o que depende do responsável. Use quando o responsável pedir "modo noite", "/modo-noite preparar", "monta a fila da noite", "vou dormir, roda isso", ou quando o orquestrador abrir a sessão com um dos subcomandos.'
 argument-hint: "preparar | executar #N | ajustar #N | publicar #N"
 ---
 
@@ -30,7 +30,7 @@ O orquestrador passa `NOITE_REPO`, `NOITE_MD`, `NOITE_FILA`, `NOITE_DIR`, `NOITE
 2. **Carregue a skill `time-de-agentes` (ferramenta Skill) antes de qualquer trabalho e siga-a como de dia.** Critérios primeiro, `explorer` para leitura ampla, `researcher` para doc externa, código só pelo `worker` (TDD, brief em inglês), o `spec-writer` não roda à noite (sem Fable): spec de regra, cálculo ou dado vira pendência; a de tela ou processo é sua (skill `write-spec`). O brief do `worker` traz o caminho e o intervalo de linhas de cada arquivo que ele vai mexer (do resumo ou do `explorer`). A noite troca três coisas:
    - pergunta por modal (`AskUserQuestion`) vira pendência no `$NOITE_MD`;
    - aprovação do responsável não existe: a spec chega aprovada pela fila, e o que pediria aprovação nova vira pendência;
-   - revisão final e PR não são desta sessão: o orquestrador abre `/pr-reviewer` e `publicar`.
+   - revisão final, revisão de segurança e PR não são desta sessão: o orquestrador abre `/pr-reviewer` e `publicar`, e o `publicar` chama o `revisor-seguranca` e o `forja`.
 3. **Contexto curto.** Leitura grande de spec, diff e screenshot vai ao `explorer` ou ao `worker`; do diff do worker, `git diff --stat` e só os trechos que importam. Temporário e saída longa vão para `$NOITE_TMP`, e só o fim entra na conversa: `comando > "$NOITE_TMP/x.log" 2>&1; tail -20 "$NOITE_TMP/x.log"`. Use `grep`, não releia arquivo grande, não recapitule.
 4. **A noite nunca espera nem pergunta.** Dúvida de regra, escolha que a spec não cobre ou ação recusada pelo classificador ou por hook vira pendência em `$NOITE_MD`, em `## Pendências (responda no campo Resposta)`, com o próximo número livre, e a sessão segue no que não depende dela. Termina `bloqueada` só quando nada mais anda sem a resposta.
    ```
@@ -71,8 +71,9 @@ Só com `push_branch` e `abrir_pr` autorizados, depois do `/pr-reviewer <branch>
 
 1. Leia o relatório mais recente da branch em `$(git rev-parse --path-format=absolute --git-common-dir)/pr-reviewer/`.
 2. Carregue a skill `time-de-agentes`. Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; confira pelo diff e rode o `verificar`. Sem nova rodada de revisão. Achado que pede decisão do responsável vira pendência e o PR não abre (`bloqueada`).
-3. Carregue as skills `review-pr` e `forja` e abra o PR seguindo a `review-pr` a partir do passo do corpo. Um PR por fatia, com base em `$NOITE_PR_BASE` (a da fila, ou a branch da fatia de baixo ainda não mergeada: PR empilhado, e a primeira linha do corpo é "Empilhado sobre #<PR da fatia de baixo>: faça o merge daquele antes."). Achado baixo entra como recomendação. Nunca merge, nunca `revisado-por-humano`.
-4. Termine com `NOITE_STATUS: pronto`, `NOITE_PR: <número>` e `NOITE_RESUMO`.
+3. Com as correções feitas, chame o agente `revisor-seguranca` uma vez, sobre o código já corrigido (passo 5 da `review-pr`). Achado crítico, alto ou médio: o `worker` corrige, com um teste por achado; confira pelo diff e rode o `verificar`, sem nova rodada do revisor. Achado que pede decisão do responsável vira pendência e o PR não abre (`bloqueada`). O veredito entra no corpo na linha `- Segurança: **...**`.
+4. Carregue as skills `review-pr` e `forja` e monte o corpo seguindo a `review-pr` a partir do passo do corpo (passo 6), gravando-o em arquivo. Push, abertura do PR, selos e a lista "Mudanças na forja" vão pelo agente `forja` (brief com o arquivo do corpo, a base, o título e o selo; a linha "Push autorizado pelo responsável" vale com `push_branch` e `abrir_pr` autorizados). A sessão não roda `gh` nem `glab`. Um PR por fatia, com base em `$NOITE_PR_BASE` (a da fila, ou a branch da fatia de baixo ainda não mergeada: PR empilhado, e a primeira linha do corpo é "Empilhado sobre #<PR da fatia de baixo>: faça o merge daquele antes."). Achado baixo entra como recomendação. Nunca merge, nunca `revisado-por-humano`.
+5. Termine com `NOITE_STATUS: pronto`, `NOITE_PR: <número>` e `NOITE_RESUMO`.
 
 ## Modo `paperclip` (desde 01/12)
 

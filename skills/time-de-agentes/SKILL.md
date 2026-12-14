@@ -40,10 +40,14 @@ nele (§ Sessões) e nos reenvios.
 | Revisão visual: tela contra a spec (e a prancha, se houver) e o design system | Opus (você) |
 | Spec e ADR de regra de negócio, cálculo ou modelo de dados | `spec-writer` (Fable) |
 | Spec de tela, UI e processo; ADR sem regra de dado; plano | Opus (você) |
-| Busca de alvo claro: "onde fica X", "quem chama Y", lista de arquivos, linha de um texto, inventário | `explorer-haiku` (Haiku) |
+| Busca de alvo concreto: "onde fica X", "quem chama Y", lista de arquivos, linha de um texto, inventário | `Explore` (Haiku) |
 | "Como Y funciona", fluxo entre camadas, convenção, regra de negócio, leitura de mais de 2–3 arquivos para entender | `explorer` |
 | Fatia planejada em área segura, com TDD; correção de achado | `worker` |
 | Doc externa, API de lib, changelog | `researcher` |
+| Doc do projeto, aplicar na spec resposta já decidida, enxugar estado ou handoff, prancha aprovada em Markdown, rascunho de corpo de issue e PR/MR (não cria regra nem escreve código) | `redator` (Sonnet) |
+| `gh`/`glab` com conteúdo pronto: issue, abrir PR/MR com o corpo dado, rótulo, CI (nunca merge, aprovação nem `revisado-por-humano`) | `forja` (Sonnet) |
+| Revisão de segurança, uma vez por entrega com código, depois da revisão final | `revisor-seguranca` (Opus, só leitura) |
+| Qualquer trabalho do time | `general-purpose`: não é usado (texto vai ao `redator`, forja à `forja`, segurança ao `revisor-seguranca`) |
 | Área sensível do projeto | Opus coda direto, com o ok do responsável para o caso |
 | Revisão final do PR/MR comum com código, uma vez | skill `pr-reviewer` → `code-reviewer` (Opus) |
 | Revisão do código de entrega de alto risco com 2+ fatias, uma vez, antes da final | `code-reviewer` (Opus) |
@@ -222,9 +226,13 @@ As causas tratadas e o que cada uma virou ficam no plano, numa lista curta.
 6. Entrega de alto risco com 2+ fatias: `code-reviewer`, uma vez (§ Revisões).
 7. Você roda os portões do projeto (lint, typecheck, teste, build). A suíte completa só roda com
    a autorização pedida no passo 4; sem ela, o PR/MR diz que a suíte não rodou.
-8. Skill `review-pr`: revisão final pela skill `pr-reviewer` (de preferência numa sessão nova),
-   corpo no padrão de empresa, PR/MR aberto.
-   Merge de PR importante só com o rótulo `revisado-por-humano`, posto pelo responsável.
+8. Skill `review-pr`: revisão final pela skill `pr-reviewer` (de preferência numa sessão nova).
+   Depois das correções, `revisor-seguranca`, uma vez; achado crítico, alto ou médio volta ao
+   worker com teste.
+9. Corpo no padrão de empresa, escrito por você (ou rascunhado pelo `redator`); a `forja` abre o
+   PR/MR com esse corpo. Merge de PR importante só com o rótulo `revisado-por-humano`, posto pelo
+   responsável. Depois do merge feito por ele: rodar `cleanup-merged-local` e conferir o
+   `Closes #N`.
 
 ## Brief do worker
 
@@ -251,8 +259,10 @@ Em inglês (gasta menos token); o relatório volta em inglês. Tem, nesta ordem:
   tocados com o `git diff --stat`, vermelho e verde observados, comandos rodados, dúvidas.
 - **Commit:** sim ou não (padrão: não), com o trailer `Co-Authored-By: Claude <noreply@anthropic.com>`.
 
-**Brief completo na primeira vez:** `SendMessage` é para responder dúvida que ele levantou, não
-para completar o brief nem acrescentar escopo (cada reenvio relê o contexto inteiro dele).
+**Brief completo na primeira vez:** `SendMessage` é para responder dúvida que ele levantou e para
+pedido de parada, não para completar o brief nem acrescentar escopo (cada reenvio relê o contexto
+inteiro dele). Trabalho novo não retoma agente: abra um agente novo com o relatório anterior no
+brief (retomar reexecuta a transcrição e reinjeta as skills pré-carregadas).
 **O brief copia o trecho** da spec, do plano ou do PRD (com o código e a cláusula); worker e
 explorer não leem esses documentos inteiros e, se precisarem de mais, buscam a seção por `grep`.
 **Fatia do tamanho de um worker:** mediana de 23 chamadas; acima de ~40 ele para e devolve.
@@ -264,12 +274,16 @@ de 54 chamadas e 22 workers acima de 40.
 
 Toda chamada de agente leva no `description` (o rótulo que o responsável vê na lista de agentes)
 a fatia ou a tarefa, em português e em poucas palavras, nunca só o tipo do agente. Vale para
-todos (`worker`, `explorer`, `explorer-haiku`, `researcher`, `spec-writer`, `code-reviewer`, `advisor-opus`):
+todos (`worker`, `explorer`, `Explore`, `researcher`, `spec-writer`, `code-reviewer`, `advisor-opus`, `redator`, `forja`, `revisor-seguranca`):
 
 - `worker`: número e assunto da fatia — "Fatia 2: filtro de competência", "Corrige achados do MR !41".
 - `explorer`: a pergunta — "Mapeia upload da planilha", "Onde se calcula o SLA".
 - `researcher`: o tema — "Doc do Recharts: legenda".
 - `spec-writer` e revisores: o alvo — "Spec 029: carga de OSs", "Revisão do diff da spec 028".
+- `Explore`: o alvo — "Acha quem chama calcSla".
+- `redator`: o texto — "Aplica respostas na spec 029".
+- `forja`: a ação — "Abre o MR da fatia 2".
+- `revisor-seguranca`: o alvo — "Segurança do diff do MR !41".
 
 Dois agentes na mesma mensagem nunca têm o mesmo rótulo; o despacho de novo de uma fatia
 repete o nome dela com "(2ª)".
@@ -282,7 +296,7 @@ para o que uma busca direta num arquivo conhecido responde.
 
 ## Sessões
 
-- **Teto de ~300 mil tokens de contexto** (a compactação automática dispara perto de 368 mil e cortava o handoff aos 350). O hook `auto-handoff.sh` avisa ao passar; termine só
+- **Teto de ~300 mil tokens de contexto** (a compactação automática dispara perto de 368 mil e cortava o handoff tarde demais). O hook `auto-handoff.sh` avisa ao passar; termine só
   o passo em curso, grave o handoff (arquivo de estado do projeto) e peça o `/clear`. O arquivo de estado fica curto: ao gravar, apague o que já entrou ou já está anotado em outro lugar (spec, ADR, issue, PR) e deixe só o ponteiro. Ao fechar
   uma tarefa (PR/MR aberto), também. Tarefa nova não começa em sessão que passou do teto.
 - **No máximo 2 sessões de desenvolvimento por projeto, divididas por área** (em geral back e
@@ -305,11 +319,11 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 ## Sinais de que você saiu do esquema
 
 - 4º `Read` seguido para entender o código → era do `explorer`.
-- 2º `Grep`/`Glob` seguido para achar onde algo está → era do `explorer-haiku`. Uma busca só,
+- 2º `Grep`/`Glob` seguido para achar onde algo está → era do `Explore`. Uma busca só,
   com padrão conhecido, continua sua: abrir um agente custa mais que ela.
 - O hook `explorer-haiku.py` negou o brief → diga o alvo concreto (nome entre crases, caminho,
   texto exato) ou mande ao `explorer`; não reescreva o brief só para passar no filtro.
-- Mandou ao `explorer-haiku` pergunta de "como funciona", regra ou área sensível, ou ele devolveu
+- Mandou ao `Explore` pergunta de "como funciona", regra ou área sensível, ou ele devolveu
   `NEEDS EXPLORER:` e você seguiu com o palpite → é do `explorer`.
 - Editando código e rodando teste em loop numa área segura → era do `worker`.
 - Aceitou o relatório do worker sem abrir o diff, sem conferir o `--stat` contra o escopo ou
@@ -330,7 +344,8 @@ responsável acrescenta o caminho; nunca contorne pelo shell (`sed -i`, `cat >`)
 - Fez o grilling em texto solto ou várias decisões numa pergunta só.
 - O `spec-writer` devolveu pergunta aberta e você respondeu por conta própria → é do responsável.
 - Vai chamar o `spec-writer` para aplicar uma resposta que só escolhe entre opções já escritas,
-  ou para uma resposta só, com outras ainda por vir → aplique você, ou espere o lote.
+  ou para uma resposta só, com outras ainda por vir → é do `redator` (você confere o diff), ou espere o lote.
+- `SendMessage` para dar trabalho novo a um agente que já terminou → abra um agente novo.
 - Spec com mais de ~25 KB num arquivo só → quebre antes de levar ao responsável.
 - `SendMessage` para completar um brief ou acrescentar escopo a um worker rodando.
 - O brief manda ler o PRD, o plano ou a spec inteiros → copie o trecho.

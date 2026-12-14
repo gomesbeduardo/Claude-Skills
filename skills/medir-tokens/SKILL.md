@@ -8,8 +8,8 @@ description: Mede o gasto de tokens do time de agentes (sessão principal, worke
 Lê os registros do Claude Code (`~/.claude/projects/*/*.jsonl` e `*/subagents/*.jsonl`) e mede:
 
 - o peso de cada agente (milhões de tokens equivalentes de entrada: leitura de cache 0,1, escrita 1,25, saída 5 — serve para comparar, não é preço);
-- o contexto médio da sessão principal e a fração de chamadas acima do teto de 350 mil;
-- as metas dos cortes de 19/10 (skill `time-de-agentes`): chamadas do `advisor` (Fable), `SendMessage`, workers acima de 40 chamadas e workers que leram PRD ou plano.
+- o contexto médio da sessão principal e a fração de chamadas acima do teto de 300 mil (o `medir.py` ainda usa 350 mil e precisa de uma mudança de código, que esta edição não fez);
+- as metas dos cortes de 19/10 (skill `time-de-agentes`): chamadas do `advisor` (modelo escolhido pelo responsável), `SendMessage`, workers acima de 40 chamadas e workers que leram PRD ou plano.
 
 ## Como rodar
 
@@ -30,6 +30,6 @@ O timer `claude-medir-tokens.timer` (systemd do usuário) roda o `semanal.sh` to
 
 ## Ao ler o relatório com o responsável
 
-Responda primeiro se cada corte funcionou (meta atingida ou não, com o número contra a base). Depois aponte o maior gasto que sobrou e proponha um ajuste concreto, em uma frase cada. Lembre que o `advisor` (Fable) não aparece nos registros: o relatório só conta as chamadas (~400 mil tokens cada).
+Responda primeiro se cada corte funcionou (meta atingida ou não, com o número contra a base). Depois aponte o maior gasto que sobrou e proponha um ajuste concreto, em uma frase cada. Lembre que o `advisor` (modelo escolhido pelo responsável) não aparece nos registros: o relatório só conta as chamadas (~400 mil tokens cada).
 
 Reinstalar o timer (máquina nova): `cp ~/.claude/skills/medir-tokens/systemd/* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now claude-medir-tokens.timer`.

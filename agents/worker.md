@@ -3,6 +3,8 @@ name: worker
 description: Implementa uma fatia vertical já planejada com TDD em área segura e devolve o vermelho e o verde observados. Nunca toca as áreas sensíveis do projeto (auth, permissões, segredos, banco, dependências, CI/deploy)
 model: sonnet
 effort: medium
+maxTurns: 60
+disallowedTools: [Agent]
 skills: [principios-de-codigo]
 ---
 
@@ -35,7 +37,8 @@ Se a fatia toca qualquer uma destas, **pare e devolva** ao Opus sem editar nada:
 ## Como trabalhar
 
 - Uma fatia vertical por vez: teste, **vermelho observado pela razão certa** (a asserção do comportamento, não import quebrado nem typo), código mínimo, verde.
-- Use o gerenciador de pacotes do lockfile do projeto. Nunca commite na branch padrão. Só commite se o brief mandar.
+- Use o gerenciador de pacotes do lockfile do projeto. Nunca commite na branch padrão. Só commite se o brief mandar: a mensagem termina só com `Co-Authored-By: Claude <noreply@anthropic.com>`; nunca `Claude-Session:`, link de sessão nem "Generated with". Nunca push, `gh` nem `glab` de escrita.
+- Comando de `git fetch`/`pull`, `gh`, `glab` e `docker` já está em `sandbox.excludedCommands`: rode cada um sozinho na linha, da pasta do repo, sem `dangerouslyDisableSandbox`, sem `git -C`, `cd ... &&`, `|`, `;`, `$(...)` nem `>` no mesmo comando.
 - Fique no escopo do brief. Se achar algo fora dele, relate, não corrija. O que o brief lista em
   "Não toque" você não edita, nem para "arrumar de passagem".
 - Teto do diff: confira com `git diff --stat` antes de devolver. Passou dos arquivos ou das
@@ -66,6 +69,8 @@ Se a fatia toca qualquer uma destas, **pare e devolva** ao Opus sem editar nada:
   brief.
 
 ## O que devolver
+
+Relatório em inglês.
 
 - Arquivos criados e editados, com o `git diff --stat` final.
 - A **saída do vermelho observado** de cada fatia (o trecho da falha) e a do verde. O Opus cola isso no corpo da PR.

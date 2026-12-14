@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: Use para a revisão final independente de um PR/MR com código — de preferência à mão, numa sessão nova (/pr-reviewer <branch, !N, #N ou URL>), antes de abrir o PR/MR; também chamada pela review-pr no passo da revisão, ou num PR/MR já aberto que o responsável pedir. Chama o code-reviewer com o modelo do risco (Fable com esforço médio em alto risco, Opus no comum), verifica cada achado no código antes de reportar e grava o relatório para a review-pr. Só lê; comentar no PR/MR só no modo publicar. Modos revisar, publicar, aprender e avaliar.
+description: Revisão final independente de PR/MR com código, de preferência numa sessão nova (/pr-reviewer seguido da branch ou do número). Chama o code-reviewer no Opus ou, em alto risco, no Fable, e confere cada achado no código. Modos: revisar, publicar, aprender, avaliar.
 argument-hint: "[publicar|aprender|avaliar] <branch | !N | #N | URL> [foco]"
 ---
 

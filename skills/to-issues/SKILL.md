@@ -1,6 +1,6 @@
 ---
 name: to-issues
-description: Break a plan, spec, or PRD into independently-grabbable issues on the project issue tracker using tracer-bullet vertical slices. Use when a plan or approved spec needs to become issues, when the user asks for /to-issues, or when /modo-noite preparar needs issues for the night queue.
+description: Break a plan, spec, or PRD into independently-grabbable issues on the project issue tracker using tracer-bullet vertical slices. Use when a plan or approved spec needs to become issues, when the user asks for /to-issues, "quebra em issues" or "vira issues", or when /modo-noite preparar needs issues for the night queue.
 ---
 
 # To Issues
@@ -43,7 +43,7 @@ Present the proposed breakdown as a numbered list. For each slice, show:
 - **Blocked by**: which other slices (if any) must complete first
 - **User stories covered**: which user stories this addresses (if the source material has them)
 
-Ask the user:
+Ask the user, each decision by an `AskUserQuestion` modal, one decision per question, recommendation first:
 
 - Does the granularity feel right? (too coarse / too fine)
 - Are the dependency relationships correct?
@@ -55,7 +55,9 @@ Iterate until the user approves the breakdown.
 
 For each approved slice, publish a new issue to the issue tracker. Use the issue body template below. These issues are considered ready for AFK agents, so publish them with the correct triage label unless instructed otherwise.
 
-Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field.
+Publishing is done by the `forja` agent, not by the main session. First the main session (or the `redator` agent) writes each issue body to its own file; then the `forja` agent receives the file paths, titles and labels and creates the issues.
+
+Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field. Since the real identifiers only exist after the blockers are created, brief the `forja` agent one issue at a time, or have it edit the "Blocked by" line after creating the blockers.
 
 <issue-template>
 ## Parent

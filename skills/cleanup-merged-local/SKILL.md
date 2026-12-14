@@ -1,6 +1,6 @@
 ---
 name: cleanup-merged-local
-description: Remove worktrees e branches locais cujos PRs/MRs já foram mergeados (GitHub com gh ou GitLab com glab, conforme a origem do repo). Use após confirmar merge, ou quando o disco/lista de worktrees e branches acumulou trabalho antigo.
+description: Remove worktrees e branches locais cujos PRs/MRs já foram mergeados (GitHub com gh ou GitLab com glab, conforme a origem do repo). Use após confirmar merge, em "limpa branches e worktrees mergeadas", ou quando a lista de worktrees e branches acumulou trabalho antigo.
 ---
 
 # cleanup-merged-local
@@ -28,13 +28,13 @@ Lista worktrees e branches locais, verifica na forja quais têm PR/MR já mergea
    git branch --format='%(refname:short)'
    ```
 
-2. Para cada branch local que não seja `staging`, `main` ou `master`, checar o PR/MR:
+2. Para cada branch local que não seja a branch de integração do projeto (o `CLAUDE.md` do projeto diz qual; na falta, `staging`), `main` ou `master`, checar o PR/MR. Cada comando roda sozinho na linha, sem pipe, `||` nem redirecionamento (sandbox da skill `forja`):
 
    ```bash
-   # GitHub
-   gh pr view <branch> --json number,state,mergedAt --jq '{number,state,mergedAt}' 2>/dev/null || echo "sem PR"
-   # GitLab
-   glab mr list --source-branch <branch> --all -F json | jq '[.[] | {iid,state,merged_at}]'
+   # GitHub (sem PR: o gh sai com erro, e isso conta como "sem PR")
+   gh pr view <branch> --json number,state,mergedAt --jq '{number,state,mergedAt}'
+   # GitLab (a resposta vem em JSON, com iid, state e merged_at; leia os campos direto)
+   glab mr list --source-branch <branch> --all -F json
    ```
 
 3. Classificar:
@@ -48,7 +48,7 @@ Lista worktrees e branches locais, verifica na forja quais têm PR/MR já mergea
 
    ```bash
    git -C <path-da-worktree> status --porcelain
-   git log <branch> --not origin/staging --oneline
+   git log <branch> --not origin/<branch-de-integração> --oneline
    git log <branch> --not --remotes --oneline   # commits que só existem nesta máquina
    ```
 
