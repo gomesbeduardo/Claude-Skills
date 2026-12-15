@@ -172,6 +172,9 @@
       }
     ]
   },
+  "worktree": {
+    "baseRef": "fresh"
+  },
   "statusLine": {
     "type": "command",
     "command": "/home/gomes/.claude/statusline.sh",
@@ -220,6 +223,7 @@
     }
   },
   "outputStyle": "Concise",
+  "language": "Portuguese (Brasil)",
   "sandbox": {
     "enabled": true,
     "network": {
@@ -274,6 +278,7 @@
       "curl *http://127.0.0.1:*"
     ]
   },
+  "clawdFileProgressEnabled": false,
   "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
@@ -309,6 +314,7 @@
     }
   },
   "autoCompactWindow": 400000,
+  "askUserQuestionTimeout": "never",
   "autoUpdatesChannel": "latest",
   "timeFormat": "auto",
   "skipWorkflowUsageWarning": true,
@@ -318,6 +324,7 @@
   "preferredNotifChannel": "auto",
   "idleCompaction": false,
   "autoContinueAtUsageLimit": true,
+  "terminalProgressBarEnabled": true,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
@@ -348,5 +355,12 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
+  },
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-or-agents-md"
+      }
+    }
   }
 }
