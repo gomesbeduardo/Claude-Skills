@@ -39,5 +39,14 @@
     },
     "installLocation": "/home/gomes/habblaud",
     "lastUpdated": "2026-10-16T18:44:45.023Z"
+  },
+  "neon": {
+    "source": {
+      "source": "github",
+      "repo": "neondatabase/agent-skills"
+    },
+    "installLocation": "/home/gomes/.claude/plugins/marketplaces/neon",
+    "lastUpdated": "2026-12-15T00:14:21.956Z",
+    "autoUpdate": true
   }
 }

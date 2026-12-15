@@ -196,7 +196,8 @@
     "productivity@synced": false,
     "product-management@synced": false,
     "design@synced": false,
-    "playwright@claude-plugins-official": true
+    "playwright@claude-plugins-official": true,
+    "neon-postgres@neon": true
   },
   "extraKnownMarketplaces": {
     "superpowers-marketplace": {
