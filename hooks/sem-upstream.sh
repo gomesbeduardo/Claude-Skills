@@ -7,6 +7,8 @@
 #      (o gh prefere o remoto `upstream` quando não há `gh repo set-default`).
 # Leitura (gh issue list/view, gh api GET, git fetch) passa.
 # Para proteger outro original, acrescente "dono/repo" à lista.
+# Em qualquer repo, nega também (0) git push que apaga branch remota por refspec (`git push origin :x`
+# ou `+:x`), que a regra de permissão não consegue expressar (16/12; o `--delete` fica na regra deny).
 bloqueados=("NexVar/NexNotch")
 
 entrada=$(cat)
@@ -43,9 +45,17 @@ cita_bloqueado() {
 }
 
 ini='(^|[;&|(`/[:space:]])'
+gitpush="${ini}git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push"
+
+# (0) git push que apaga branch remota por refspec vazio (`:branch` ou `+:branch`), em qualquer repo.
+if printf '%s' "$baixo" | grep -Eq "${gitpush}([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+[\"']?\+?:[^[:space:]]"; then
+  jq -n --arg r "Trava de branch remota: o git push com refspec que começa por \":\" apaga a branch no remoto. Apagar branch remota é decisão do responsável; peça a ele." \
+    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
+  exit 0
+fi
 
 # (1) git push
-if printf '%s' "$baixo" | grep -Eq "${ini}git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+push([[:space:]]|$)"; then
+if printf '%s' "$baixo" | grep -Eq "${gitpush}([[:space:]]|$)"; then
   cita_bloqueado && nega "o git push aponta para a URL do repositório original."
   for r in "${remotos_bloqueados[@]}"; do
     if printf '%s' "$baixo" | grep -Eq "[[:space:]]push([[:space:]]+-[^[:space:]]+)*[[:space:]]+${r}([[:space:]]|$)"; then
