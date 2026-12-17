@@ -198,7 +198,7 @@
     "productivity@synced": false,
     "product-management@synced": false,
     "design@synced": false,
-    "playwright@claude-plugins-official": true,
+    "playwright@claude-plugins-official": false,
     "neon-postgres@neon": true
   },
   "extraKnownMarketplaces": {
@@ -314,6 +314,13 @@
   },
   "autoCompactWindow": 400000,
   "askUserQuestionTimeout": "never",
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-or-agents-md"
+      }
+    }
+  },
   "autoUpdatesChannel": "latest",
   "timeFormat": "auto",
   "skipWorkflowUsageWarning": true,
@@ -354,12 +361,5 @@
       "**Org-specific CLIs**: None configured",
       "No routine \"under <user>/ prefix\" qualifiers were established — this repo has no tracked files or remotes to scope such a carve-out against"
     ]
-  },
-  "pluginConfigs": {
-    "cc-plugin-agents-md@builtin": {
-      "options": {
-        "instructionFiles": "claude-md-or-agents-md"
-      }
-    }
   }
 }
