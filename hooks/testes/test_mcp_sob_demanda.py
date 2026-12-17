@@ -23,9 +23,15 @@ class McpSobDemandaTest(unittest.TestCase):
             f.wait()
         self.tmp.cleanup()
 
-    def run_hook(self, prompt, cwd=f"{HOME}/TCC", session="s1", lista=LISTA):
+    def settings(self, ligado):
+        f = Path(self.tmp.name) / f"settings-{ligado}.json"
+        f.write_text(json.dumps({"enabledPlugins": {"playwright@claude-plugins-official": ligado}}))
+        return f
+
+    def run_hook(self, prompt, cwd=f"{HOME}/TCC", session="s1", lista=LISTA, settings=None):
         env = dict(
             os.environ,
+            MCP_SOB_DEMANDA_SETTINGS=str(settings or self.settings(False)),
             MCP_SOB_DEMANDA_LISTA=str(lista),
             MCP_SOB_DEMANDA_CACHE=self.tmp.name,
             MCP_SOB_DEMANDA_CLAUDE_PID=str(os.getpid()),
@@ -87,6 +93,15 @@ class McpSobDemandaTest(unittest.TestCase):
         code, out = self.run_hook("confere a tela com screenshot")
         self.assertEqual(code, 0)
         self.assertIn("Quer usar o Playwright nesta sessão?", self.contexto(out))
+
+    def test_palavra_so_casa_inteira(self):
+        self.assertEqual(self.run_hook("o commit a3e2e9f quebrou"), (0, ""))
+        code, out = self.run_hook("roda o e2e", session="s2")
+        self.assertIn("Quer usar o Playwright nesta sessão?", self.contexto(out))
+
+    def test_plugin_ligado_nas_settings_nao_injeta(self):
+        code, out = self.run_hook("confere a tela com screenshot", settings=self.settings(True))
+        self.assertEqual((code, out), (0, ""))
 
     def roda_sem_pid(self, script):
         """Roda o hook sem MCP_SOB_DEMANDA_CLAUDE_PID, dentro de `script` (shell); devolve a saída."""
