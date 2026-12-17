@@ -76,6 +76,33 @@ class PadraoTest(unittest.TestCase):
         out = self.roda("--settings", cfg)
         self.assertIn("Sugestão: desligar morto@official", out)
 
+    def test_desligar_so_considera_plugin_com_mcp(self):
+        self.sessao("s1", [uso(PW + "browser_navigate")])
+        base = os.path.join(self.tmp.name, "plugins")
+        sem, com = os.path.join(base, "semmcp"), os.path.join(base, "commcp")
+        os.makedirs(sem)
+        os.makedirs(com)
+        with open(os.path.join(com, ".mcp.json"), "w") as f:
+            f.write("{}")
+        instalados = os.path.join(self.tmp.name, "installed.json")
+        with open(instalados, "w") as f:
+            json.dump({"version": 2, "plugins": {"semmcp@x": [{"installPath": sem}], "commcp@x": [{"installPath": com}]}}, f)
+        cfg = os.path.join(self.tmp.name, "settings.json")
+        with open(cfg, "w") as f:
+            json.dump({"enabledPlugins": {"semmcp@x": True, "commcp@x": True}}, f)
+        out = self.roda("--settings", cfg, "--instalados", instalados)
+        self.assertIn("Sugestão: desligar commcp@x", out)
+        self.assertNotIn("semmcp@x", out)
+
+    def test_nao_sugere_adicionar_projeto_ja_na_lista(self):
+        for n in ("s1", "s2"):
+            self.sessao(n, [uso(PW + "browser_navigate")])
+        lista = os.path.join(self.tmp.name, "lista.json")
+        with open(lista, "w") as f:
+            json.dump([{"plugin": "playwright@official", "nome": "Playwright", "projetos": ["/home/x/proj"]}], f)
+        out = self.roda("--lista", lista)
+        self.assertNotIn("Sugestão: adicionar", out)
+
     def test_nao_cria_arquivos(self):
         self.sessao("s1", [uso(PW + "browser_navigate")])
         antes = lista_arquivos(self.tmp.name)

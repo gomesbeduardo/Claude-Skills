@@ -67,6 +67,27 @@ def carrega_json(caminho, padrao):
         return padrao
 
 
+def codifica_pasta(caminho):
+    """Mesmo nome que o Claude Code dá à pasta do projeto em ~/.claude/projects."""
+    return re.sub(r"[^A-Za-z0-9]", "-", os.path.expanduser(caminho))
+
+
+def plugins_sem_mcp(instalados):
+    """Ids de plugins instalados cujo diretório não declara servidor MCP.
+    None se o arquivo falta ou não é válido (sem base para sugerir desligar)."""
+    dados = carrega_json(instalados, None)
+    if not isinstance(dados, dict) or not isinstance(dados.get("plugins"), dict):
+        return None
+    sem = set()
+    for plugin, instalacoes in dados["plugins"].items():
+        for inst in instalacoes:
+            pasta = inst.get("installPath", "")
+            manifesto = carrega_json(os.path.join(pasta, ".claude-plugin", "plugin.json"), {})
+            if not (os.path.exists(os.path.join(pasta, ".mcp.json")) or manifesto.get("mcpServers")):
+                sem.add(plugin)
+    return sem
+
+
 def relatorio(sessoes):
     total = len(sessoes)
     por_srv = collections.defaultdict(lambda: {"sessoes": 0, "projetos": collections.Counter(), "quem": collections.Counter()})
