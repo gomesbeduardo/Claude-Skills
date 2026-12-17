@@ -5,6 +5,7 @@ import collections
 import glob
 import json
 import os
+import re
 import time
 
 HOME = os.path.expanduser("~/.claude")
@@ -107,18 +108,23 @@ def relatorio(sessoes):
     return total, por_srv, sessoes_por_proj
 
 
-def sugestoes(total, por_srv, sessoes_por_proj, lista, plugins):
+def sugestoes(total, por_srv, sessoes_por_proj, lista, plugins, sem_mcp):
     print("\nSugestões")
     for item in lista:
+        listados = {codifica_pasta(p) for p in item.get("projetos", [])}
         prefixo = "plugin_" + item.get("plugin", "").split("@")[0] + "_"
         for srv, r in por_srv.items():
             if not srv.startswith(prefixo):
                 continue
             for proj, n in r["projetos"].items():
                 if (n >= MIN_SESSOES_PROJETO and 100 * n >= MIN_PCT_PROJETO * sessoes_por_proj[proj]
-                        and proj not in item.get("projetos", [])):
+                        and proj not in listados):
                     print(f"  Sugestão: adicionar {proj} em projetos do {item.get('nome', item['plugin'])} ({n}/{sessoes_por_proj[proj]} sessões)")
+    if sem_mcp is None:
+        return
     for plugin, ligado in plugins.items():
+        if plugin in sem_mcp:
+            continue
         prefixo = "plugin_" + plugin.split("@")[0] + "_"
         usadas = max([r["sessoes"] for s, r in por_srv.items() if s.startswith(prefixo)], default=0)
         if ligado and total and 100 * usadas < MAX_PCT_DESLIGAR * total:
@@ -131,6 +137,7 @@ def main():
     ap.add_argument("--raiz", default=os.path.join(HOME, "projects"))
     ap.add_argument("--lista", default=os.path.join(HOME, "hooks/dados/mcp-sob-demanda.json"))
     ap.add_argument("--settings", default=os.path.join(HOME, "settings.json"))
+    ap.add_argument("--instalados", default=os.path.join(HOME, "plugins/installed_plugins.json"))
     a = ap.parse_args()
     sessoes = coleta(a.raiz, a.dias)
     if not sessoes:
@@ -139,7 +146,7 @@ def main():
     total, por_srv, por_proj = relatorio(sessoes)
     lista = carrega_json(a.lista, [])
     plugins = carrega_json(a.settings, {}).get("enabledPlugins", {})
-    sugestoes(total, por_srv, por_proj, lista, plugins)
+    sugestoes(total, por_srv, por_proj, lista, plugins, plugins_sem_mcp(a.instalados))
 
 
 if __name__ == "__main__":
