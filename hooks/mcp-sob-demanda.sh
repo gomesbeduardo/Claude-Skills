@@ -22,7 +22,13 @@ case "${prompt_bruto#"${prompt_bruto%%[![:space:]]*}"}" in
   "Another Claude session sent a message:"* | "<agent-message"* | "<cross-session-message"* | \
   "<teammate-message"* | "<task-notification"* | "[SYSTEM NOTIFICATION"*) exit 0 ;;
 esac
-prompt=$(normaliza <<<"$prompt_bruto")
+# só letras e dígitos, palavras separadas por um espaço e cercadas de espaço: casa por palavra inteira
+palavras_inteiras() { normaliza | tr -c 'a-z0-9' ' ' | tr -s ' ' | sed 's/^/ /; s/$/ /'; }
+prompt=$(palavras_inteiras <<<"$prompt_bruto")
+
+# plugin ligado em alguma settings: o MCP falhou ou está subindo, ligar de novo não ajuda
+settings=("${MCP_SOB_DEMANDA_SETTINGS:-$HOME/.claude/settings.json}")
+[ -n "$cwd" ] && settings+=("$cwd/.claude/settings.json" "$cwd/.claude/settings.local.json")
 
 # processo claude desta sessão: sobe a partir do PPID até comm == claude
 raiz="${MCP_SOB_DEMANDA_CLAUDE_PID:-}"
@@ -53,6 +59,12 @@ while IFS= read -r item; do
   nome=$(jq -r '.nome' <<<"$item")
   grep -qxF "$plugin" "$marcador" 2>/dev/null && continue
 
+  ligado=0
+  for arq in "${settings[@]}"; do
+    jq -e --arg p "$plugin" '.enabledPlugins[$p] == true' "$arq" >/dev/null 2>&1 && ligado=1
+  done
+  [ "$ligado" = 1 ] && continue
+
   rodando=0
   while IFS= read -r proc; do
     [ -n "$proc" ] && grep -qF -- "$proc" <<<"$cmdlines" && rodando=1
@@ -61,7 +73,8 @@ while IFS= read -r item; do
 
   casou=0
   while IFS= read -r palavra; do
-    [ -n "$palavra" ] && [[ "$prompt" == *"$(normaliza <<<"$palavra")"* ]] && casou=1
+    palavra=$(palavras_inteiras <<<"$palavra")
+    [ "$palavra" != "  " ] && [[ "$prompt" == *"$palavra"* ]] && casou=1
   done < <(jq -r '.palavras[]' <<<"$item")
   while IFS= read -r pasta; do
     pasta="${pasta/#\~/$HOME}"
