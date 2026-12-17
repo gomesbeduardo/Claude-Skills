@@ -34,18 +34,19 @@ Desligar um plugin pesado é manual: `claude plugin disable <plugin> --scope use
 Mostra, a partir das transcrições locais, quais sessões, projetos e agentes usaram cada servidor MCP, e sugere mudanças na lista. Só imprime: não grava a lista, o `settings.json` nem arquivo nenhum.
 
 ```
-python3 -I ~/.claude/skills/mcp-sob-demanda/padrao.py [--dias N] [--raiz DIR] [--lista ARQ] [--settings ARQ]
+python3 -I ~/.claude/skills/mcp-sob-demanda/padrao.py [--dias N] [--raiz DIR] [--lista ARQ] [--settings ARQ] [--instalados ARQ]
 ```
 
 - `--dias`: janela em dias (padrão 30).
 - `--raiz`: pasta das transcrições (padrão `~/.claude/projects`).
 - `--lista`: lista de plugins desligados (padrão `~/.claude/hooks/dados/mcp-sob-demanda.json`).
 - `--settings`: `settings.json` com `enabledPlugins` (padrão `~/.claude/settings.json`).
+- `--instalados`: `installed_plugins.json` (padrão `~/.claude/plugins/installed_plugins.json`). Dele vêm o nome do plugin no manifesto, que forma o nome do servidor (`plugin_<nome>_<srv>`), e a informação de que o plugin tem servidor local.
 
 Para cada servidor, a saída traz as sessões que o usaram sobre o total, as sessões por projeto e as chamadas da sessão principal e de cada tipo de subagente. No fim vêm duas sugestões:
 
 - Projeto com uso em pelo menos 20% das sessões (e em pelo menos 2 sessões) que ainda não está em `projetos` do item: adicionar à lista.
-- Plugin ligado em `enabledPlugins` e usado em menos de 2% das sessões: desligar.
+- Plugin ligado em `enabledPlugins` e usado em menos de 2% das sessões: desligar. Só vale para plugin instalado com servidor MCP local (stdio, com `command`); plugin com MCP `http` ou fora do `installed_plugins.json` não entra.
 
 Arquivo de lista ou de settings ausente: a sugestão correspondente some, sem erro.
 

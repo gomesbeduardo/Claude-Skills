@@ -50,9 +50,10 @@ def coleta(raiz, dias):
         if os.path.getmtime(caminho) < limite:
             continue
         partes = os.path.relpath(caminho, raiz).split(os.sep)
-        sub = len(partes) > 2 and partes[-2] == "subagents"
-        sessao = partes[-3] if sub else partes[-1][: -len(".jsonl")]
+        sub = "subagents" in partes[:-1]
+        sessao = partes[1] if sub else partes[-1][: -len(".jsonl")]
         chamadas, tipo = le_transcricao(caminho)
+        tipo = carrega_json(caminho[: -len(".jsonl")] + ".meta.json", {}).get("agentType") or tipo
         uso = sessoes.setdefault((partes[0], sessao), collections.defaultdict(collections.Counter))
         quem = (tipo or "subagente") if sub else "main"
         for srv, n in chamadas.items():
@@ -73,20 +74,35 @@ def codifica_pasta(caminho):
     return re.sub(r"[^A-Za-z0-9]", "-", os.path.expanduser(caminho))
 
 
-def plugins_sem_mcp(instalados):
-    """Ids de plugins instalados cujo diretório não declara servidor MCP.
-    None se o arquivo falta ou não é válido (sem base para sugerir desligar)."""
+def tem_servidor_local(pasta):
+    """True se o .mcp.json ou o mcpServers do manifesto tem servidor stdio (com `command`)."""
+    declarados = carrega_json(os.path.join(pasta, ".mcp.json"), {})
+    servidores = [declarados.get("mcpServers", declarados)]
+    servidores.append(carrega_json(os.path.join(pasta, ".claude-plugin", "plugin.json"), {}).get("mcpServers"))
+    return any(isinstance(c, dict) and "command" in c
+               for s in servidores if isinstance(s, dict) for c in s.values())
+
+
+def plugins_instalados(instalados):
+    """{id: (nome do manifesto, tem servidor local)} dos plugins instalados.
+    None se o arquivo falta ou não é válido (sem base para sugerir)."""
     dados = carrega_json(instalados, None)
     if not isinstance(dados, dict) or not isinstance(dados.get("plugins"), dict):
         return None
-    sem = set()
+    achados = {}
     for plugin, instalacoes in dados["plugins"].items():
         for inst in instalacoes:
             pasta = inst.get("installPath", "")
             manifesto = carrega_json(os.path.join(pasta, ".claude-plugin", "plugin.json"), {})
-            if not (os.path.exists(os.path.join(pasta, ".mcp.json")) or manifesto.get("mcpServers")):
-                sem.add(plugin)
-    return sem
+            nome, local = achados.get(plugin, (None, False))
+            achados[plugin] = (nome or manifesto.get("name"), local or tem_servidor_local(pasta))
+    return achados
+
+
+def prefixo_servidor(plugin, instalados):
+    """O servidor do plugin se chama plugin_<nome do manifesto>_<srv>; sem manifesto, usa o id."""
+    nome = (instalados or {}).get(plugin, (None, False))[0]
+    return "plugin_" + (nome or plugin.split("@")[0]) + "_"
 
 
 def relatorio(sessoes):
@@ -108,11 +124,11 @@ def relatorio(sessoes):
     return total, por_srv, sessoes_por_proj
 
 
-def sugestoes(total, por_srv, sessoes_por_proj, lista, plugins, sem_mcp):
+def sugestoes(total, por_srv, sessoes_por_proj, lista, plugins, instalados):
     print("\nSugestões")
     for item in lista:
         listados = {codifica_pasta(p) for p in item.get("projetos", [])}
-        prefixo = "plugin_" + item.get("plugin", "").split("@")[0] + "_"
+        prefixo = prefixo_servidor(item.get("plugin", ""), instalados)
         for srv, r in por_srv.items():
             if not srv.startswith(prefixo):
                 continue
@@ -120,12 +136,12 @@ def sugestoes(total, por_srv, sessoes_por_proj, lista, plugins, sem_mcp):
                 if (n >= MIN_SESSOES_PROJETO and 100 * n >= MIN_PCT_PROJETO * sessoes_por_proj[proj]
                         and proj not in listados):
                     print(f"  Sugestão: adicionar {proj} em projetos do {item.get('nome', item['plugin'])} ({n}/{sessoes_por_proj[proj]} sessões)")
-    if sem_mcp is None:
+    if instalados is None:
         return
     for plugin, ligado in plugins.items():
-        if plugin in sem_mcp:
+        if not instalados.get(plugin, (None, False))[1]:
             continue
-        prefixo = "plugin_" + plugin.split("@")[0] + "_"
+        prefixo = prefixo_servidor(plugin, instalados)
         usadas = max([r["sessoes"] for s, r in por_srv.items() if s.startswith(prefixo)], default=0)
         if ligado and total and 100 * usadas < MAX_PCT_DESLIGAR * total:
             print(f"  Sugestão: desligar {plugin} ({usadas}/{total} sessões)")
@@ -146,7 +162,7 @@ def main():
     total, por_srv, por_proj = relatorio(sessoes)
     lista = carrega_json(a.lista, [])
     plugins = carrega_json(a.settings, {}).get("enabledPlugins", {})
-    sugestoes(total, por_srv, por_proj, lista, plugins, plugins_sem_mcp(a.instalados))
+    sugestoes(total, por_srv, por_proj, lista, plugins, plugins_instalados(a.instalados))
 
 
 if __name__ == "__main__":
