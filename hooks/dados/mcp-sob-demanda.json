@@ -1,0 +1,13 @@
+[
+  {
+    "plugin": "playwright@claude-plugins-official",
+    "nome": "Playwright",
+    "ferramentas": "mcp__plugin_playwright_playwright__",
+    "processo": ["@playwright/mcp", "playwright-mcp"],
+    "palavras": [
+      "screenshot", "print da tela", "conferir a tela", "confere a tela",
+      "revisão visual", "revisao visual", "e2e", "navegador", "playwright", "browser"
+    ],
+    "projetos": ["~/dev/asten/super-app"]
+  }
+]

@@ -88,6 +88,7 @@ Skills escritas por mim, sem origem de terceiro nas tabelas acima.
 | `cleanup-merged-local` | Remove worktrees e branches locais de PRs/MRs já mergeados, no GitHub (`gh`) ou no GitLab (`glab`). |
 | `forja` | Tabela de equivalência entre `gh` e `glab`; a sessão principal delega o comando ao agente `forja`. |
 | `fundamentos-de-design` | Regras de raio, cor, tipografia, espaçamento, sombra, interação e movimento para criar e revisar telas. |
+| `mcp-sob-demanda` | Liga plugin com MCP local pesado só na sessão que precisa e mostra o padrão de uso dos MCPs por projeto e agente. |
 | `medir-tokens` | Mede o gasto de tokens do time de agentes num período e compara com a linha de base de outubro. |
 | `modo-noite` | Roda tarefas da fila sem supervisão, uma sessão por tarefa, e anota em `docs/noite.md` o que depende do responsável. |
 | `pr-reviewer` | Revisão final independente de PR/MR com código, pelo `code-reviewer` no Opus ou, em alto risco, no Fable. |
