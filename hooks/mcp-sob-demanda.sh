@@ -16,7 +16,13 @@ cwd=$(jq -r '.cwd // empty' <<<"$entrada")
 
 # minúsculas e sem acento, para comparar palavra do prompt
 normaliza() { tr '[:upper:]' '[:lower:]' | sed 'y/áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ/aaaaaeeeeiiiiooooouuuucaaaaaeeeeiiiiooooouuuuc/'; }
-prompt=$(jq -r '.prompt // empty' <<<"$entrada" | normaliza)
+prompt_bruto=$(jq -r '.prompt // empty' <<<"$entrada")
+# mensagem de subagente ou de outra sessão chega como prompt: não é o responsável falando
+case "${prompt_bruto#"${prompt_bruto%%[![:space:]]*}"}" in
+  "Another Claude session sent a message:"* | "<agent-message"* | "<cross-session-message"* | \
+  "<teammate-message"* | "<task-notification"* | "[SYSTEM NOTIFICATION"*) exit 0 ;;
+esac
+prompt=$(normaliza <<<"$prompt_bruto")
 
 # processo claude desta sessão: sobe a partir do PPID até comm == claude
 raiz="${MCP_SOB_DEMANDA_CLAUDE_PID:-}"
@@ -24,8 +30,9 @@ if [ -z "$raiz" ]; then
   raiz=$PPID
   while [ "$raiz" -gt 1 ] && [ "$(cat "/proc/$raiz/comm" 2>/dev/null)" != "claude" ]; do
     raiz=$(awk '{print $4}' "/proc/$raiz/stat" 2>/dev/null)
-    [ -n "$raiz" ] || { raiz=$PPID; break; }
   done
+  # sem ancestral claude, usa o pai do hook: nunca o PID 1, que tornaria a máquina inteira "descendente"
+  [ "${raiz:-0}" -gt 1 ] || raiz=$PPID
 fi
 
 # cmdline de todos os descendentes da raiz
