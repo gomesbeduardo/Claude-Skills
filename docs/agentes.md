@@ -9,7 +9,7 @@ vencem. Voltar ao [README](../README.md).
 | Agente | Modelo e esforço | Ferramentas | Função |
 |---|---|---|---|
 | [`mapper`](../agents/mapper.md) | Sonnet, médio | Só leitura | Mapeia arquivos, camadas e padrões e devolve um resumo curto, para a sessão principal não ler o código no próprio contexto. |
-| [`explorer-haiku`](../agents/explorer-haiku.md) | Haiku, baixo | Só leitura | Busca de alvo claro: onde fica um arquivo, símbolo, rota ou texto, quem chama uma função, lista de arquivos. Devolve `arquivo:linha` com o trecho e diz o que não achou. Pergunta de "como funciona" ele devolve com `NEEDS MAPPER:`. Existe para a sessão principal não gastar contexto encadeando buscas. |
+| [`Explore`](../agents/Explore.md) | Haiku, baixo | Só leitura | Busca de alvo claro: onde fica um arquivo, símbolo, rota ou texto, quem chama uma função, lista de arquivos. Devolve `arquivo:linha` com o trecho e diz o que não achou. Pergunta de "como funciona" ele devolve com `NEEDS MAPPER:`. Existe para a sessão principal não gastar contexto encadeando buscas. |
 | [`researcher`](../agents/researcher.md) | Sonnet, médio | Só leitura | Pesquisa documentação externa e API de biblioteca em fonte primária e devolve os fatos com link. |
 | [`worker`](../agents/worker.md) | Sonnet, médio | Todas | Implementa uma fatia já planejada com TDD e devolve o vermelho e o verde observados. Carrega a skill `principios-de-codigo`. |
 | [`spec-writer`](../agents/spec-writer.md) | Fable, médio | Sem shell | Escreve spec e ADR de regra de negócio, cálculo ou modelo de dados. Carrega a skill `write-spec`. Não fala comigo: devolve o arquivo e as perguntas abertas. |
