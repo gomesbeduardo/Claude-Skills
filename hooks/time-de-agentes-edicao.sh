@@ -3,7 +3,7 @@
 #
 # A sessão principal (Opus) só edita CÓDIGO nos caminhos que o projeto declara em
 # `.claude/time-de-agentes.json` → "opusCodaDireto". Fora deles a edição é NEGADA e o motivo
-# manda delegar ao worker. Subagentes (worker, explorer…) editam, menos em área sensível:
+# manda delegar ao worker. Subagentes (worker, redator…) editam, menos em área sensível:
 # `.env*`, lockfiles, package.json, `.github/`, `.gitlab*`, `migrations` e `auth` (estes dois só
 # fora de .md/.mdx/.txt/.rst; `author` passa) e os globs de "sensivel" na mesma config. O
 # `revisor-seguranca` não edita nada. Subagente também não escreve `.git`, nem `.claude/
