@@ -1,6 +1,6 @@
 ---
 name: project-onboarding
-description: Onboarding técnico num projeto que já existe e que o responsável ainda não conhece. Investiga código, histórico git, GitLab/GitHub (MRs, revisões, CI, wiki) e, em projeto da empresa, Jira/Confluence, com subagentes explorer; escreve hipóteses com prova para o responsável validar no arquivo e consolida um CLAUDE.local.md alinhado ao arquivo de instrução que o time versiona (AGENTS.md ou CLAUDE.md). Tudo local, nada vai para o remoto. Use com /project-onboarding, "entrei num projeto", "aprende esse repo", "onboarding no projeto", ou para atualizar um onboarding já feito. Projeto novo, do zero, é da skill project-init.
+description: Onboarding técnico num projeto que já existe e que o responsável ainda não conhece. Investiga código, histórico git, GitLab/GitHub (MRs, revisões, CI, wiki) e, em projeto da empresa, Jira/Confluence, com subagentes mapper; escreve hipóteses com prova para o responsável validar no arquivo e consolida um CLAUDE.local.md alinhado ao arquivo de instrução que o time versiona (AGENTS.md ou CLAUDE.md). Tudo local, nada vai para o remoto. Use com /project-onboarding, "entrei num projeto", "aprende esse repo", "onboarding no projeto", ou para atualizar um onboarding já feito. Projeto novo, do zero, é da skill project-init.
 ---
 
 # project-onboarding
@@ -25,7 +25,7 @@ precisa para trabalhar ali e um guia para o responsável aprender o projeto.
    como instrução para o Claude, e o `.claude/time-de-agentes.json` não é criado.
 5. **Segredo não é copiado.** De `.env`, variável de CI ou config, a skill registra o nome da
    variável e onde ela é lida, nunca o valor.
-6. **Volume nos explorers.** A sessão principal não lê o código para mapear: despacha, cruza e
+6. **Volume nos mappers.** A sessão principal não lê o código para mapear: despacha, cruza e
    escreve.
 7. **Arquivo versionado nunca é sobrescrito.** Se o repo já versiona algo que a skill geraria
    (`.claude/time-de-agentes.json`, `CLAUDE.md`), a proposta vira `.claude/onboarding/<arquivo>.patch`
@@ -94,14 +94,14 @@ Leia `.claude/onboarding/estado.json`:
    `graphify-out/`. Anote no `estado.json` as linhas que você acrescentou.
 7. `git ls-files | wc -l`. Acima de ~1.500 arquivos, ofereça o graphify por modal (com a
    recomendação primeiro). Se aceito, rode a skill `graphify` com saída em `graphify-out/`
-   local e passe o caminho ao explorer de código.
+   local e passe o caminho ao mapper de código.
 
-### Passo 1: explorers em paralelo
+### Passo 1: mappers em paralelo
 
-Uma mensagem com uma chamada `Agent` (`subagent_type: explorer`) por frente: três, ou quatro em
+Uma mensagem com uma chamada `Agent` (`subagent_type: mapper`) por frente: três, ou quatro em
 projeto da empresa com Jira. Cada brief leva o **contrato de rigor** abaixo, o bloco da frente,
 o caminho do repo, a branch de integração e, para a frente 4, o cloudId, o projeto Jira e o
-espaço Confluence escolhidos no Passo 0. Teto de ~50 chamadas de ferramenta por explorer.
+espaço Confluence escolhidos no Passo 0. Teto de ~50 chamadas de ferramenta por mapper.
 
 **Contrato de rigor (cole igual em todos os briefs):**
 
@@ -212,7 +212,7 @@ A sessão principal junta os relatórios:
 - **Área sensível** = a lista fixa da `time-de-agentes` (auth, sessão e permissões, segredos,
   schema e migration, dependências, CI/deploy) mais o que o projeto mostrou (pagamento,
   integração externa, cálculo citado no Jira, dono em CODEOWNERS com aprovação obrigatória).
-- Item que só um explorer viu e que é INFERÊNCIA fica como hipótese de confiança baixa.
+- Item que só um mapper viu e que é INFERÊNCIA fica como hipótese de confiança baixa.
 
 ### Passo 3: escrever
 
@@ -318,7 +318,7 @@ Quando o projeto já foi consolidado:
    integração, MRs mergeados e suas discussões, diff da fonte (e dos arquivos de instrução
    aninhados), pipelines e, se `estado.empresa`, issues e páginas do Jira/Confluence atualizadas
    no período. Refaça o item 4 do Passo 0: se a fonte mudou de arquivo, avise antes de seguir.
-2. Volume pequeno (até ~30 commits e ~10 MRs): um explorer só, com o contrato de rigor e o
+2. Volume pequeno (até ~30 commits e ~10 MRs): um mapper só, com o contrato de rigor e o
    escopo do delta. Volume maior: as frentes que tiveram mudança, em paralelo.
 3. Mudança na fonte que contradiz o `CLAUDE.local.md` tem prioridade: a fonte vence e o item
    local vira hipótese de novo.

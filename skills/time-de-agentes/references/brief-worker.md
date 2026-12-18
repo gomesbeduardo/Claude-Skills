@@ -26,7 +26,7 @@ Em inglês (gasta menos token); o relatório volta em inglês. Tem, nesta ordem:
 
 - **Onde:** caminho absoluto da worktree, e todo `arquivo:linha` já nesse caminho.
 - **Objetivo:** o comportamento que a fatia entrega, numa frase.
-- **Arquivos:** os que pode criar ou editar, com os contratos que o explorer achou.
+- **Arquivos:** os que pode criar ou editar, com os contratos que o mapper achou.
 - **Não toque:** o que fica perto da fatia e não é dela (vizinho que ele tenderia a "arrumar",
   tipo ou contrato da outra sessão, arquivo de outra fatia em paralelo), além da área sensível.
 - **Teto do diff:** máximo de arquivos tocados e de linhas alteradas, tirado da estimativa do
@@ -53,7 +53,7 @@ novo não retoma agente: abra um agente novo com o relatório anterior no brief 
 a transcrição e reinjeta as skills pré-carregadas).
 
 **O brief copia o trecho** da spec, do plano ou do PRD (com o código e a cláusula); worker e
-explorer não leem esses documentos inteiros e, se precisarem de mais, buscam a seção por `grep`.
+mapper não leem esses documentos inteiros e, se precisarem de mais, buscam a seção por `grep`.
 
 ## Tamanho da fatia
 

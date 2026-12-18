@@ -31,7 +31,7 @@ agente, evita que fatia de backend pague a leitura de design.
 | Tipo da fatia | Skills no campo "Skills:" do brief |
 |---|---|
 | Tela ou componente | `fundamentos-de-design`: só o arquivo e a seção que a fatia usa (ex.: `cor.md` § status), e o design system do projeto |
-| Correção de bug | `diagnosing-bugs`, fases 1 e 2: monte a reprodução antes de corrigir; a reprodução é o teste vermelho. Causa desconhecida: `explorer` antes |
+| Correção de bug | `diagnosing-bugs`, fases 1 e 2: monte a reprodução antes de corrigir; a reprodução é o teste vermelho. Causa desconhecida: `mapper` antes |
 | Módulo novo ou fronteira | `codebase-design` decide a interface no plano (`domain-modeling` só se o projeto tem `CONTEXT.md`); o worker segue a interface do plano |
 | Área sensível | o worker não pega; você coda, com pre-mortem em alto risco |
 | 2+ fatias | `to-issues` depois da spec aprovada (passo 2 do fluxo) |

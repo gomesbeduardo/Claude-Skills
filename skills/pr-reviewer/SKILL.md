@@ -99,7 +99,7 @@ projeto manda guardar worktrees, e remova no fim.
   - Área sensível ou alto risco: adendo de alto risco.
   - 2+ fatias: o que cada adendo acima pede, por fatia; o diff continua um só.
   - Qualquer tipo: cheiros de código, no eixo Padrões.
-- Uma chamada só. Subagente extra (o `explorer`, para leitura ampla) só se o diff pedir, com o
+- Uma chamada só. Subagente extra (o `mapper`, para leitura ampla) só se o diff pedir, com o
   mínimo de contexto e sem a conversa.
 
 Profundidade pelo risco, não pelo número de linhas: **rápido** (diff pequeno e isolado),

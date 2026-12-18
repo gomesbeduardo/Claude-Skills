@@ -1,6 +1,6 @@
 ---
 name: Explore
-description: Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: "medium" for moderate exploration, "very thorough" for multiple locations and naming conventions. "How X works", flow across layers, business rules or calculations go to the `explorer` (Sonnet).
+description: Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: "medium" for moderate exploration, "very thorough" for multiple locations and naming conventions. "How X works", flow across layers, business rules or calculations go to the `mapper` (Sonnet).
 model: haiku
 maxTurns: 40
 effort: low
@@ -35,6 +35,6 @@ installs), no tests, no network. Read-only shell commands are fine: `ls`, `wc`, 
 - One line per result: `path:line` and a short quote of the line (under 300 characters).
 - Group by question if the brief asked several.
 - A `NOT FOUND:` line for each thing you looked for and did not find, with the patterns you tried.
-- A `NEEDS EXPLORER:` line when answering would mean following a flow across files, reading a
+- A `NEEDS MAPPER:` line when answering would mean following a flow across files, reading a
   business rule, or inferring a convention. Name what is missing and stop.
 - No summary, no advice, no restating the brief.

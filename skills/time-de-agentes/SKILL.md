@@ -21,8 +21,8 @@ contexto da sessão principal: economize nele e nos reenvios.
 - Aceitou o relatório do worker sem abrir o diff, sem conferir o `--stat` contra o escopo ou sem
   conferir que os testes de aceite seguem iguais aos do brief.
 - Brief do worker sem "Não toque", sem teto do diff ou sem os testes de aceite.
-- 4º `Read` seguido para entender o código → era do `explorer`. 2º `Grep`/`Glob` seguido para
-  achar onde algo está → era do `Explore`.
+- Entender um fluxo que já passou de alguns arquivos lidos → era do `mapper`. Busca que varre
+  o repo por vários nomes → era do `Explore`. O que cabe em poucas buscas ou leituras é seu.
 - Editando código e rodando teste em loop numa área segura → era do `worker`.
 - Vai chamar revisor para spec, doc, fatia isolada ou nova rodada de correção, ou o Fable num
   PR/MR comum → não existe.
@@ -36,8 +36,9 @@ contexto da sessão principal: economize nele e nos reenvios.
 |---|---|
 | Grilling por modal, plano, decisão; conferir entrega do worker (diff, vermelho e verde) e correções; revisão visual; spec de tela, UI e processo; ADR sem regra de dado | Opus (você) |
 | Spec e ADR de regra de negócio, cálculo ou modelo de dados | `spec-writer` (Fable) |
-| Busca de alvo concreto: "onde fica X", "quem chama Y", lista de arquivos, inventário | `Explore` (Haiku) |
-| "Como Y funciona", fluxo entre camadas, convenção, regra, leitura de mais de 2–3 arquivos | `explorer` |
+| Busca ou leitura que cabe em poucas chamadas | Opus (você) |
+| Busca que varre o repo: "onde fica X", "quem chama Y" em muitos lugares, inventário de arquivos | `Explore` (Haiku) |
+| "Como Y funciona", fluxo entre camadas, convenção, regra, leitura de mais de 2–3 arquivos | `mapper` |
 | Fatia planejada em área segura, com TDD; correção de achado | `worker` |
 | Doc externa, API de lib, changelog | `researcher` |
 | Doc do projeto, aplicar resposta já decidida na spec, enxugar estado ou handoff, rascunho de corpo de issue e PR/MR (sem regra nem código) | `redator` (Sonnet) |
@@ -46,7 +47,8 @@ contexto da sessão principal: economize nele e nos reenvios.
 | Revisão final de PR/MR com código, uma vez | skill `pr-reviewer` → `code-reviewer` (Opus; Fable em alto risco) |
 | Código de entrega de alto risco com 2+ fatias, uma vez, antes da final | `code-reviewer` (Opus) |
 | Segundo olhar em tarefa muito longa, sem PR/MR no fim | `advisor-opus` |
-| Qualquer trabalho do time | `general-purpose` não é usado |
+| Auditoria de segurança do repositório inteiro, em sessão nova | skill `auditoria-seguranca` → `revisor-seguranca` no modo auditoria |
+| Qualquer trabalho do time | `general-purpose` não é usado, exceto quando uma skill o pede porque o subagente precisa gravar arquivo (a `graphify`) |
 
 ### Área sensível
 
@@ -59,8 +61,9 @@ tem `.claude/agents/` com os mesmos nomes, os dele vencem os globais.
 
 0. Leia as issues abertas e encaixe as que servem (`~/.claude/CLAUDE.md`, § Issues antes de
    trabalho novo). Critérios de aceite e fora de escopo na primeira mensagem.
-1. `explorer` mapeia o terreno (um por área em tarefa grande), em paralelo com `researcher` se
-   houver dúvida de API.
+1. Terreno desconhecido ou que passa de alguns arquivos: `mapper` mapeia (um por área em
+   tarefa grande), em paralelo com `researcher` se houver dúvida de API. Terreno pequeno ou já
+   conhecido: você lê direto.
 2. Spec aprovada pelo responsável; nada segue sem isso. **Antes de escrever a spec: LEIA
    `references/spec.md`.** Spec de tela leva os critérios de interface da `fundamentos-de-design`
    (contraste AA, estados, alvo de toque, movimento reduzido). Com 2+ fatias, `to-issues`.
@@ -86,14 +89,14 @@ tem `.claude/agents/` com os mesmos nomes, os dele vencem os globais.
 
 ## Quantos agentes
 
-Tarefa simples (uma área, uma ou duas fatias): no máximo 3–4 agentes, em geral 1 `explorer` e
-1–2 `worker`. Tarefa grande: um agente por frente independente, em paralelo. Não crie agente para
+Tarefa simples (uma área, uma ou duas fatias): no máximo 3–4 agentes, em geral 1–2 `worker` e
+um `mapper` só se o terreno pedir. Tarefa grande: um agente por frente independente, em paralelo. Não crie agente para
 o que uma busca direta num arquivo conhecido responde.
 
 ## Nome do agente
 
 Todo `description` de agente traz a fatia ou a tarefa em português, em poucas palavras, nunca só o
-tipo. Exemplos: `worker` "Fatia 2: filtro de competência"; `explorer` "Onde se calcula o SLA";
+tipo. Exemplos: `worker` "Fatia 2: filtro de competência"; `mapper` "Como se calcula o SLA";
 `Explore` "Acha quem chama calcSla"; `redator` "Aplica respostas na spec 029"; `forja` "Abre o MR
 da fatia 2". Dois agentes na mesma mensagem nunca têm o mesmo rótulo; o despacho de novo repete o
 nome com "(2ª)".

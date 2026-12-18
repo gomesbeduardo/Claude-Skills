@@ -10,15 +10,16 @@ O `SKILL.md` repete aqui só os 8 de maior custo. Índice:
 
 ## Leitura e busca
 
-- 4º `Read` seguido para entender o código → era do `explorer`.
-- 2º `Grep`/`Glob` seguido para achar onde algo está → era do `Explore`. Uma busca só, com
-  padrão conhecido, continua sua: abrir um agente custa mais que ela.
+- Entender um fluxo que já passou de alguns arquivos lidos → era do `mapper`.
+- Busca que varre o repo por vários nomes → era do `Explore`. O que cabe em poucas buscas ou
+  leituras continua seu: abrir um agente custa mais que elas, porque ele relê o que precisa e o
+  relatório volta para o seu contexto.
 - O hook `explorer-haiku.py` negou o brief do `Explore` → o brief pedia explicação (como
   funciona, por quê, fluxo ou regra sem pedir um local) ou citava área sensível: mande ao
-  `explorer`; não reescreva o brief só para passar no filtro. Busca ampla, mesmo sem alvo exato,
+  `mapper`; não reescreva o brief só para passar no filtro. Busca ampla, mesmo sem alvo exato,
   passa.
 - Mandou ao `Explore` pergunta de "como funciona", regra ou área sensível, ou ele devolveu
-  `NEEDS EXPLORER:` e você seguiu com o palpite → é do `explorer`.
+  `NEEDS MAPPER:` e você seguiu com o palpite → é do `mapper`.
 
 ## Worker e brief
 

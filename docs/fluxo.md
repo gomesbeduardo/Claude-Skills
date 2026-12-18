@@ -9,7 +9,7 @@ resumo para consulta. Voltar ao [README](../README.md).
 | Quem | Modelo | Faz |
 |---|---|---|
 | Sessão principal | Opus | Pergunta, planeja, decide, confere o diff de cada worker, faz a revisão visual. Só escreve código em área sensível, com o meu ok para o caso. |
-| `explorer` | Sonnet | Leitura ampla do código, devolve um mapa curto. |
+| `mapper` | Sonnet | Leitura ampla do código, devolve um mapa curto. |
 | `researcher` | Sonnet | Documentação externa e API de biblioteca, com link. |
 | `worker` | Sonnet | O único que escreve código: uma fatia por vez, com TDD. |
 | `spec-writer` | Fable | Spec e ADR de regra de negócio, cálculo ou modelo de dados. |
@@ -25,7 +25,7 @@ sensível. Detalhe de cada agente em [agentes.md](agentes.md).
 2. **Critérios de aceite** na primeira mensagem: checklist binário, cada item com o jeito de
    verificar (comando, teste, observação de tela), mais o que fica fora do escopo. Cada prova diz
    o seu limite: teste com serviço simulado ou só o build não marca critério como atendido.
-3. **Mapa do terreno** pelo `explorer`, em paralelo com o `researcher` se houver dúvida de API.
+3. **Mapa do terreno** pelo `mapper`, em paralelo com o `researcher` se houver dúvida de API.
 4. **Spec**, quando muda comportamento ou tela, em `docs/specs/NNN-nome.md`. As decisões são
    perguntadas por modal, uma por pergunta, com a recomendação primeiro. Quem escreve: o
    `spec-writer` em regra, cálculo ou dado; a sessão principal em tela, UI ou processo. Não há

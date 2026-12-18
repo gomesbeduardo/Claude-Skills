@@ -58,7 +58,7 @@ com os critérios de aceite na primeira mensagem.
 
 De uma vez: onde (caminho absoluto da worktree e arquivo de destino), pedido literal (copiado),
 o que já foi decidido (respostas do grilling e decisões existentes, cada código com uma
-cláusula), terreno (mapa do `explorer` com `arquivo:linha` e os trechos de código que a regra
+cláusula), terreno (mapa do `mapper` com `arquivo:linha` e os trechos de código que a regra
 usa, copiados, para ele não abrir os arquivos), o que ainda está aberto, resultado da sincronia,
 e o que devolver (caminho, perguntas abertas com recomendação, suposições). Lembre o teto: ~25 KB
 por arquivo e ~30 chamadas.

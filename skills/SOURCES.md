@@ -32,7 +32,7 @@ Removidas em 14/12/2026: `qa`, `request-refactor-plan` e `design-an-interface`.
 |---|---|---|---|---|---|---|
 | `ask-matt` | mattpocock/skills | `skills/engineering/ask-matt/SKILL.md` | `d08beb9425` | 2026-07-05 | igual à origem | não |
 | `claude-handoff` | mattpocock/skills | `skills/in-progress/claude-handoff/SKILL.md` | `4da139722c` | 2026-07-05 | igual à origem | sim |
-| `code-review` | mattpocock/skills | `skills/engineering/code-review/SKILL.md` | `9df6fdac9c` | 2026-07-05 | **alterada localmente**, travada (`disable-model-invocation`) | sim |
+| `smell-review` | mattpocock/skills (`code-review`) | `skills/engineering/code-review/SKILL.md` | `9df6fdac9c` | 2026-07-05 | **alterada localmente**: renomeada de `code-review` para não colidir com o `/code-review` embutido; usa o `code-reviewer` no lugar do `general-purpose`; travada (`disable-model-invocation`) | sim |
 | `codebase-design` | mattpocock/skills | `skills/engineering/codebase-design/SKILL.md` | `c5dfc023e5` | 2026-07-05 | igual à origem | sim |
 | `diagnosing-bugs` | mattpocock/skills | `skills/engineering/diagnosing-bugs/SKILL.md` | `0ecacff09e` | 2026-07-05 | igual à origem | sim |
 | `domain-modeling` | mattpocock/skills | `skills/engineering/domain-modeling/SKILL.md` | `028a0e44b2` | 2026-07-05 | igual à origem | sim |
@@ -45,7 +45,7 @@ Removidas em 14/12/2026: `qa`, `request-refactor-plan` e `design-an-interface`.
 | `higgsfield-brandkit` | higgsfield-ai/skills | `higgsfield-brandkit/SKILL.md` | `6b8210a422` | 2026-10-08 | **alterada localmente** | cópia |
 | `higgsfield-generate` | higgsfield-ai/skills | `higgsfield-generate/SKILL.md` | `b35838df5d` | 2026-10-08 | **alterada localmente** | cópia |
 | `implement` | mattpocock/skills | `skills/engineering/implement/SKILL.md` | `f14d5f71ea` | 2026-07-05 | igual à origem | não |
-| `improve-codebase-architecture` | mattpocock/skills | `skills/engineering/improve-codebase-architecture/SKILL.md` | `e5beae4847` | 2026-07-05 | igual à origem | sim |
+| `improve-codebase-architecture` | mattpocock/skills | `skills/engineering/improve-codebase-architecture/SKILL.md` | `e5beae4847` | 2026-07-05 | **alterada localmente**: o passo 1 chama o `mapper` no lugar do `Explore`, que só localiza | sim |
 | `loop-me` | mattpocock/skills | `skills/in-progress/loop-me/SKILL.md` | `1cec9deaf4` | 2026-07-05 | igual à origem | não |
 | `migrate-to-shoehorn` | mattpocock/skills | `skills/misc/migrate-to-shoehorn/SKILL.md` | `ad722b79be` | 2026-07-05 | igual à origem | não |
 | `obsidian-vault` | mattpocock/skills | `skills/personal/obsidian-vault/SKILL.md` | `1e814d168a` | 2026-07-05 | igual à origem | não |

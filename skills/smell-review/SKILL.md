@@ -1,8 +1,11 @@
 ---
-name: code-review
-description: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/PRD asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".
+name: smell-review
+description: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards, plus a Fowler code-smell baseline?) and Spec (does the code match what the originating issue/PRD asked for?). Runs both reviews in parallel code-reviewer sub-agents and reports them side by side. Ad-hoc review the user starts with /smell-review; the PR flow uses pr-reviewer instead.
 disable-model-invocation: true
 ---
+
+<!-- Local fork of mattpocock's code-review (see skills/SOURCES.md), renamed so it does not collide with Claude Code's built-in /code-review. It runs only when the user types /smell-review and is outside the two-reviews-per-delivery count of ~/.claude/CLAUDE.md, which covers the pr-reviewer flow. -->
+
 
 Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
@@ -58,21 +61,21 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
-Send a single message with two `Agent` tool calls. Use the `general-purpose` subagent for both, with `model: "opus"` and `effort: "high"` on each call. The user chose this explicitly (2026-10-16): review runs on Opus at high effort (Fable is reserved for the final PR review, to save tokens) (Sonnet is not trusted for it); without the explicit `model`, `general-purpose` just inherits the session's model and effort.
+Send a single message with two `Agent` tool calls, both with `subagent_type: "code-reviewer"` and no `model` or `effort` override: the agent already runs on Opus at high effort, carries the relentless-reviewer stance, and returns its own findings table (use its Axis column: `Std` for the Standards call, `Spec` for the Spec call). Fable stays reserved for the final review of high-risk PRs. Relay their reports without softening them.
 
-Both prompts open with the reviewer stance the user asked for: "Act as a relentless QA engineer and an extremely demanding senior developer. Assume the change is broken until the code proves otherwise. Be blunt and harsh — swearing is fine when the size of the problem calls for it — but back every finding with file:line and the concrete scenario that breaks. No courtesy praise, no softening a serious defect into a 'small tweak'. Separate verified findings (you read or ran it) from suspicions." Relay their reports without softening them.
+Each prompt says which single axis it covers, so the two calls do not repeat each other's work, and asks for every finding, without a word limit: the filtering happens when you read the two reports, not inside them.
 
 **Standards sub-agent prompt** — include:
 
 - The full diff command and commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full — the sub-agent has no other access to it.
-- The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+- The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Report every finding, one per table row."
 
 **Spec sub-agent prompt** — include:
 
 - The diff command and commit list.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Report every finding, one per table row."
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 

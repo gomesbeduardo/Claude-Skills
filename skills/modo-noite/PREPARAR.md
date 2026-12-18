@@ -4,7 +4,7 @@ Só a sessão de dia lê este arquivo. A sessão da noite não precisa dele. O c
 
 1. Leia `docs/noite.md`, se existir. Pendência com `Resposta:` vazio não trava a próxima noite (R-07 da spec 003): a noite começa, as tarefas que dependem dela ficam paradas e o relatório novo lista "#N parada pela P<n>". Mesmo assim, resolva cada pendência aberta com o responsável, uma por modal (`AskUserQuestion`), com a sua recomendação primeiro, e escreva a resposta no campo, para a tarefa voltar à fila. Pendência aceita com teste reduzido vira critério de aceite explícito na issue dona da dívida (ID do teste e o que falta), e dívida sem issue dona ganha issue própria, com o ok do responsável.
 2. Leia as issues abertas (`gh issue list --state open --limit 50 --json number,title,labels`, sozinho na linha) e o arquivo de estado do projeto. Plano ou spec aprovada que ainda não virou issue passa pela skill `to-issues`.
-3. **Pergunta só antes (R-05).** Antes de a tarefa entrar na fila, um `explorer` (Sonnet) lê a issue e os trechos da spec citados nela e devolve, por tarefa:
+3. **Pergunta só antes (R-05).** Antes de a tarefa entrar na fila, um `mapper` (Sonnet) lê a issue e os trechos da spec citados nela e devolve, por tarefa:
    - decisão que a spec não fecha (texto da tela, código de erro, valor, ordem);
    - arquivo de área sensível que a fatia vai tocar e não está liberado (`lib/auth`, migration, papel do banco, `proxy.ts`, CI);
    - pacote que a fatia vai instalar e não está em `dependencias`;
@@ -12,7 +12,7 @@ Só a sessão de dia lê este arquivo. A sessão da noite não precisa dele. O c
 
    Cada item vai ao responsável por modal, uma decisão por pergunta, com a recomendação primeiro e um exemplo concreto. A resposta entra em `respostas` da tarefa (ou em `autorizacoes`, quando libera área ou pacote). Resposta que vale para várias tarefas entra uma vez só em `contexto` (lista de `{pergunta, resposta}` no topo da fila). Tarefa com item sem resposta não entra na fila.
 
-   Brief do `explorer` (em inglês; troque os campos entre `<>`):
+   Brief do `mapper` (em inglês; troque os campos entre `<>`):
    ```
    Read-only. For each task below, read the GitHub issue (gh issue view <N> --json title,body,comments --jq '.title, .body, (.comments[]|.body)', alone on the line) and ONLY the spec sections it cites. Do not read anything else in the spec.
    Tasks: <#N, #M, ...>. Spec: <path>. Allowed packages (dependencias): <list>. Allowed sensitive areas (areas_sensiveis): <list>.

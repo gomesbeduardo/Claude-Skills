@@ -29,7 +29,7 @@ que eu altero segue as regras de [SOURCES.md](../skills/SOURCES.md). Voltar ao
 | Skill | Quando usar | Como |
 |---|---|---|
 | [`project-init`](../skills/project-init/SKILL.md) | Começar um projeto do zero. | `/project-init`. Grill de descoberta, recomendação de toggles (auth, infra, testes, CI, ferramentas de agente) e geração da doc do projeto (`AGENTS.md`, `docs/agents/*.md`, `CLAUDE.md`, checklist, ADR de início) por `generate.mjs`, conferida por `validate.mjs`. Veio do repositório do Matheus Gomes e evolui aqui. |
-| [`project-onboarding`](../skills/project-onboarding/SKILL.md) | Entrar num projeto que já existe. | `/project-onboarding`. Explorers investigam código, histórico, forja e Jira/Confluence; o resultado vira hipóteses com prova para eu marcar e um `CLAUDE.local.md`, com as restrições de execução do time. Nada vai para o remoto. |
+| [`project-onboarding`](../skills/project-onboarding/SKILL.md) | Entrar num projeto que já existe. | `/project-onboarding`. Mappers investigam código, histórico, forja e Jira/Confluence; o resultado vira hipóteses com prova para eu marcar e um `CLAUDE.local.md`, com as restrições de execução do time. Nada vai para o remoto. |
 
 ## Próprias: medição
 

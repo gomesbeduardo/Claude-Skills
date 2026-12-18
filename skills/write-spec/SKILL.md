@@ -40,7 +40,7 @@ aparece no texto.
 1. **Intenção.** Copie o pedido literal. Tire dele o problema, quem usa, o resultado esperado e
    as restrições ditas.
 2. **Terreno, só o que importa.** Confirme o comportamento atual, as decisões (Dxx, ADR) e as
-   specs vizinhas que a mudança toca: grafo do projeto ou busca, e `explorer` se passar de 2–3
+   specs vizinhas que a mudança toca: grafo do projeto ou busca, e `mapper` se passar de 2–3
    arquivos. Não explore o repo inteiro.
 3. **Classifique o que sabe:**
    - **Confirmado:** dito pelo responsável ou visto no código, doc ou decisão (cite a fonte
