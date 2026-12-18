@@ -35,7 +35,7 @@ O `SKILL.md` repete aqui só os 8 de maior custo. Índice:
 - Despachou a primeira fatia de alto risco sem o pre-mortem no plano.
 - Despachou o primeiro `worker` sem perguntar por modal se a suíte completa (ou `pnpm check`,
   e2e, testes mobile) pode rodar, ou mandou rodá-la sem "Suíte completa: autorizada" no brief.
-- Vai chamar um agente com o `description` vazio de sentido ("worker", "explorer", "tarefa")
+- Vai chamar um agente com o `description` vazio de sentido ("worker", "mapper", "tarefa")
   → ponha a fatia ou a pergunta (§ Nome do agente).
 
 ## Revisão e advisor
