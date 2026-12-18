@@ -110,11 +110,11 @@
     "neon-postgres@neon": [
       {
         "scope": "user",
-        "installPath": "/home/gomes/.claude/plugins/cache/neon/neon-postgres/3.1.4",
-        "version": "3.1.4",
+        "installPath": "/home/gomes/.claude/plugins/cache/neon/neon-postgres/3.1.5",
+        "version": "3.1.5",
         "installedAt": "2026-12-15T00:14:22.011Z",
-        "lastUpdated": "2026-12-17T14:59:59.420Z",
-        "gitCommitSha": "fdfb165d94f335650a9624e8d914b1d8f46bebd5",
+        "lastUpdated": "2026-12-18T15:16:37.374Z",
+        "gitCommitSha": "3d0a32483da3565d03749e7c62d2adfcaa8925ae",
         "entryDeclarations": {
           "strict": true,
           "relativeSource": "./plugins/neon-postgres"
