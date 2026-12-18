@@ -85,6 +85,7 @@ Skills escritas por mim, sem origem de terceiro nas tabelas acima.
 
 | Skill | O que faz |
 |---|---|
+| `auditoria-seguranca` | Auditoria de segurança do repositório inteiro, por área, com um `revisor-seguranca` por área e uma issue por achado confirmado; roda em sessão nova. |
 | `cleanup-merged-local` | Remove worktrees e branches locais de PRs/MRs já mergeados, no GitHub (`gh`) ou no GitLab (`glab`). |
 | `forja` | Tabela de equivalência entre `gh` e `glab`; a sessão principal delega o comando ao agente `forja`. |
 | `fundamentos-de-design` | Regras de raio, cor, tipografia, espaçamento, sombra, interação e movimento para criar e revisar telas. |
