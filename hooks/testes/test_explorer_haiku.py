@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 HOOK = Path(__file__).resolve().parent.parent / "explorer-haiku.py"
-DENY_MSG = "Pedido de explicação vai ao `explorer`"
+DENY_MSG = "Pedido de explicação vai ao `mapper`"
 
 
 def run(stdin_text):
@@ -57,6 +57,9 @@ class ExploreWatchTest(unittest.TestCase):
 
     def test_allow_explorer(self):
         self.assert_allow(payload("Como funciona o upload?", subagent="explorer"))
+
+    def test_allow_mapper(self):
+        self.assert_allow(payload("Como funciona o upload?", subagent="mapper"))
 
     def test_allow_old_explorer_haiku(self):
         self.assert_allow(payload("Como funciona o upload?", subagent="explorer-haiku"))

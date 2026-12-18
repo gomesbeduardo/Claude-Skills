@@ -11,7 +11,7 @@ from test_noite import Base, EXEC, ok
 
 SKILL = Path("/home/gomes/.claude/skills/modo-noite")
 HOOK = SKILL / "hooks" / "leitura.py"
-MSG = "à noite, a sessão principal delega leitura grande a um subagente (explorer ou worker)"
+MSG = "à noite, a sessão principal delega leitura grande a um subagente (mapper ou worker)"
 
 
 class TestR10Argv(Base):

@@ -34,6 +34,6 @@ Escreva só o arquivo pedido, nunca código, teste ou outro doc. O brief vem em 
 
 Passe a § Auditoria da `write-spec` no texto que você já tem (a parte mecânica por `Grep` no arquivo gravado) e refaça toda conta.
 
-## Resposta (até 20 linhas)
+## Resposta
 
-A § Saída da `write-spec`: caminho e tamanho aproximado em KB, o nível, perguntas abertas com exemplo e recomendação, suposições com onde aparecem e o que não deu para verificar.
+A § Saída da `write-spec`: caminho e tamanho aproximado em KB, o nível, perguntas abertas com exemplo e recomendação, suposições com onde aparecem e o que não deu para verificar. Mire em menos de 50 linhas, mas devolva todas as perguntas abertas, mesmo que passe do alvo: pergunta cortada vira spec aprovada com pendência escondida.

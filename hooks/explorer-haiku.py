@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse: o Explore (Haiku) so localiza; pedido de explicacao vai ao explorer (Sonnet).
+"""PreToolUse: o Explore (Haiku) so localiza; pedido de explicacao vai ao mapper (Sonnet).
 
 Nega o brief ao Explore que pede como algo funciona, por que, ou fluxo/regra sem
 palavra de localizacao, e o que cita area sensivel (auth, segredo, credencial).
@@ -31,10 +31,10 @@ SENSITIVE = re.compile(
     r"\bauth\b|\bauthentica\w*|\bautentica\w*|\bpermiss\w*|\bsegredos?\b|"
     r"\bsecrets?\b|\bcredencia\w*|\bcredentials?\b", re.IGNORECASE)
 
-REASON = ("Pedido de explicação vai ao `explorer` (Sonnet): o Explore só localiza "
-          "(onde fica X, quem chama Y, lista de arquivos). Mande ao explorer.")
+REASON = ("Pedido de explicação vai ao `mapper` (Sonnet): o Explore só localiza "
+          "(onde fica X, quem chama Y, lista de arquivos). Mande ao mapper.")
 REASON_SENSITIVE = ("Brief do Explore que cita área sensível (auth, permissão, segredo, "
-                    "credencial) vai ao `explorer` (Sonnet).")
+                    "credencial) vai ao `mapper` (Sonnet).")
 
 
 def verdict(prompt):

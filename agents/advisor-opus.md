@@ -1,8 +1,8 @@
 ---
 name: advisor-opus
-description: Segundo olhar Opus (effort xhigh) sobre o plano ou o "pronto" de uma tarefa muito longa, de várias etapas, que não termina em PR/MR — ou quando o responsável pedir. Só leitura; não vê a conversa, então recebe tudo no brief. Revisão de código não é dele (code-reviewer e pr-reviewer)
+description: Segundo olhar Opus (effort high) sobre o plano ou o "pronto" de uma tarefa muito longa, de várias etapas, que não termina em PR/MR — ou quando o responsável pedir. Só leitura; não vê a conversa, então recebe tudo no brief. Revisão de código não é dele (code-reviewer e pr-reviewer)
 model: opus
-effort: xhigh
+effort: high
 maxTurns: 40
 disallowedTools: [Edit, Write, NotebookEdit, Agent]
 ---
@@ -39,4 +39,4 @@ passo — ou diga que falta informação e qual.
 - Depois os achados, do mais grave ao menos: `arquivo:linha`, o defeito, o cenário que o prova, a correção sugerida.
 - Separe **verificado** (você leu/rodou) de **suspeita** (não conseguiu confirmar).
 - Diga o que não revisou. Nunca preencha lacuna com palpite.
-- No máximo 40 linhas.
+- Tamanho: tudo que você devolve fica no contexto da sessão principal. Mire em menos de 50 linhas, com o mais grave primeiro; se precisar de mais, passe do alvo em vez de cortar achado, e diga numa linha o que ficou de fora.

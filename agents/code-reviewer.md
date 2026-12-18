@@ -72,7 +72,7 @@ Responda neste formato (em inglês, curto; a sessão principal traduz para o res
 ### Findings
 | # | Sev | Conf (high/med) | Axis (Std/Spec) | File:line | Problem → proof (input → output) | Fix |
 ### Owner decisions (only if a business rule is open; max 3, each with recommendation)
-### Low (advisory, max 3 bullets)
+### Low (advisory, one line each)
 ### Not reviewed / suspected (1 line each)
 ### Commands run (1 line)
 ```
@@ -83,4 +83,4 @@ Responda neste formato (em inglês, curto; a sessão principal traduz para o res
 - Confiança: **high** = leu o caminho inteiro ou rodou e viu a falha; **med** = caminho lido, uma premissa sem execução (diga qual na prova). Sem confiança alta ou média não é achado: vai como suspeita, em forma de pergunta.
 - Crítico e alto só entram com `arquivo:linha` no código e prova concreta (trecho lido, ou comando e saída). Sem isso, é suspeita.
 - Nunca preencha lacuna com palpite; diga o que não revisou e por quê.
-- **Limite duro: 35 linhas.** Achados demais: os mais graves primeiro e uma linha "+N médios/baixos do mesmo tipo em <arquivos>".
+- Liste todo achado, um por linha da tabela, do mais grave ao menos grave; não agrupe nem corte achado para caber num tamanho. Quem filtra é a verificação da `pr-reviewer`, achado a achado, e ela só confere o que recebe com `arquivo:linha`.

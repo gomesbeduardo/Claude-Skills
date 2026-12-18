@@ -9,7 +9,7 @@ import sys
 
 IMAGENS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 LIMITE = 40 * 1024
-MENSAGEM = "à noite, a sessão principal delega leitura grande a um subagente (explorer ou worker)"
+MENSAGEM = "à noite, a sessão principal delega leitura grande a um subagente (mapper ou worker)"
 
 
 def main():

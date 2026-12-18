@@ -20,7 +20,7 @@ BASE = os.path.join(AQUI, "base.json")
 TETO = 300_000
 TETO_BASE = 350_000  # teto vigente quando base.json foi medida
 # Agente renomeado (29/10): os registros antigos contam sob o nome novo.
-NOME_NOVO = {"reviewer-opus": "code-reviewer"}
+NOME_NOVO = {"reviewer-opus": "code-reviewer", "mapper": "explorer"}  # mapper (18/12): segue na linha de base do explorer
 
 
 def peso(t):
