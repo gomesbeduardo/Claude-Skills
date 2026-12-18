@@ -5,7 +5,7 @@
       "repo": "thedotmack/claude-mem"
     },
     "installLocation": "/home/gomes/.claude/plugins/marketplaces/thedotmack",
-    "lastUpdated": "2026-12-18T17:30:39.492Z",
+    "lastUpdated": "2026-12-18T17:46:27.838Z",
     "autoUpdate": true
   },
   "claude-plugins-official": {
@@ -14,7 +14,7 @@
       "repo": "anthropics/claude-plugins-official"
     },
     "installLocation": "/home/gomes/.claude/plugins/marketplaces/claude-plugins-official",
-    "lastUpdated": "2026-12-18T17:30:21.820Z"
+    "lastUpdated": "2026-12-18T17:46:26.522Z"
   },
   "superpowers-marketplace": {
     "source": {
@@ -46,7 +46,7 @@
       "repo": "neondatabase/agent-skills"
     },
     "installLocation": "/home/gomes/.claude/plugins/marketplaces/neon",
-    "lastUpdated": "2026-12-18T17:30:23.108Z",
+    "lastUpdated": "2026-12-18T17:46:27.652Z",
     "autoUpdate": true
   }
 }
